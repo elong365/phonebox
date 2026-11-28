@@ -2206,6 +2206,8 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Hide the conversation": "Skrýt konverzaci",
       "Show the conversation ({n})": "Zobrazit konverzaci ({n})",
       "{n} working": "pracuje: {n}",
+      "{n} finished": "{n} dokončeno",
+      "{n} unknown": "{n} neznámé",
       "{n} waiting": "čeká: {n}",
       "{n} idle": "nečinné: {n}",
       "WorkBuddy check": "Kontrola WorkBuddy",
