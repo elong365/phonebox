@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Agent**
+- **WorkBuddy**: AI sessions rows now show finished, stopped, failed and unknown states instead
+  of a stale "busy" — a dead feed never reads as healthy — and the session details carry a
+  WorkBuddy self-check (hook installed, approval switch, heartbeat age).
+
 ## 0.9.32 — 2026-11-27
 
 - Pi agent sessions in the AI sessions widget: model, thinking level, last tool, token counters, the current context
