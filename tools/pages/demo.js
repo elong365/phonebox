@@ -1094,7 +1094,7 @@
       });
       return json({ error: 'code not in watchlist' }, 404);
     }
-    if (path === '/api/workbuddy/hook') return json({ installed: false, path: '~/.workbuddy/settings.json' });
+    if (path === '/api/workbuddy/hook') return json({ installed: true, path: '~/.workbuddy/settings.json' });
     if (path === '/api/guba') return json({
       posts: [{ id: 'demo-1', title: 'Morning market notes', author: 'Demo user', time: '2026-01-01 09:20', reads: 36, comments: 2 }],
       updated: now(),
