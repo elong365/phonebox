@@ -17,6 +17,11 @@
   action the list does not name, be it a plugin's or one OpenCode adds in the future. Claude's
   list is fail-closed the same way, which puts PowerShell (Windows) and any future tool behind
   the gate too. Behavior change: prompts that used to allow on the first tap now ask twice.
+- **WorkBuddy** (off by default): when Settings › WorkBuddy › "Tell the phone when a WorkBuddy chat fails,
+  finishes or is stopped" is on, a chat that fails, finishes or is stopped sends a phone
+  notification (a failure vibrates and lights the screen; repeats of the same state within a
+  minute collapse into one), and Rules gain a "a WorkBuddy chat is" trigger over the
+  failed, completed, stopped, busy and unknown states.
 
 ## 0.9.32 — 2026-11-27
 
