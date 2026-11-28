@@ -43,15 +43,29 @@ public sealed class WorkBuddyEventsTests : IDisposable
         // the very first scan only seeds: chats that were already over when the
         // agent started must not flood the phone with their old endings
         Assert.Equal(0, Watch(Session("1", "report", "failed")));
-        // a transition the agent watched happen tells about itself
+        // the seeded chat turning failed (a watched transition) tells about itself;
+        // the same steady state afterwards is not a new event (no replays)
         _now += 61_000;
-        Assert.Equal(1, Watch(Session("1", "report", "failed")));
+        Assert.Equal(0, Watch(Session("1", "report", "failed")));
+        // a different watched state tells: failed -> stopped (or completed) is new
+        _now += 61_000;
+        Assert.Equal(0, Watch(Session("1", "report", "failed")));
+        Assert.Empty(NotifyEvents()); // steady failed: the one seed was it — nothing new
+        _now += 61_000;
+        Assert.Equal(1, Watch(Session("1", "report", "stopped")));
         var n = Assert.Single(NotifyEvents());
         Assert.Equal("WorkBuddy", n.Title);
+        Assert.Equal("ok", n.Level); // a stopped chat is a note, not an alarm
+        Assert.False(n.Vibrate);
+        Assert.False(n.Wake);
+        Assert.StartsWith("wbEvents.stopped|", n.Text);
+
+        _now += 61_000;
+        Assert.Equal(1, Watch(Session("1", "report", "failed"))); // stopped -> failed tells
+        n = NotifyEvents().Last();
         Assert.Equal("error", n.Level);
         Assert.True(n.Vibrate);
         Assert.True(n.Wake); // a failure lights the night screen
-        Assert.StartsWith("wbEvents.failed|", n.Text);
 
         _now += 61_000;
         Assert.Equal(1, Watch(Session("1", "report", "completed")));
@@ -82,17 +96,23 @@ public sealed class WorkBuddyEventsTests : IDisposable
         Assert.Equal(0, Watch(Session("1", "api", "busy"))); // first scan seeds
         _now += 5_000;
         Assert.Equal(1, Watch(Session("1", "api", "failed")));
-        // the same session flips again far too soon: the notification is debounced
+        // a different state tells at once: its own deduplication window
         _now += 5_000;
-        Assert.Equal(0, Watch(Session("1", "api", "completed")));
-        // and the flip back to failed is also inside the window: still nothing
+        Assert.Equal(1, Watch(Session("1", "api", "stopped")));
+        Assert.Equal(2, NotifyEvents().Length);
+        // back to failed inside the failed window: still nothing (no replay)
         _now += 5_000;
         Assert.Equal(0, Watch(Session("1", "api", "failed")));
-        Assert.Single(NotifyEvents());
-        // after the minute a fresh transition tells again
-        _now += 61_000;
-        Assert.Equal(1, Watch(Session("1", "api", "failed")));
         Assert.Equal(2, NotifyEvents().Length);
+        // a steady failed never replays, even after the window: only a
+        // state change counts — busy in between, then failed again, tells
+        _now += 61_000;
+        Assert.Equal(0, Watch(Session("1", "api", "failed")));
+        _now += 5_000;
+        Assert.Equal(0, Watch(Session("1", "api", "busy")));
+        _now += 5_000;
+        Assert.Equal(1, Watch(Session("1", "api", "failed")));
+        Assert.Equal(3, NotifyEvents().Length);
     }
 
     [Fact]
@@ -120,9 +140,13 @@ public sealed class WorkBuddyEventsTests : IDisposable
         _now += 1_000;
         Assert.Equal(0, Watch(Session("1", "api", "failed")));
         Assert.Single(NotifyEvents());
-        // after the window a real new failure (a first sighting again) tells once more
+        // and the steady state after the window stays silent, too: only a
+        // state change tells, so a replaced file cannot count as a new failure
         _now += 61_000;
-        Assert.Equal(1, Watch(Session("1", "api", "failed")));
+        Assert.Equal(0, Watch(Session("1", "api", "failed")));
+        // the change to stopped is a real event, seen as a first sighting
+        _now += 61_000;
+        Assert.Equal(1, Watch(Session("1", "api", "stopped")));
         Assert.Equal(2, NotifyEvents().Length);
     }
 
