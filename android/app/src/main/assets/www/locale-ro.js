@@ -2173,6 +2173,8 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Hide the conversation": "Ascunde conversația",
       "Show the conversation ({n})": "Afișează conversația ({n})",
       "{n} working": "{n} lucrează",
+      "{n} finished": "{n} finalizate",
+      "{n} unknown": "{n} necunoscute",
       "{n} waiting": "{n} în așteptare",
       "{n} idle": "Inactive: {n}",
       "Total RAM {pct}% ({used}/{total} GB) · ": "RAM total {pct}% ({used}/{total} GB) · ",

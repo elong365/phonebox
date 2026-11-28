@@ -2183,6 +2183,8 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Hide the conversation": "대화 숨기기",
       "Show the conversation ({n})": "대화 보기 ({n})",
       "{n} working": "{n}개 작업 중",
+      "{n} finished": "{n}개 완료",
+      "{n} unknown": "{n}개 알 수 없음",
       "{n} waiting": "{n}개 대기 중",
       "{n} idle": "{n}개 유휴",
       "WorkBuddy check": "WorkBuddy 검사",

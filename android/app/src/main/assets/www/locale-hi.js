@@ -2183,6 +2183,8 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "Hide the conversation": "बातचीत छिपाएँ",
       "Show the conversation ({n})": "बातचीत दिखाएँ ({n})",
       "{n} working": "{n} काम कर रहे",
+      "{n} finished": "{n} समाप्त",
+      "{n} unknown": "{n} अज्ञात",
       "{n} waiting": "{n} प्रतीक्षा में",
       "{n} idle": "{n} निष्क्रिय",
       "WorkBuddy check": "WorkBuddy जाँच",
