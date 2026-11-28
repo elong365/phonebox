@@ -18,7 +18,7 @@ android {
         minSdk = 21 // Android 5.0; see CONTRIBUTING.md before changing it
         targetSdk = 35
         versionCode = 53
-        versionName = "0.9.32"
+        versionName = "0.9.32-test" // test build: 0.9.32 + WorkBuddy PR #701/#702/#703 integration (local only)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
