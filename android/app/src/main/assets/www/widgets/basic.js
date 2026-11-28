@@ -832,11 +832,11 @@ W.sessions = {
       update() {
         const sessions = D.work?.sessions;
         if (!sessions) return;
-        const counts = { waiting: 0, busy: 0, shell: 0, idle: 0 };
+        const counts = { waiting: 0, busy: 0, shell: 0, idle: 0, completed: 0, failed: 0, stopped: 0 };
         sessions.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
         // the statuses that mean a turn is over count together as finished; unknown gets its own
         // fragment so a list of rows never reads as "no open sessions"
-        const done = counts.completed + counts.failed + counts.stopped;
+        const done = (counts.completed || 0) + (counts.failed || 0) + (counts.stopped || 0);
         sum.textContent = [
           counts.busy + counts.shell ? tpv('{n} working', { n: counts.busy + counts.shell }) : '',
           counts.waiting ? tpv('{n} waiting', { n: counts.waiting }) : '',

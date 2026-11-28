@@ -1148,12 +1148,15 @@ export function notifyTransitions(sessions) {
       // state), or reads unknown when its feed went quiet — and only a quiet feed (the
       // agent's own recent=false, not the phone's clock) counts as an end, so a live
       // unknown never chimes. Its states before this PR read busy only, so this brings
-      // back the reminder the old busy→idle path used to give.
+      // back the reminder the old busy→idle path used to give. A failed turn toasts in
+      // the failure style (an ok toast would read as success), and a feed that went
+      // quiet (recent=false) stays silent: nothing finished to celebrate.
       else if (s.tool === 'workbuddy' && before === 'busy'
         && (s.status === 'completed' || s.status === 'stopped' || s.status === 'failed'
           || (s.status === 'unknown' && s.recent === false))) {
         buzz('0,70,110,70');
-        if (cfg.display?.finishToast !== false) toast(t('panel.sessionFinished', { name: s.name }), 'ok');
+        if (cfg.display?.finishToast !== false && s.status !== 'unknown')
+          toast(t('panel.sessionFinished', { name: s.name }), s.status === 'failed' ? 'err' : 'ok');
         finished++;
       }
     }
