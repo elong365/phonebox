@@ -1,7 +1,7 @@
 // PhoneBox desk panel: core, pages, navigation and data from the agent. The widgets live in widgets/*.js;
 // they import what they need from here, so this module must not run code that needs them while it loads
 // (the start section at the end runs after every module has loaded).
-import { designGrid, gridForViewport, placeWidget, widgetsOnGrid } from './grid.js';
+import { designGrid, gridForViewport, placeWidget, portraitLayout, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
 import { cached } from './widgets/helpers.js';
@@ -166,7 +166,8 @@ export async function api(path, method = 'GET', timeout = 2500) {
   const deadline = new Promise((_, fail) => setTimeout(() => fail(new Error('timeout')), timeout));
   try {
     const work = (async () => {
-      const r = await fetch(API + path, { method, signal: ctl.signal, cache: 'no-store', headers: PANEL_HEADERS });
+      // the app's bridge waits as long as this call does (X-PhoneBox-Timeout), not its own 4 s (#720)
+      const r = await fetch(API + path, { method, signal: ctl.signal, cache: 'no-store', headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': String(timeout) } });
       if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
       const ct = r.headers.get('content-type') || '';
       // Awaited on purpose: the timer is cleared in finally, so returning the promise unawaited let a response that
@@ -411,7 +412,9 @@ export function icon(name, cls = '') {
    so the panel draws the same line icons everywhere and unknown characters (a custom emoji or text) stay as typed. */
 const EMOJI_ICON = { '🏠': 'house', '☀': 'sun', '🌙': 'moon', '🌤': 'cloud-sun', '⛅': 'cloud-sun', '☁': 'cloudy', '🌫': 'cloud-fog', '🌦': 'cloud-sun-rain', '🌧': 'cloud-rain', '🌨': 'cloud-snow', '❄': 'snowflake', '⛈': 'cloud-lightning', '🌡': 'thermometer', '📱': 'smartphone', '⚡': 'zap', '📹': 'video', '🎙': 'mic', '📶': 'signal', '🎛': 'sliders-horizontal', '💬': 'message-square', '🔋': 'battery', '⏭': 'skip-forward', '⏮': 'skip-back', '⏯': 'play', '🔤': 'type', '🕒': 'clock', '🎵': 'music', '📈': 'trending-up', '⏲': 'timer', '⏱': 'timer', '📊': 'chart-column', '💾': 'hard-drive', '🎮': 'gamepad-2', '✳': 'asterisk', '🤖': 'bot', '🐙': 'github', '⚙': 'settings', '🔘': 'circle-dot', '🌍': 'globe', '🌐': 'globe', '📅': 'calendar', '🍅': 'timer', '⏳': 'hourglass', '📝': 'notebook-pen', '💻': 'laptop', '📡': 'radio-tower', '📬': 'mailbox', '🕰': 'alarm-clock', '📆': 'calendar-days', '🔢': 'hash', '🫁': 'wind', '✅': 'circle-check', '🔥': 'flame', '🎯': 'target', '🔊': 'volume-2', '🌅': 'sunrise', '🍃': 'leaf', '📰': 'newspaper', '🗞': 'newspaper', '🖼': 'image', '💱': 'arrow-left-right', '🪙': 'coins', '🖥': 'monitor', '🎧': 'headphones', '🖱': 'mouse', '⌨': 'keyboard', '🖊': 'pen', '🔇': 'volume-x', '🔕': 'bell-off', '📞': 'phone', '💡': 'lightbulb', '🔌': 'plug', '🌀': 'fan', '🪟': 'app-window', '📜': 'scroll-text', '🎬': 'clapperboard', '🧑': 'user', '🧹': 'brush', '📷': 'camera', '💧': 'droplet', '🚪': 'door-open', '🏃': 'footprints', '🧍': 'person-standing', '🫧': 'cloudy', '🔒': 'lock', '📳': 'vibrate', '🔓': 'lock-open', '⚠': 'warn', '🔴': 'radio', '🕙': 'clock-10', '👀': 'eye', '❌': 'circle-x', '⏸': 'pause', '🔔': 'bell', '📧': 'mail', '🧮': 'calculator', '✂': 'scissors', '🚀': 'rocket', '🐳': 'container', '🧪': 'flask-conical', '🛠': 'wrench', '📦': 'package', '⭐': 'star', '🦊': 'cat', '📁': 'folder', '📺': 'tv', '🚿': 'shower-head', '🛋': 'sofa', '🛏': 'bed', '🍳': 'egg-fried', '☕': 'coffee', '🌱': 'sprout', '🪴': 'flower-2', '🚗': 'car', '🧺': 'washing-machine', '🖨': 'printer', '📻': 'radio', '➕': 'plus', '⬆': 'arrow-up', '◻': 'square', '👋': 'hand', '🧭': 'compass', '🗓': 'calendar-range', '🏖': 'umbrella', '🧩': 'puzzle', '🗂': 'folders', '🎚': 'sliders-vertical', '🔉': 'volume-1', '⏩': 'fast-forward', '🔀': 'shuffle', '📂': 'folder-open', '📽': 'projector', '🎶': 'music-2', '🎹': 'piano', '🎨': 'palette', '🗑': 'trash-2' };
 // A mapped emoji only counts when it stands alone: not part of a longer sequence (skin tone, joined with U+200D, or a combining mark: keycap, either variation selector); a selector that is not ours to take must not be given back.
-const EMOJI_RE = new RegExp('(?<!\\u200D)(' + Object.keys(EMOJI_ICON).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?(?![\\u{1F3FB}-\\u{1F3FF}\\u200D\\p{M}])', 'gu');
+// No lookbehind for the preceding U+200D: Safari before 16.4 (iOS 15 and older iPads) rejects it and the module
+// fails to load. rich() skips a match that follows U+200D instead, which is the same rule.
+const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_ICON).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?(?![\\u{1F3FB}-\\u{1F3FF}\\u200D\\p{M}])', 'gu');
 export const emojiIcon = (e) => EMOJI_ICON[String(e == null ? '' : e).replace(/\uFE0F/g, '').trim()];
 /** A node for one emoji: its icon when we have one, otherwise the text as typed. */
 /** Names a control that holds only an icon (the icons are aria-hidden), and gives it a tooltip. */
@@ -423,6 +426,10 @@ export function rich(text) {
   let last = 0, m;
   EMOJI_RE.lastIndex = 0;
   while ((m = EMOJI_RE.exec(s))) {
+    if (m.index > 0 && s.charCodeAt(m.index - 1) === 0x200D) {
+      EMOJI_RE.lastIndex = m.index + (s.codePointAt(m.index) > 0xFFFF ? 2 : 1);
+      continue;
+    }
     if (m.index > last) frag.append(s.slice(last, m.index));
     frag.append(icon(EMOJI_ICON[m[1]], 'm'));
     last = m.index + m[0].length;
@@ -458,7 +465,7 @@ export function clockPeriod(date) {
 export const fmtClock = (H, M, period = H < 12 ? 'AM' : 'PM') => (hour12() ? `${H % 12 || 12}:${pad(M)} ${period}` : `${pad(H)}:${pad(M)}`);
 const fmtNightClock = (d) => fmtClock(d.getHours(), d.getMinutes(), clockPeriod(d));
 export const fmtHM = (d) => fmtClock(d.getHours(), d.getMinutes());
-export const fmtTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); };
+export const fmtTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); return (m >= 60 ? Math.floor(m / 60) + ':' + pad(m % 60) : m) + ':' + pad(s % 60); };
 export function fmtRate(bps) {
   if (bps == null) return ['—', ''];
   if (bps >= 1e9) return [(bps / 1e9).toFixed(1), tp('GB/s')];
@@ -767,6 +774,15 @@ export function phoneBattery() {
 export function quotaProviders() { return D.quotas?.providers || []; }
 // An extra account's card is `claude@<label>`: a widget set to `claude` shows every Claude account, or it names one.
 export const quotaWanted = (want, id) => want.includes(id) || want.includes(String(id).split('@')[0]);
+export const ALL_PROVIDERS = ['claude', 'codex', 'antigravity', 'grok'];
+/**
+ * The providers a widget shows (#351): its own Providers list, or else the shared one in Settings › AI quotas ("Tracked
+ * AI services"), which is all four by default. A widget without a list (new ones, and templates) follows the shared one.
+ */
+export function providersFor(o = {}) {
+  if (Array.isArray(o.providers)) return o.providers;
+  return Array.isArray(cfg.codexBar?.providers) ? cfg.codexBar.providers : ALL_PROVIDERS;
+}
 
 export function renderStatus(el, o = {}) {
   const via = transport();
@@ -776,8 +792,7 @@ export function renderStatus(el, o = {}) {
   if (bat) kids.push(h('span', 'sep', '·'), h('span', null, bat));
   for (const p of quotaProviders()) {
     const l = p.limits?.[0];
-    // Clocks saved before the Providers option have none: show every provider like before.
-    if (!l || (o.providers != null && !quotaWanted(o.providers, p.id))) continue;
+    if (!l || !quotaWanted(providersFor(o), p.id)) continue;
     const s = h('span', 'qm', h('span', 'sep', '·'), p.name + ' ', h('b', null, Math.round(l.percent) + '%'));
     if (l.percent >= 95) s.style.color = '#f87171'; else if (l.percent >= 80) s.style.color = '#fbbf24';
     kids.push(s);
@@ -1189,14 +1204,26 @@ export function fillIcon(box, g) {
     img.onload = () => {
       if (ICON_CACHE.size >= MAX_ICON_CACHE) {
         const oldest = ICON_CACHE.keys().next().value;
-        if (oldest !== undefined) ICON_CACHE.delete(oldest);
+        if (oldest !== undefined) {
+          URL.revokeObjectURL(ICON_CACHE.get(oldest).src);
+          ICON_CACHE.delete(oldest);
+        }
       }
+      // a second load of the same name may finish first: drop the entry it replaces with its blob URL
+      const replaced = ICON_CACHE.get(g.name);
+      if (replaced && replaced !== img) URL.revokeObjectURL(replaced.src);
       ICON_CACHE.set(g.name, img);
       box.textContent = '';
       box.style.background = 'transparent';
       box.appendChild(img);
     };
-    img.src = `${API}/procs/icon?name=${encodeURIComponent(g.name)}`;
+    img.onerror = () => { if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); };
+    // fetched with the panel header rather than as a plain <img>: otherwise any page in a widget's frame could load
+    // the icon and tell from load or error whether a program runs on the computer
+    fetch(`${API}/procs/icon?name=${encodeURIComponent(g.name)}`, { headers: PANEL_HEADERS })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => { if (blob) img.src = URL.createObjectURL(blob); })
+      .catch(() => {});
   }
 }
 
@@ -1308,6 +1335,21 @@ armButton($('psAll'), t('panel.tapToConfirm'), async () => {
 $('psClose').addEventListener('click', () => { haptic(); closeSheet(); });
 
 // ---------------------------------------------------------------- pushed data (webhook API)
+export function applyPushChange(d) {
+  if (!d || typeof d.version !== 'number') return;
+  if (pushVersion !== null && d.version <= pushVersion) return;
+  if (pushVersion === null || d.baseVersion !== pushVersion) { loadPush(); return; }
+  if (d.clear === true) D.push = {};
+  if (Array.isArray(d.remove)) for (const key of d.remove) if (typeof key === 'string') delete D.push[key];
+  if (typeof d.key === 'string') {
+    // an own entry even for "__proto__", which a plain assignment would turn into the object's prototype
+    if (d.item && typeof d.item === 'object') Object.defineProperty(D.push, d.key, { value: d.item, enumerable: true, writable: true, configurable: true });
+    else delete D.push[d.key];
+  }
+  pushVersion = d.version;
+  emit('push');
+}
+
 /** Normalises whatever was pushed into { value, title, sub, unit, color, icon, progress, items, level }. */
 export function pushView(item) {
   const d = item.data;
@@ -1372,8 +1414,17 @@ const answeredCap = 50;
 const submitting = new Set();
 
 function stillOpen(items) {
-  return items.filter((x) => !answered.has(x.id));
+  // a list request sent before a card expired can answer after the card was taken off: it must not come back
+  return items.filter((x) => !answered.has(x.id) && !(typeof x.expiresAt === 'number' && x.expiresAt <= approvalNow()));
 }
+
+// The card's expiresAt is a timestamp of the agent's clock, so the countdown and the lock
+// read the agent's now, not the phone's: the offset (agent now − phone now) from each list
+// request turns the phone's own Date.now() into the agent's. A phone clock a minute fast
+// would otherwise lock a card the agent still accepts, and one too slow would ring a card
+// back that the agent has already let go.
+let agentOffset = 0;
+const approvalNow = () => Date.now() + agentOffset;
 
 let approvalBusy = false;
 
@@ -1383,7 +1434,14 @@ export async function loadApprovals() {
   try {
     // api() gives up after 2.5s by default: plenty for a tap, too little for a list request on a phone that
     // dozes, and the abort then looked exactly like a broken connection.
-    approvals = stillOpen((await api('/approvals', 'GET', 8000)).items || []);
+    // The offset is taken against the midpoint of send and receive: the
+    // response's now is stamped on the agent somewhere in between, so
+    // comparing it against the receive time alone would blame the whole
+    // round trip on the phone's clock.
+    const sentAt = Date.now();
+    const res = await api('/approvals', 'GET', 8000);
+    if (typeof res.now === 'number') agentOffset = res.now - (sentAt + Date.now()) / 2;
+    approvals = stillOpen(res.items || []);
   } catch (e) {
     const msg = (e && e.message) || String(e);
     // Logged, never shown. The boot panel is for faults that need a new build; a list request that fails is
@@ -1395,12 +1453,20 @@ export async function loadApprovals() {
   renderApproval();
 }
 
+// Whether the approval card's detail is fully shown; the clamp resets with every new card.
+let detailExpanded = false;
+
 export function renderApproval() {
   const a = approvals[0];
   const box = $('approval');
-  if (!a) { box.hidden = true; approvalShown = null; stopAlwaysCountdown(); return; }
+  if (!a) { box.hidden = true; approvalShown = null; detailExpanded = false; stopAlwaysCountdown(); return; }
   if (approvalShown !== a.id) {
     approvalShown = a.id;
+    // a high-risk card opens with the full command on screen: the
+    // truncated text is exactly where a dangerous tail would hide
+    detailExpanded = !!a.highRisk;
+    clearConfirmAllow();
+    $('apAllow').textContent = t('panel.allow');
     lastTouch = Date.now();
     undim();
     // before the night screen wakes: chime() keeps quiet at night, like the finish sound
@@ -1447,8 +1513,24 @@ export function renderApproval() {
   $('apCount').textContent = approvals.length > 1 ? t('panel.oneOfN', { n: approvals.length }) : '';
   $('apTool').textContent = a.tool;
   $('apDesc').textContent = a.description || '';
-  $('apDetail').textContent = a.detail || '';
+  // the agent judged this a high-risk write; the card says so before any
+  // button is touched, so the second tap is a decision, not a surprise
+  const risk = !a.kind || a.kind === 'permission' ? !!a.highRisk : false;
+  $('apRisk').textContent = risk ? t('panel.highRisk') : '';
+  $('apRisk').hidden = !risk;
+  // the detail collapses to its first lines when it is long: the whole text is
+  // already in a.detail, so expanding never calls the agent again. The cut ends with
+  // "…", so a truncated command never reads as if it were the whole one.
+  const detail = a.detail || '';
+  const CLAMP_CHARS = 400;
+  const longDetail = detail.length > CLAMP_CHARS || detail.split('\n').length > 6;
+  const shown = detailExpanded ? detail : longDetail && !detailExpanded
+    ? detail.split('\n').slice(0, 6).join('\n').slice(0, CLAMP_CHARS) + '…' : detail;
+  $('apDetail').textContent = shown;
   $('apDetail').hidden = !a.detail;
+  const toggle = $('apDetailToggle');
+  toggle.hidden = !longDetail;
+  if (!toggle.hidden) toggle.textContent = detailExpanded ? t('panel.showLess') : t('panel.showMore');
   // what Allow always would save for the project, so the card says what it agrees to from then on
   const pattern = !asking && a.always && a.alwaysPattern ? t('panel.alwaysSaves', { pattern: a.alwaysPattern }) : '';
   $('apPattern').textContent = pattern;
@@ -1492,6 +1574,9 @@ function startAlwaysCountdown(seconds) {
     left -= 1;
     if (left > 0 && approvalShown === id) { b.textContent = `${t('panel.allowAlways')} · ${left}`; return; }
     stopAlwaysCountdown();
+    // an expired card stays locked: the card's own countdown has locked the
+    // decisions, and this one must not re-enable its button after that
+    if (approvals[0] && approvals[0].expiresAt <= approvalNow()) return;
     if (approvalShown === id && approvals[0] && approvals[0].id === id && !submitting.has(id)) {
       b.disabled = false;
       b.textContent = t('panel.allowAlways');
@@ -1506,12 +1591,45 @@ function stopAlwaysCountdown() {
 export function tickApproval() {
   const a = approvals[0];
   if (!a || $('approval').hidden) return;
-  const left = a.expiresAt - Date.now();
+  const left = a.expiresAt - approvalNow();
+  // the seconds left on the card as mm:ss while the countdown runs; a prompt
+  // that expires stops at 0:00 instead of counting into the negative
+  const mmss = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  };
   $('apTime').textContent = a.kind === 'question' ? t('panel.answerInTerminal')
-    : left > 0 ? t('panel.askedInTerminalIn', { time: fmtTime(left) }) : t('panel.askingInTerminal');
-  if (left < -3000) { approvals.shift(); renderApproval(); }
+    : left > 0 ? t('panel.askedInTerminalIn', { time: mmss(left) })
+    : t('panel.askingInTerminal');
+  if (left <= 0 && !lockedCard()) {
+    // expired: every button locks at once — an expired prompt must not be
+    // answerable here, not even in the seconds before the card goes away
+    lockApprovalCard();
+    $('apTime').textContent = t('panel.askingInTerminal');
+    // three seconds to read why the card went dark, then it leaves. The id is
+    // captured: a newer card that arrives in those seconds must not be the
+    // one shifted out, and the expired card must leave even if a newer one
+    // now sits on top of the list.
+    const expiredId = a.id;
+    setTimeout(() => {
+      const i = approvals.findIndex((x) => x.id === expiredId && x.expiresAt <= approvalNow());
+      if (i >= 0) { approvals.splice(i, 1); renderApproval(); }
+    }, 3000);
+  }
 }
 setInterval(tickApproval, 1000);
+
+// The card just expired: its buttons are locked by lockApprovalCard(), and a
+// newer prompt (or a fresh list) must not stay locked because of it.
+function lockedCard() {
+  const b = $('apAllow');
+  return b.disabled;
+}
+
+function lockApprovalCard() {
+  $('apAllow').disabled = $('apDeny').disabled = $('apAlways').disabled = $('apSkip').disabled = $('apCustomSend').disabled = true;
+  document.querySelectorAll('#apChoices .ap-opt').forEach((b) => { b.disabled = true; });
+}
 
 // The live stream reconnects every minute on Wi-Fi and starts at the agent's current sequence, so anything emitted
 // while it was down is never replayed. An approval lost that way leaves the command waiting in the dark with nothing
@@ -1546,7 +1664,22 @@ export async function decide(decision, value, label) {
     // countdown for this card is still running — a failed post does not arm it early.
     if (approvals[0] && approvals[0].id === a.id) {
       const stillCounting = approvalShown === a.id && alwaysCountdown !== null;
+      clearConfirmAllow();
+      // an expired card stays dark: the agent refuses its answers, so
+      // a failed post must not light the buttons back up. It still
+      // schedules its own exit: tickApproval skips locked cards, so
+      // without this the dark card would sit here until the next
+      // successful list request lets it go.
+      if (approvals[0].expiresAt <= approvalNow()) {
+        const expiredId = a.id;
+        setTimeout(() => {
+          const i = approvals.findIndex((x) => x.id === expiredId && x.expiresAt <= approvalNow());
+          if (i >= 0) { approvals.splice(i, 1); renderApproval(); }
+        }, 3000);
+        return;
+      }
       $('apAllow').disabled = $('apDeny').disabled = $('apSkip').disabled = $('apCustomSend').disabled = false;
+      $('apAllow').textContent = t('panel.allow');
       $('apAlways').disabled = stillCounting;
       document.querySelectorAll('#apChoices .ap-opt').forEach((b) => { b.disabled = false; });
     }
@@ -1555,15 +1688,80 @@ export async function decide(decision, value, label) {
   // The typed draft is cleared only while this card is still the one on screen: a late success (the post landed
   // after the user had moved on) must not wipe the next question's draft. A card change clears it in renderApproval.
   if (decision === 'answer' && approvals[0] && approvals[0].id === a.id) $('apCustomText').value = '';
+  // the armed confirm belongs to the card on screen too: a late success must not cancel
+  // the next card's timer and leave it armed with no way to fire
+  if (approvalShown === a.id) clearConfirmAllow();
   answered.add(a.id);
   if (answered.size > answeredCap) answered.delete(answered.values().next().value);
   approvals = approvals.filter((x) => x.id !== a.id);
   renderApproval();
 }
-$('apAllow').addEventListener('click', () => decide('allow'));
-$('apAlways').addEventListener('click', () => decide('always'));
+// A high-risk write (judged by the agent, the card only carries the flag) does
+// not allow on the first tap: the tapped button becomes a "tap again to
+// confirm" for a few seconds, and only a second tap on it sends the answer.
+// The gate covers Allow and Always alike — a permanent rule deserves the same
+// second look. Deny is never held back. The arm resets with every new card.
+let confirmAllow = null; // the id of the button that is armed, or null
+
+function armConfirmAllow(btnId) {
+  clearConfirmAllow();
+  const b = $(btnId);
+  const id = approvalShown;
+  let left = 5;
+  b.textContent = `${t('panel.confirmAllow')} · ${left}`;
+  confirmAllow = btnId;
+  confirmAllowTimer = setInterval(() => {
+    left -= 1;
+    if (left > 0 && approvalShown === id) { b.textContent = `${t('panel.confirmAllow')} · ${left}`; return; }
+    clearConfirmAllow(); // puts the plain label back on the button too
+  }, 1000);
+}
+
+let confirmAllowTimer = null;
+
+function clearConfirmAllow() {
+  if (confirmAllowTimer !== null) { clearInterval(confirmAllowTimer); confirmAllowTimer = null; }
+  // the plain label goes back on the armed button: the buttons are shared
+  // between cards, and renderApproval only relabels Allow, so an armed
+  // Always must not carry its "tap again" text over to the next card
+  if (confirmAllow !== null)
+    $(confirmAllow).textContent = t(confirmAllow === 'apAlways' ? 'panel.allowAlways' : 'panel.allow');
+  confirmAllow = null;
+}
+
+// The tap that armed the confirm, so a double-tap cannot ride through it: two taps under
+// 400 ms apart are one accidental double-click, not "tap, read, tap to confirm". The card
+// stays armed and the second tap is ignored; a deliberate confirm comes after a pause.
+let armedAt = 0;
+
+// The second-tap gate for the two yes buttons: a high-risk card arms the
+// tapped button on the first tap, and the second tap (after the pause)
+// sends the decision. Decisions that are not held back pass straight through.
+function confirmGate(btnId, decision) {
+  const a = approvals[0];
+  const risk = a && (a.kind === 'permission' || !a.kind) && !!a.highRisk;
+  if (a && risk && confirmAllow === null && !submitting.has(a.id)) {
+    armedAt = Date.now();
+    armConfirmAllow(btnId);
+    return;
+  }
+  if (a && risk && confirmAllow !== null && Date.now() - armedAt < 400) return; // a double-tap keeps the arm
+  // armed on the other button: this tap starts its own gate cleanly
+  if (a && risk && confirmAllow !== null && confirmAllow !== btnId) {
+    clearConfirmAllow();
+    armedAt = Date.now();
+    armConfirmAllow(btnId);
+    return;
+  }
+  decide(decision);
+}
+
+$('apAllow').addEventListener('click', () => confirmGate('apAllow', 'allow'));
+$('apAlways').addEventListener('click', () => confirmGate('apAlways', 'always'));
 $('apDeny').addEventListener('click', () => decide('deny'));
 $('apSkip').addEventListener('click', () => decide('skip'));
+// Expanding the detail only re-renders with what the card already carries.
+$('apDetailToggle').addEventListener('click', () => { detailExpanded = !detailExpanded; haptic(); renderApproval(); });
 
 function sendCustomAnswer() {
   const v = $('apCustomText').value.trim();
@@ -1575,6 +1773,7 @@ $('apCustomText').addEventListener('keydown', (e) => { if (e.key === 'Enter') { 
 export function handleEvent(e) {
   if (PREVIEW && (e.kind === 'goto' || e.kind === 'back' || e.kind === 'reload')) return; // the editor picks the page
   if (e.kind === 'approval' || e.kind === 'approval-done') loadApprovals();
+  else if (e.kind === 'push' && e.data) applyPushChange(e.data);
   else if (e.kind === 'notify' && e.data) handleNotify(e.data);
   else if (e.kind === 'goto' && e.data) {
     // "next" and "prev" are relative: the panel alone knows which page it shows, so they step without a queue (#616).
@@ -1590,7 +1789,7 @@ export function handleEvent(e) {
 export const WIDGET_ICONS = { camera: '📹', dictate: '🎙️', spectrum: '📶', 'app-console': '🎛️', discord: '💬', 'discord-bar': '🔊', steam: '👥', 'steam-activity': '🔔', rules: '⚡', chargecare: '🔋', nextup: '⏭️', moon: '🌙', wordclock: '🔤', clock: '🕒', weather: '⛅', forecast: '🌦️', media: '🎵', lyrics: '🎤', stat: '📈', gauge: '⏲️', chart: '📊', meters: '💾', gpu: '🎮', quotas: '✳️', sessions: '🤖',
   github: '🐙', processes: '⚙️', shortcuts: '🎛️', button: '🔘', worldclock: '🌍', calendar: '📅', pomodoro: '🍅', focushistory: '📈', countdown: '⏳', note: '📝', command: '💻',
   push: '📡', inbox: '📬', label: '🔤', analog: '🕰️', progress: '📆', stopwatch: '⏱️', timer: '⏲️', counter: '🔢', breathe: '🫁', quote: '💬',
-  checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', hackernews: '📰', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶' };
+  checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', hackernews: '📰', hadash: '🏡', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶' };
 
 // ================================================================= pages
 export const pager = $('pager');
@@ -1601,20 +1800,6 @@ export let curPage = 0;
 let lastHour12 = null;
 
 export const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
-
-// Portrait: the same widgets packed in reading order. Their sizes in cells stay the same (portrait cells are about
-// as square as landscape ones). A phone uses 6 columns, so a widget wider than that shrinks; a tablet uses 12,
-// so more widgets sit next to each other. The rows grow to fit.
-export function portraitLayout(widgets, cols = 6) {
-  const occ = [], pos = new Map();
-  const free = (x, y, w, h) => { for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (occ[r]?.[c]) return false; return true; };
-  const take = (x, y, w, h) => { for (let r = y; r < y + h; r++) { occ[r] = occ[r] || []; for (let c = x; c < x + w; c++) occ[r][c] = true; } };
-  for (const w of [...widgets].sort((a, b) => a.y - b.y || a.x - b.x)) {
-    const ww = Math.min(cols, w.w), hh = w.h;
-    search: for (let y = 0; y < 200; y++) for (let x = 0; x + ww <= cols; x++) if (free(x, y, ww, hh)) { take(x, y, ww, hh); pos.set(w, { x, y, w: ww, h: hh }); break search; }
-  }
-  return { pos, rows: Math.max(12, occ.length) };
-}
 
 // Settings › Display › More rows on a tablet. Off by default, so an arranged tablet keeps its 12 × 6 pages.
 const gridOptions = () => ({ tabletRows: cfg.display?.tabletRows === true });
@@ -1628,8 +1813,9 @@ export function buildLayout() {
   document.documentElement.style.setProperty('--pb-cols', String(designed.cols));
   document.documentElement.style.setProperty('--pb-rows', String(designed.rows));
   const h12 = hour12();
-  // the active language belongs in the key: the widgets render their texts once, when they are created
-  const key = JSON.stringify([next, cfg.shortcuts, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
+  // the active language belongs in the key: the widgets render their texts once, when they are created; so does the
+  // Home Assistant address, which the dashboard widget reads once
+  const key = JSON.stringify([next, cfg.shortcuts, cfg.homeAssistant, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
   if (key === layoutKey) return;
   layoutKey = key;
   lastHour12 = h12;
@@ -1652,6 +1838,7 @@ export function buildLayout() {
     // while a tablet held upright keeps them.
     const pl = portrait ? portraitLayout(widgetsOnGrid(p.widgets, designed.cols, designed.rows), viewport.cols) : null;
     if (pl) { grid.style.gridTemplateColumns = `repeat(${viewport.cols}, minmax(0, 1fr))`; grid.style.gridTemplateRows = `repeat(${pl.rows}, minmax(0, 1fr))`; }
+    let glass = false;
     for (const w of p.widgets) {
       const def = W[w.type];
       if (!def) continue;
@@ -1666,9 +1853,12 @@ export function buildLayout() {
       let inst;
       try { inst = def.create(box, ctx) || {}; } catch (e) { box.replaceChildren(h('div', 'empty', `${w.type}: ${e.message}`)); inst = {}; }
       PhoneBoxAppearance.widget(box, appearance);
+      if (appearance.style === 'glass') glass = true;
       mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
     }
     const sec = h('section', 'page', grid);
+    // a page with a glass widget draws the glass mesh behind it (appearance.css); the other pages keep their background
+    sec.classList.toggle('has-glass', glass);
     // a page's photo background (Settings › Pages): a dimmed picture from the Photo frame's folder behind the
     // widgets; the layers crossfade like the Photo frame widget does
     if (p.photoBg?.enabled) {
@@ -2553,10 +2743,50 @@ pager.addEventListener('touchcancel', (e) => {
   else finishSwipe(swipeLastX, swipeLastY);
 }, { passive: true });
 
+const WAKE_MS = 30_000;
+// Cap a contact without any move or release so a missed WebView up/cancel cannot hold the screen awake indefinitely.
+const TOUCH_STALE_MS = 120_000;
+const activePointers = new Map();
+const ignoredPointers = new Set();
+const activeTouchMap = new Map();
+const ignoredTouches = new Set();
+const isNavControl = (e) => !!e.target?.closest?.('#navCard, #navChip');
+function clearActiveInput() {
+  activePointers.clear();
+  ignoredPointers.clear();
+  activeTouchMap.clear();
+  ignoredTouches.clear();
+}
+function clearMousePointers() {
+  for (const [id, p] of activePointers) if (p.mouse) activePointers.delete(id);
+}
+function isTouching(now = Date.now()) {
+  for (const [id, p] of activePointers) if (now - p.at >= TOUCH_STALE_MS) activePointers.delete(id);
+  for (const [id, at] of activeTouchMap) if (now - at >= TOUCH_STALE_MS) activeTouchMap.delete(id);
+  return activePointers.size > 0 || activeTouchMap.size > 0;
+}
+const extendWake = (now = Date.now()) => { wakeUntil = Math.max(wakeUntil, now + WAKE_MS); };
+
+function wakeFromNight(now = Date.now()) {
+  extendWake(now);
+  if (darkRoom) {
+    darkRoom = false;
+    darkSince = lux !== null && lux < 3 ? now : 0;
+  }
+  setNight(false);
+}
+
+function recordInteraction(now = Date.now()) {
+  lastTouch = lastUserTouch = now;
+  if (nightOn) wakeFromNight(now);
+  else extendWake(now);
+}
+
 /** Called by the Android shell (volume keys) and by arrow keys in a desktop browser. */
 window.onAndroidKey = (k) => {
-  lastTouch = lastUserTouch = Date.now();
-  if (nightOn) { wakeUntil = Date.now() + 30_000; setNight(false); return; }
+  const wasNight = nightOn;
+  recordInteraction();
+  if (wasNight) return;
   if (!$('overview').hidden) closeOverview();
   if (k === 'next') goPage(curPage + 1 >= pages.length ? 0 : curPage + 1, true);
   else if (k === 'prev') goPage(curPage - 1 < 0 ? pages.length - 1 : curPage - 1, true);
@@ -2588,13 +2818,97 @@ window.onAndroidBack = () => {
 };
 window.addEventListener('resize', () => { buildLayout(); goPage(curPage, true); fitPageBar(); });
 
-['pointerdown', 'touchstart'].forEach((ev) => document.addEventListener(ev, (e) => {
-  if (dimmed) wakeFromDim();
-  if (e.target?.closest?.('#navCard, #navChip')) return;
-  lastTouch = lastUserTouch = Date.now();
+let lastMoveTouch = 0;
+function noteMove() {
+  if (nightOn || dimmed) return;
+  const now = Date.now();
+  if (Math.abs(now - lastMoveTouch) < 1000) return;
+  lastMoveTouch = now;
+  recordInteraction(now);
+}
+function onTouchBegin(e) {
   if (navQueue.length) { navQueue = navQueue.filter((r) => r.kind !== 'home'); pump(); }
-  if (nightOn) { wakeUntil = Date.now() + 30_000; setNight(false); }
+  recordInteraction();
+}
+window.addEventListener('pointerdown', (e) => {
+  if (dimmed) wakeFromDim();
+  const id = e.pointerId ?? 0;
+  if (isNavControl(e)) { ignoredPointers.add(id); return; }
+  ignoredPointers.delete(id);
+  activePointers.set(id, { at: Date.now(), mouse: e.pointerType === 'mouse' });
+  onTouchBegin(e);
+}, { passive: true, capture: true });
+window.addEventListener('touchstart', (e) => {
+  if (dimmed) wakeFromDim();
+  const list = e.changedTouches?.length ? e.changedTouches : e.touches;
+  const nav = isNavControl(e);
+  const now = Date.now();
+  let nonNav = false;
+  for (let i = 0; list && i < list.length; i++) {
+    const t = list[i];
+    const id = t.identifier ?? i;
+    if (nav || t.target?.closest?.('#navCard, #navChip')) {
+      ignoredTouches.add(id);
+      activeTouchMap.delete(id);
+    } else {
+      ignoredTouches.delete(id);
+      activeTouchMap.set(id, now);
+      nonNav = true;
+    }
+  }
+  if (!nonNav) return;
+  onTouchBegin(e);
+}, { passive: true, capture: true });
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse' && e.buttons === 0) { clearMousePointers(); return; }
+  if (e.buttons === 0 && e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+  const id = e.pointerId ?? 0;
+  if (ignoredPointers.has(id) || isNavControl(e)) return;
+  if (activePointers.has(id)) activePointers.set(id, { at: Date.now(), mouse: e.pointerType === 'mouse' });
+  noteMove();
+}, { passive: true, capture: true });
+document.documentElement.addEventListener('pointerleave', clearMousePointers, { passive: true });
+window.addEventListener('touchmove', (e) => {
+  const list = e.changedTouches?.length ? e.changedTouches : e.touches;
+  const nav = isNavControl(e);
+  const now = Date.now();
+  let movedNonNav = false;
+  for (let i = 0; list && i < list.length; i++) {
+    const id = list[i].identifier ?? i;
+    if (ignoredTouches.has(id)) continue;
+    if (activeTouchMap.has(id) || !nav) {
+      activeTouchMap.set(id, now);
+      movedNonNav = true;
+    }
+  }
+  if (movedNonNav) noteMove();
+}, { passive: true, capture: true });
+['pointerup', 'pointercancel'].forEach((ev) => window.addEventListener(ev, (e) => {
+  const id = e.pointerId ?? 0;
+  const ignored = ignoredPointers.delete(id);
+  const tracked = activePointers.delete(id);
+  if (ignored || isNavControl(e) || !tracked) return;
+  if (!nightOn) recordInteraction();
 }, { passive: true, capture: true }));
+['touchend', 'touchcancel'].forEach((ev) => window.addEventListener(ev, (e) => {
+  const ended = e.changedTouches?.length ? e.changedTouches : null;
+  let releasedNonNav = false;
+  if (ended) {
+    for (let i = 0; i < ended.length; i++) {
+      const id = ended[i].identifier ?? i;
+      const ignored = ignoredTouches.delete(id);
+      const tracked = activeTouchMap.delete(id);
+      if (!ignored && tracked && !isNavControl(e)) releasedNonNav = true;
+    }
+  } else if ((e.touches?.length ?? 0) === 0) {
+    releasedNonNav = activeTouchMap.size > 0 && !isNavControl(e);
+    activeTouchMap.clear();
+    ignoredTouches.clear();
+  }
+  if (e.touches && e.touches.length === 0) { activeTouchMap.clear(); ignoredTouches.clear(); }
+  if (releasedNonNav && !nightOn) recordInteraction();
+}, { passive: true, capture: true }));
+window.addEventListener('blur', clearActiveInput);
 
 // ---------------------------------------------------------------- clock tick & night mode
 export function parseHM(s) { const [hh, mm] = (s || '0:0').split(':').map(Number); return hh * 60 + (mm || 0); }
@@ -2624,7 +2938,7 @@ function reconcileUnreachableNight(now = new Date()) {
   const dark = darkRoom && cfg.display?.nightWhenDark === true;
   // a running rule can hold the night screen up (its "night" action): the agent's active list carries ids only, so match them against cfg.rules
   const ruleNight = (D.state?.rules || []).some((id) => (cfg.rules || []).some((r) => r.id === id && r.then === 'night'));
-  setNight((isNight(now) || dark || unreachable || ruleNight) && Date.now() > wakeUntil);
+  setNight((isNight(now) || dark || unreachable || ruleNight) && Date.now() > wakeUntil && !isTouching());
 }
 /**
  * Before widgets are built: a timer that ran out while the panel was closed rings during the build, so the night
@@ -2664,8 +2978,7 @@ window.onAndroidSensor = (kind, value) => {
   } else if (kind === 'proximity' && value === true && cfg.display?.proximityWake !== false && (nightOn || dimmed)) {
     undim();
     if (!nightOn) return;
-    wakeUntil = Date.now() + 30_000;
-    setNight(false);
+    wakeFromNight();
   }
 };
 
@@ -2734,7 +3047,10 @@ export function tick() {
   const now = new Date();
   $('nClock').textContent = fmtNightClock(now);
   $('nDate').textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
-  if (darkSince && Date.now() - darkSince > 30_000) darkRoom = true;
+  const nowMs = now.getTime();
+  const touching = isTouching(nowMs);
+  if (touching) { lastTouch = lastUserTouch = nowMs; extendWake(nowMs); }
+  if (darkSince && !touching && nowMs - Math.max(darkSince, lastUserTouch) > 30_000) darkRoom = true;
   reconcileUnreachableNight(now);
   if (!PREVIEW && idleDue() && !navQueue.some((r) => r.kind === 'home')) {
     if (curPage === homeIndex()) { closeSheet(); closeOverview(); lastNav = Date.now(); } // only a sheet to close
@@ -2872,10 +3188,13 @@ export async function loadProcs() {
 
 let pushRequest = 0, appliedPushRequest = 0;
 export async function loadPush() {
-  const req = ++pushRequest;
+  const req = ++pushRequest, startVersion = pushVersion;
   try {
     const r = await api('/push');
     if (req < appliedPushRequest) return;
+    // an event applied while this request was out is newer than an answer with a lower version: the next state asks
+    // again. A lower version alone is not stale (the agent restarted or its clock stepped back)
+    if (pushVersion !== startVersion && r.version < pushVersion) return;
     appliedPushRequest = req;
     D.push = r.items || {};
     pushVersion = r.version;
@@ -3012,9 +3331,13 @@ export const idle = () => appPaused || document.hidden;
 window.onAppPause = (paused) => {
   const was = idle();
   appPaused = !!paused;
+  if (appPaused) clearActiveInput();
   if (was && !idle()) wokeUp();
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !appPaused) wokeUp(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearActiveInput();
+  else if (!appPaused) wokeUp();
+});
 // what the paused panel skipped is fetched at once, not at the next interval
 function wokeUp() {
   if (!online) return;

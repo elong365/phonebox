@@ -174,6 +174,8 @@ The settings are at <http://127.0.0.1:8765>, on Windows also from the tray icon.
   scoop install main/adb phonebox/phonebox
   ```
 
+- **Linux in a container on a QNAP NAS**: [QNAP.md](QNAP.md) runs the agent in Container Station, for a panel that
+  stays on without the computer, paired over Wi-Fi.
 - **winget**: a package (`ersinkoc.PhoneBox`) is prepared in [`packaging/winget`](../packaging/winget) for
   winget-pkgs. Once it is accepted, `winget install ersinkoc.PhoneBox` will install it.
 - **Windows x64 installer**: `PhoneBox-<version>-win-x64-setup.exe` on the release installs for the current user (no
@@ -277,6 +279,11 @@ PhoneBox reads LibreHardwareMonitor's sensor list from `http://127.0.0.1:8085/da
    and extra GPU values as your hardware reports them. If the previous port was unavailable, the next reading can take
    up to 30 seconds.
 4. To keep it running: **Options › Start Minimized**, **Minimize To Tray** and **Run On Windows Startup**.
+
+PhoneBox reads NVIDIA cards with `nvidia-smi` as well, one long-running process. If your screens go black for a moment
+while PhoneBox runs (some drivers do that while `nvidia-smi` asks the card), turn off **Read NVIDIA cards with
+nvidia-smi** in the same section: `nvidia-smi` is then never started, and LibreHardwareMonitor, or Windows' own GPU
+counters, supply the GPU readings.
 
 The web server answers on every network the PC is on. If Windows Firewall asks, PhoneBox only needs it on this
 computer, so you can leave the network access unchecked. Menu names are those of recent LibreHardwareMonitor versions

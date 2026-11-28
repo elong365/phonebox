@@ -37,7 +37,9 @@
     <div class="ap-context"><b id="apProject"></b><span class="ap-sep" id="apContextSep">·</span><code id="apCwd"></code></div>
     <div class="ap-tool" id="apTool"></div>
     <div class="ap-desc" id="apDesc"></div>
+    <div class="ap-risk" id="apRisk" hidden></div>
     <pre class="ap-detail" id="apDetail"></pre>
+    <button class="ap-detail-toggle" id="apDetailToggle" hidden></button>
     <div class="ap-pattern" id="apPattern" hidden></div>
     <div class="ap-choices" id="apChoices" hidden></div>
     <div class="ap-custom" id="apCustom" hidden>
@@ -88,7 +90,11 @@
       var text = el.querySelector('span');
       if (text) {
         text.removeAttribute('data-i18n');
-        text.textContent = 'This Android System WebView is too old to run the panel. Update Android System WebView or '
+        // the version in use, not the one installed: on Android 5 and 6 a phone maker's WebView can stay in use while
+        // Google's from Google Play is installed and never used
+        var ver = /Chrome\/(\d+)/.exec(navigator.userAgent);
+        text.textContent = 'This Android System WebView' + (ver ? ' (version ' + ver[1] + ')' : '')
+          + ' is too old to run the panel. Update Android System WebView or '
           + 'Google Chrome from Google Play (version 80 or later), then open PhoneBox again.';
       }
       if (btn) btn.style.display = 'none';
@@ -96,6 +102,8 @@
       window.__pbTooOld = true;
       return;
     }
+    // The notice names Android System WebView and Chrome; the iOS shell's WebKit is part of the OS and can't be updated that way.
+    if (window.__phoneboxIOS) return;
     if (window.CSS && typeof CSS.supports === 'function' && CSS.supports('font-size', '1cqw')) return;
     try { if (sessionStorage.getItem('pb-wv-dismissed') === '1') return; } catch (_) {}
     el.hidden = false; el.style.display = 'flex';
@@ -171,6 +179,7 @@
 <script src="locale-uk.js"></script>
 <script src="locale-hi.js"></script>
 <script src="locale-cs.js"></script>
+<script src="locale-ro.js"></script>
 <script src="locale-ar.js"></script>
 <script src="locale-zh-Hant.js"></script>
 <script src="locale-zz-night.js"></script>

@@ -150,6 +150,9 @@
       // bridge: the agent says whether this computer has a phone bridge (macOS) and whether its switch is on; the demo has
       // none, so only a config that sets it carries it (see bridge-overview.spec.js)
       ...(c.bridge ? { bridge: { clipboard: !!c.bridge.clipboard, supported: c.bridge.supported === true } } : {}),
+      // like the agent: the Home Assistant address (never the token), only while a page has a Home Assistant dashboard widget
+      homeAssistant: (c.pages || []).some((p) => (p.widgets || []).some((w) => w.type === 'hadash' || (w.type === 'stack' && (w.options?.widgets || []).some((x) => x.type === 'hadash')))) ? // like the agent: also a Smart Stack card
+        { url: c.homeAssistant?.url ?? null, alternatives: c.homeAssistant?.alternatives ?? [] } : null, // alternatives: what the agent finds for a .local name
     };
   }
 
@@ -163,14 +166,15 @@
     if (broadcast) bc.postMessage({ type: 'event', kind, data });
     return e;
   }
-  const push = {
+  // no prototype: "__proto__" is a valid key and must stay an ordinary entry, as in the agent's store
+  const push = Object.assign(Object.create(null), {
     temperature: { data: 21.5, at: now() - 180e3, expiresAt: null },
     build: { data: { value: 'passed', sub: 'main · 3m 12s' }, at: now() - 240e3, expiresAt: null },
     deploy: { data: { value: 'running', sub: 'production' }, at: now() - 60e3, expiresAt: null },
     progress: { data: { value: 64 }, at: now() - 30e3, expiresAt: null },
     todo: { data: { items: [{ label: 'Try the layout editor', value: 'now', level: 'warn' }, { label: 'Widgets', value: 'done', level: 'ok' },
       { label: 'Webhooks', value: 'done', level: 'ok' }, 'Water the plants'] }, at: now() - 600e3, expiresAt: null },
-  };
+  });
   let pushVersion = 1;
   let rulesPaused = 0;
   // the phone reports its battery through /api/phone/battery; /api/charge serves the last report
@@ -180,6 +184,8 @@
     { tool: 'Run a command', detail: 'git push origin main --force-with-lease', description: 'Push the rebased branch', project: 'api-gateway', cwd: '/Users/me/work/api-gateway' },
     { tool: 'Edit a file', detail: 'src/routes/billing.ts\n\n  export const limit = rateLimit({ windowMs: 60_000, max: 120 })', description: '', project: 'docs-site' },
     { tool: 'Fetch a web page', detail: 'https://docs.github.com/en/rest/pulls', description: '', project: 'blog-engine' },
+    { tool: 'Write a file', detail: 'src/config/quota.json\n\n{ "weeklyCap": 10_000 }', description: 'Rewrite the quota config', project: 'docs-site', highRisk: true },
+    { tool: 'Use context7 › resolve-library-id', detail: 'library: react-router', description: 'Look up the library id', project: 'blog-engine', highRisk: true },
   ];
   function ask(sample, broadcast = true) {
     const s = sample || SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
@@ -196,8 +202,23 @@
     if (d.type === 'event') emit(d.kind, d.data, false);
     if (d.type === 'push') setPush(d.key, d.value, d.ttl);
   };
-  function setPush(key, value, ttl = null) { push[key] = { data: value, at: now(), expiresAt: ttl > 0 ? now() + ttl * 1000 : null }; pushVersion++; }
-  const livePush = () => { for (const k of Object.keys(push)) if (push[k].expiresAt && push[k].expiresAt <= now()) { delete push[k]; pushVersion++; } return push; };
+  function setPush(key, value, ttl = null) {
+    const baseVersion = pushVersion;
+    const item = { data: value, at: now(), expiresAt: ttl > 0 ? now() + ttl * 1000 : null };
+    push[key] = item;
+    pushVersion++;
+    emit('push', { baseVersion, version: pushVersion, key, item }, false);
+  }
+  const livePush = () => {
+    const expired = Object.keys(push).filter((k) => push[k].expiresAt && push[k].expiresAt <= now());
+    if (expired.length) {
+      const baseVersion = pushVersion;
+      for (const k of expired) delete push[k];
+      pushVersion++;
+      emit('push', { baseVersion, version: pushVersion, remove: expired }, false);
+    }
+    return push;
+  };
 
   // ---- made-up computer
   const audio = { volume: 42, muted: false, canControl: true };
@@ -248,6 +269,51 @@
 
   const toggles = {};
   let cycleLists = {}; // cycle key id -> its list now, as JSON
+  // ShortcutValues.Check in the agent, for the demo: why a number sent with a run is refused, or null. As exact as the
+  // agent's decimals: numbers are compared as whole counts of 10^-12.
+  function valueRefusal(sc, v, hold) {
+    const r = sc.value, cmd = String(sc.cmd || '').trim(), args = String(sc.args || '');
+    if (hold) return 'A long press takes no value.';
+    if (!r || sc.toggle || !cmd || /^builtin:/i.test(cmd)) return 'This shortcut takes no value.';
+    // an address (a scheme of two letters or more) takes the number only in place of {value} in the address; the demo
+    // has no files, so any other command counts as a program found on the computer
+    if (/^file:/i.test(cmd)) return 'This shortcut takes a number only when it starts a program or opens an address.';
+    const address = /^[A-Za-z][A-Za-z0-9+.\-]+:/.test(cmd);
+    if (address) { if (!cmd.includes('{value}')) return 'This shortcut opens an address, which takes no arguments.'; }
+    else if (cmd.includes('{value}')) return '{value} goes in the arguments of a program, not in its name.';
+    // where {value} stands in the arguments matters only for a program: an address takes the number in the address
+    let quoted = false, embedded = false;
+    for (let i = 0; !address && i < args.length; i++) {
+      if (args[i] === '"') { let n = 0; for (let j = i - 1; j >= 0 && args[j] === '\\'; j--) n++; if (n % 2 === 0) quoted = !quoted; }
+      else if (args.startsWith('{value}', i)) {
+        const end = i + 7;
+        if (quoted || (i > 0 && !/[ \t]/.test(args[i - 1])) || (end < args.length && !/[ \t]/.test(args[end]))) embedded = true;
+        i = end - 1;
+      }
+    }
+    if (embedded || quoted) return '{value} must be an argument of its own.';
+    if (!/^-?[0-9]{1,15}(\.[0-9]{1,12})?$/.test(v)) return 'The value must be a plain number.';
+    const scaled = (x) => { const [w, f = ''] = x.replace('-', '').split('.'); const n = BigInt(w + (f + '000000000000').slice(0, 12)); return x.startsWith('-') ? -n : n; };
+    // the range as the agent saves it (ShortcutValues.Normalize): finite, within ±1e12, ordered, step >= 0.000001, and
+    // rounded like .NET's Math.Round((decimal)x, 6): the double read as 15 significant digits, a tie to the even digit.
+    // (Bounds of 16 or more digits, which the agent's double then rounds once more, are not copied.)
+    const bound = (x) => {
+      const d = Number.isFinite(+x) ? Math.min(Math.max(+x, -1e12), 1e12) : 0;
+      if (d === 0) return 0n;
+      const [m, e] = d.toExponential(14).split('e'), digits = BigInt(m.replace(/[-.]/g, '')), p = +e - 14 + 20;
+      const n = p >= 0 ? digits * 10n ** BigInt(p) : digits / 10n ** BigInt(-p); // in 10^-20
+      const unit = 10n ** 14n, r = n % unit;
+      let q = n / unit;                                                              // in 10^-6
+      if (2n * r > unit || (2n * r === unit && q % 2n === 1n)) q += 1n;
+      return (m.startsWith('-') ? -q : q) * 1000000n;                                // in 10^-12, like scaled()
+    };
+    let min = bound(r.min ?? 0), max = bound(r.max ?? 100);
+    if (max < min) [min, max] = [max, min];
+    const s0 = +(r.step ?? 1), step = Number.isFinite(s0) && s0 > 0 ? bound(Math.max(s0, 0.000001)) : bound(1), n = scaled(v);
+    if (n < min || n > max) return 'The value is outside the range.';
+    if ((n - min) % step !== 0n) return 'The value is not on a step.';
+    return null;
+  }
   const cycles = {}, cyclePos = {}; // cycle keys: { target id, list } of the key that ran last, and its position in the list
   let muteKeys = ['mute']; // ids of the shortcuts whose command is builtin:mute; their state is the computer's
 
@@ -671,8 +737,16 @@
       // on / off keys flip in the demo; the mute key mutes the made-up computer
       const id = decodeURIComponent(path.slice(9)), shortcuts = (await config()).shortcuts;
       let sc = shortcuts.find((s) => s.id === id);
+      // ?hold=: read once, like the agent's bool binding ("True" is true), for the value check and the long press
+      const hold = (q.get('hold') || '').toLowerCase() === 'true';
+      // ?value=: only a key that starts a program or opens an address and has a range takes a number, inside it and on
+      // a step from its lowest; never with a long press (the agent's own check, ShortcutValues; no rate limit here)
+      if (sc && q.has('value')) {
+        const refused = valueRefusal(sc, q.get('value'), hold);
+        if (refused) return json({ error: refused }, 400);
+      }
       // ?hold=true runs the key's long-press shortcut instead (the agent resolves it; the phone sends only the held key's id)
-      if (sc && q.get('hold') === 'true') sc = sc.longPress && sc.longPress !== sc.id ? shortcuts.find((s) => s.id === sc.longPress) : null;
+      if (sc && hold) sc = sc.longPress && sc.longPress !== sc.id ? shortcuts.find((s) => s.id === sc.longPress) : null;
       if (!sc) return json({ title: 'An error occurred while processing your request.', status: 500, detail: 'unknown shortcut' }, 500);
       if (sc.cmd === 'builtin:cycle') {
         const list = JSON.stringify(sc.cycle || []), n = (sc.cycle || []).length;
@@ -887,6 +961,8 @@
       return obsAct(path.slice(9), q.get('scene')) ? json({ ok: true }) : json({ error: 'unknown action' }, 400);
     }
     if (path === '/api/ha/entities') return json({ configured: true, error: null, entities: Object.keys(ha).sort().map((id) => ({ id, name: ha[id].name, switchable: /^(light|switch|lock|scene)\./.test(id) })) });
+    if (path === '/api/ha/dashboards') return json({ configured: true, error: null, phoneUrl: (await config()).homeAssistant?.url || 'http://192.168.1.10:8123', views: [
+      { path: 'lovelace/0', name: 'Overview › Home' }, { path: 'desk-panel/home', name: 'Desk panel › Home' }, { path: 'desk-panel/climate', name: 'Desk panel › Climate' }] });
     if (path === '/api/ha/states') return json(haStates((q.get('ids') || '').split(',').filter(Boolean)));
     if (path.startsWith('/api/ha/toggle/') && method === 'POST') { haToggle(decodeURIComponent(path.slice(15))); return json({ ok: true }); }
     if (path.startsWith('/api/docker/') && method === 'POST') {
@@ -903,7 +979,7 @@
     if (path === '/api/procs') return json(procs());
     if (path === '/api/procs/detail') return json(procDetail(q.get('name')));
     if (path.startsWith('/api/widget/')) return json({ output: String(3 + Math.floor(Math.random() * 3)), at: now() - 8000, ok: true, running: false, durationMs: 412 });
-    if (path === '/api/approvals' && method === 'GET') return json({ items: approvals.filter((a) => a.expiresAt > now()) });
+    if (path === '/api/approvals' && method === 'GET') return json({ items: approvals.filter((a) => a.expiresAt > now()), now: Date.now() });
     if (path.startsWith('/api/approvals/') && method === 'POST') {
       const id = decodeURIComponent(path.slice(15));
       if (!approvals.some((a) => a.id === id)) return json({}, 404);
@@ -912,8 +988,22 @@
       return json({ ok: true });
     }
     if (path === '/api/push' && method === 'GET') return json({ version: pushVersion, items: livePush() });
-    if (path === '/api/push' && method === 'DELETE') { for (const k of Object.keys(push)) delete push[k]; pushVersion++; return json({}); }
-    if (path.startsWith('/api/push/') && method === 'DELETE') { const key = decodeURIComponent(path.slice(10)); if (!push[key]) return json({}, 404); delete push[key]; pushVersion++; return json({}); }
+    if (path === '/api/push' && method === 'DELETE') {
+      const baseVersion = pushVersion;
+      for (const k of Object.keys(push)) delete push[k];
+      pushVersion++;
+      emit('push', { baseVersion, version: pushVersion, clear: true }, false);
+      return json({});
+    }
+    if (path.startsWith('/api/push/') && method === 'DELETE') {
+      const key = decodeURIComponent(path.slice(10));
+      if (!push[key]) return json({}, 404);
+      const baseVersion = pushVersion;
+      delete push[key];
+      pushVersion++;
+      emit('push', { baseVersion, version: pushVersion, key, item: null }, false);
+      return json({});
+    }
     if (path.startsWith('/api/push/') && method === 'POST') {
       const key = decodeURIComponent(path.slice(10)), value = body == null || body === '' ? (q.has('value') ? parse(q.get('value')) : true) : parse(body), ttl = q.has('ttl') ? +q.get('ttl') : null;
       setPush(key, value, ttl);
@@ -991,7 +1081,7 @@
       lastCheck: now() - 3600e3, state: 'idle', error: null }, auto: (await config()).updates?.auto !== false, installed: true });
     if (path === '/api/stocks') return json({ quotes: [
       { code: 'sh000001', name: 'Shanghai Composite', price: 3375.21, change: 17.12, changePct: 0.51 },
-      { code: 'hk00700', name: 'Tencent', price: 410.8, change: -1.2, changePct: -0.29 },
+      { code: 'hk00700', name: '腾讯控股', englishName: 'TENCENT', price: 410.8, change: -1.2, changePct: -0.29 },
     ], updated: now() });
     if (path === '/api/stocks/minutes') {
       if (q.get('code') === 'sh000001') return json({
