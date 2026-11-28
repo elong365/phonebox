@@ -28,7 +28,11 @@ public static class WorkBuddyHook
     /// Every work tick asks this once per open stream client, so each one read the file again;
     /// a few seconds of caching keeps that off the disk without delaying the flag a user would notice.
     /// </summary>
-    public static bool Installed()
+    public static bool Installed() => Installed(SettingsPath);
+
+    /// <summary>The read behind <see cref="Installed"/> for one explicit file — the form tests
+    /// use, so they never depend on the developer's real ~/.workbuddy.</summary>
+    internal static bool Installed(string path)
     {
         lock (Gate)
         {
@@ -36,9 +40,9 @@ public static class WorkBuddyHook
             if (_cached && now - _readAt < CacheFor) return _installed;
             // The file's own stamp refines the cache: a write (Install/Remove, or the user's own
             // edit) refreshes the answer at once, while a steady state keeps serving it.
-            var stamp = Stamp(SettingsPath);
+            var stamp = Stamp(path);
             if (_cached && stamp == _stamp) { _readAt = now; return _installed; }
-            _installed = ClaudeHook.Installed(SettingsPath, Endpoint);
+            _installed = ClaudeHook.Installed(path, Endpoint);
             _stamp = stamp;
             _readAt = now;
             _cached = true;
@@ -56,8 +60,8 @@ public static class WorkBuddyHook
         catch (IOException) { return "?"; } // an unreadable stamp is not a cache hit; the next read decides
     }
 
-    /// <summary>Tests point this at their own settings file; the cache is keyed on
-    /// the real path, so a test clears it before the first read.</summary>
+    /// <summary>Tests point <see cref="Installed"/> at their own settings file; the
+    /// cache is keyed on the real path, so a test clears it before the first read.</summary>
     internal static void ResetInstalledCacheForTests()
     {
         lock (Gate) { _cached = false; _stamp = ""; _installed = false; }

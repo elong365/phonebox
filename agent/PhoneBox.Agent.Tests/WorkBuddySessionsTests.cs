@@ -270,24 +270,32 @@ public sealed class WorkBuddySessionsTests : IDisposable
         Assert.Contains("\"installed\":false", JsonSerializer.Serialize(WorkFeed.Build(sessions, gh, workbuddy, ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint)), opts));
     }
 
-    /// <summary>The installed flag is read at most once per cache interval: repeated
+    /// <summary>The installed flag is read at most once per cache interval, on the
+    /// file the test passes in (never the developer's real ~/.workbuddy): repeated
     /// calls inside it answer from the cache even if the file changed behind it (a
-    /// work tick asks once per stream client), and a file write refreshes the
-    /// answer at once once the cache window has passed.</summary>
+    /// work tick asks once per stream client), and once the window has passed a
+    /// write — Install or Remove — refreshes the answer through its changed stamp.</summary>
     [Fact]
     public void TheInstalledFlagIsCachedForAFewSeconds()
     {
-        var settings = Path.Combine(_home, ".workbuddy", "settings.json");
-        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        var settings = Path.Combine(_home, "settings.json");
         File.WriteAllText(settings, "{}");
-
-        Assert.False(ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint));
-        // Install behind a cache that is still valid: the next call inside the window keeps the old answer
-        Assert.Null(ClaudeHook.Configure(true, 8765, 90, settings, WorkBuddyHook.Endpoint));
         WorkBuddyHook.ResetInstalledCacheForTests();
-        Assert.True(WorkBuddyHook.Installed());
-        // a second call inside the cache window answers without re-reading
-        Assert.True(WorkBuddyHook.Installed());
+
+        // the first read decides: an empty settings file is not installed
+        Assert.False(WorkBuddyHook.Installed(settings));
+        // Install behind a cache that is still valid: inside the window the
+        // old answer is served even though the file now has the hook
+        Assert.Null(ClaudeHook.Configure(true, 8765, 90, settings, WorkBuddyHook.Endpoint));
+        Assert.True(ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint));
+        Assert.False(WorkBuddyHook.Installed(settings));
+        // once the window has passed, the changed stamp refreshes the answer
+        Thread.Sleep(WorkBuddyHook.CacheFor + TimeSpan.FromMilliseconds(50));
+        Assert.True(WorkBuddyHook.Installed(settings));
+        // and a write back out refreshes to false the same way
+        Assert.Null(ClaudeHook.Configure(false, 8765, 90, settings, WorkBuddyHook.Endpoint));
+        Thread.Sleep(WorkBuddyHook.CacheFor + TimeSpan.FromMilliseconds(50));
+        Assert.False(WorkBuddyHook.Installed(settings));
     }
 
     public void Dispose() => Directory.Delete(_home, recursive: true);
