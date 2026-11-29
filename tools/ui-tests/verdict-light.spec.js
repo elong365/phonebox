@@ -66,3 +66,37 @@ test('the verdict band never animates', async ({ page }) => {
   const transition = await page.evaluate(() => getComputedStyle(document.getElementById('verdict')).transitionDuration);
   expect(['0s', '', '0s, 0s']).toContain(transition);
 });
+
+// The band must stay under the screens that own the whole display: the overview, the night screen and a session's
+// detail sheet answer "what needs me" themselves, and over the overview's opaque fill a band on top reads as a stray
+// line across its title. Checked through the computed stacking, not through the CSS text.
+test('the verdict band stays under the overview, the night screen and a session sheet', async ({ page }) => {
+  await page.goto('/panel/');
+  const z = await page.evaluate(() => {
+    const of = (sel) => {
+      const el = document.querySelector(sel);
+      return el ? Number(getComputedStyle(el).zIndex) : null;
+    };
+    // a session sheet is built on demand: mount one so its stacking can be read
+    const backdrop = document.createElement('div');
+    backdrop.className = 'session-backdrop';
+    document.body.append(backdrop);
+    const out = { verdict: of('#verdict'), overview: of('#overview'), night: of('#night'), sheet: of('.session-backdrop') };
+    backdrop.remove();
+    return out;
+  });
+  expect(z.verdict).not.toBeNull();
+  if (z.overview != null) expect(z.verdict).toBeLessThan(z.overview);
+  if (z.night != null) expect(z.verdict).toBeLessThan(z.night);
+  if (z.sheet != null) expect(z.verdict).toBeLessThan(z.sheet);
+});
+
+// A band behind the pages would be invisible, which is the other way to get this wrong.
+test('the verdict band still sits above the pages and their widgets', async ({ page }) => {
+  await page.goto('/panel/');
+  const z = await page.evaluate(() => ({
+    verdict: Number(getComputedStyle(document.querySelector('#verdict')).zIndex),
+    grid: Number(getComputedStyle(document.querySelector('.grid') || document.body).zIndex) || 0,
+  }));
+  expect(z.verdict).toBeGreaterThan(z.grid);
+});

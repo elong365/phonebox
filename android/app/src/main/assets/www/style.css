@@ -262,7 +262,11 @@ body.night #pagePauseOverlay { display: none; }
    transition and no animation on purpose — a colour that moves is a second thing to look at, and the point is to be
    read from the edge of the eye. The three colours are the theme's own green and red plus one amber step, so a theme
    that redefines --ok / --err carries the band with it. */
-#verdict { position: fixed; top: 0; right: 0; left: 0; height: 2px; z-index: 20; pointer-events: none; background: transparent; }
+/* z-index 14 sits above the pages and their widgets but below the overview (15), the night screen and a session's
+   detail sheet. Those three own the whole display and answer "what needs me" themselves: a band over them would be the
+   same fact twice, and over the overview's opaque fill it reads as a stray line across its title. Staying under them
+   hides the band there without a single line of script, and it costs nothing on a WebView old enough to lack :has(). */
+#verdict { position: fixed; top: 0; right: 0; left: 0; height: 2px; z-index: 14; pointer-events: none; background: transparent; }
 #verdict[data-light="green"] { background: var(--ok); }
 #verdict[data-light="amber"] { background: #f59e0b; }
 #verdict[data-light="red"] { background: var(--err); }
