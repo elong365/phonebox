@@ -860,10 +860,59 @@ public static class WorkFeed
     // the user's home folder), and the approval and session switches from the config (booleans
     // again; the config file itself never leaves this computer). WorkBuddy rows are only sent
     // while sessions are shared, so the switches ride along every "work" frame for the card to read.
-    public static object Build(SessionMonitor sessions, GitHubMonitor gh, WorkBuddyConfig? workbuddy = null, bool hookInstalled = false) => new
+    public static object Build(SessionMonitor sessions, GitHubMonitor gh, WorkBuddyConfig? workbuddy = null,
+        bool hookInstalled = false, string? homeDir = null)
     {
-        sessions = sessions.Snapshot(),
-        github = gh.Snapshot(),
-        workbuddy = workbuddy is null ? null : new { installed = hookInstalled, approvals = workbuddy.PhoneApprovals, sessions = workbuddy.Sessions },
-    };
+        // one published read for both the rows and the progress keyed by them: two Snapshot() calls could answer
+        // across a refresh, and a progress entry would then name a row this frame does not carry
+        var rows = sessions.Snapshot();
+        return new
+        {
+            sessions = rows,
+            github = gh.Snapshot(),
+            workbuddy = workbuddy is null ? null : new { installed = hookInstalled, approvals = workbuddy.PhoneApprovals, sessions = workbuddy.Sessions },
+            progress = Progress(rows, workbuddy?.ShowProgress == true, homeDir),
+            changes = Changes(rows, workbuddy?.ShowProgress == true, homeDir),
+        };
+    }
+
+    /// <summary>
+    /// What each chat's last turn changed, keyed like <see cref="Progress"/>. A finished turn can then say "changed 3
+    /// files · +127 −40" instead of only that it finished. Read under the same switch: a chat whose steps are not
+    /// shared has no reason to share what it touched either.
+    /// </summary>
+    internal static Dictionary<string, WorkChangeSummary> Changes(IReadOnlyList<AgentSession> rows, bool show, string? homeDir)
+    {
+        var changes = new Dictionary<string, WorkChangeSummary>(StringComparer.Ordinal);
+        if (!show) return changes;
+        foreach (var row in rows)
+        {
+            if (row.Tool != "workbuddy") continue;
+            if (!row.Id.StartsWith(WorkBuddySessionPrefix, StringComparison.Ordinal)) continue;
+            if (WorkBuddyChanges.Latest(row.Id[WorkBuddySessionPrefix.Length..], homeDir) is { } change) changes[row.Id] = change;
+        }
+        return changes;
+    }
+
+    /// <summary>
+    /// Each chat's step count, keyed by the id the phone already holds that chat under, so drawing a row needs no
+    /// second lookup. Kept beside the rows rather than inside AgentSession: that record is shared by every tool, and
+    /// a field only WorkBuddy ever fills would show up as a gap in seven others.
+    /// </summary>
+    internal static Dictionary<string, WorkBuddyProgress> Progress(IReadOnlyList<AgentSession> rows, bool show, string? homeDir)
+    {
+        var progress = new Dictionary<string, WorkBuddyProgress>(StringComparer.Ordinal);
+        if (!show) return progress;
+        foreach (var row in rows)
+        {
+            if (row.Tool != "workbuddy") continue;
+            // the row's id is the prefix the agent itself put there: stripping it is how the folder is named
+            if (!row.Id.StartsWith(WorkBuddySessionPrefix, StringComparison.Ordinal)) continue;
+            if (WorkBuddyTasks.For(row.Id[WorkBuddySessionPrefix.Length..], homeDir) is { } steps) progress[row.Id] = steps;
+        }
+        return progress;
+    }
+
+    /// <summary>The prefix every WorkBuddy row's id carries (see ReadWorkBuddy).</summary>
+    internal const string WorkBuddySessionPrefix = "workbuddy:";
 }
