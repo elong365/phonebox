@@ -1158,11 +1158,14 @@ export function notifyTransitions(sessions, changes = null) {
       } else if (s.tool === 'workbuddy' && before === 'busy' && (s.status === 'completed' || s.status === 'stopped')) {
         buzz('0,70,110,70');
         // the turn's own record of what it touched: "changed 3 files · +127 −40" says whether it is worth a look,
-        // which "finished" alone cannot. The agent sends it only while that chat's steps are shared.
-        if (cfg.display?.finishToast !== false) toast(t('panel.sessionFinished', { name: s.name }), 'ok');
-        if (s.id && changes?.[s.id]) {
-          const c = changes[s.id];
-          toast(tpv('changed {n} files · +{add} −{del}', { n: c.files, add: c.additions, del: c.deletions }), 'ok');
+        // which "finished" alone cannot. The agent sends it only while that chat's steps are shared. Both facts go
+        // into one toast: toast() draws into a single element, so a second call would replace the first outright and
+        // the session's name would never be seen — and the summary would show even with the finish toast turned off.
+        if (cfg.display?.finishToast !== false) {
+          const c = s.id ? changes?.[s.id] : null;
+          const detail = c ? tpv('changed {n} files · +{add} −{del}', { n: c.files, add: c.additions, del: c.deletions }) : '';
+          const done = t('panel.sessionFinished', { name: s.name });
+          toast(detail ? done + ' · ' + detail : done, 'ok');
         }
         finished++;
       }
@@ -1978,7 +1981,12 @@ export function lightOf(sessions, pending = 0, now = agentClock()) {
     if (s.status === 'completed' || s.status === 'stopped' || s.status === 'idle') {
       // a row with no usable time cannot be judged fresh, and one whose clock is ahead of ours is not news either
       const age = s.since > 0 ? now - s.since : -1;
-      if (age >= 0 && age < LIGHT_FRESH_MS) amber = true;
+      if (age >= 0 && age < LIGHT_FRESH_MS) { amber = true; continue; }
+      // A WorkBuddy row whose heartbeat stopped is a feed that went quiet, not a finished turn: the agent judged it
+      // not recent, and reaching green would let silence pass for calm. This check must come *after* the window
+      // above and never before it: a turn that just finished is still `recent === false` once its heartbeat is 90 s
+      // old, and judging that first would paint the finish red well inside the ten minutes it is meant to be amber.
+      if (s.tool === 'workbuddy' && s.recent === false) return 'red';
     }
   }
   if (pending > 0) return 'red';
