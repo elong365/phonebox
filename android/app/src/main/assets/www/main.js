@@ -522,8 +522,20 @@ export function toast(msg, kind = '', title = '', seconds = 2.6, onTap = null) {
   t.replaceChildren(...(title ? [h('b', null, rich(title)), msgSpan] : [msgSpan]));
   t.className = 'toast on ' + kind + (onTap ? ' tap' : '');
   // assigned rather than added, so the callers that pass no handler cannot inherit one from the toast before them;
-  // a plain toast also stays pointer-events: none, so its taps fall through to the panel as they always did
+  // a plain toast also stays pointer-events: none, so its taps fall through to the panel as they always did.
+  // The same applies to everything that makes the element reachable: a toast with something to open becomes a
+  // focusable button that answers Enter and Space, and a plain one gives those attributes back, because a div that
+  // is focusable but does nothing is worse for a keyboard or switch user than one that is skipped.
   t.onclick = onTap || null;
+  if (onTap) {
+    t.tabIndex = 0;
+    t.setAttribute('role', 'button');
+    t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } };
+  } else {
+    t.removeAttribute('tabindex');
+    t.removeAttribute('role');
+    t.onkeydown = null;
+  }
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.className = 'toast ' + kind), Math.max(1, seconds) * 1000);
 }

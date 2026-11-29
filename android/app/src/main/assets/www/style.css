@@ -654,8 +654,9 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .w-sum { font-size: 11.5px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: 44px; gap: 6px 8px; overflow-y: auto; align-content: start; }
 /* the WorkBuddy "today" card: a line of figures under the widget's own headline, sharing the sessions' card language
-   (same fill, same radius) so it reads as part of the list rather than a second widget. The grid keeps the numbers on a
-   baseline however wide they grow, and minmax(0,1fr) lets a long translated label wrap instead of widening the row. */
+   (same fill, same radius) so it reads as part of the list rather than a second widget. Four equal columns keep the
+   figures on one baseline whatever their width; a long translated label is clipped inside its own column instead of
+   pushing the columns out of line. */
 .wb-today:not(:empty) { margin-bottom: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line); }
 .wb-t-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .wb-t-label { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }

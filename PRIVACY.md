@@ -232,7 +232,10 @@ they answer the same question about the same chat:
   parsed, so a description field is decoded along with the rest; nothing but each step's subject, status and update
   time is kept, and the parsed document is discarded, never stored or sent. A running chat's row then shows
   "Generating the design · 3/7". Nothing is read for a chat whose process has exited, and a chat with no task list
-  shows no progress line at all rather than a made-up 0/0.
+  shows no progress line at all rather than a made-up 0/0. **The "today" card is the one exception**: a day's total
+  has to include the work of chats that have since closed, so that card parses the step files under *every* chat
+  folder, running or not, and keeps nothing from them but four counts. It still reads no description as a value, no
+  subject, no folder name — the totals are numbers, and nothing else crosses the wire.
 - **Change summaries** read `~/.workbuddy/changes-index/<conversationId>.json` for the same
   chats, and show "changed 3 files · +127 −40" with the list of file names behind a tap. A recorded path is the full
   path on this computer and contains your user name, so **only each file's own name is kept** and the folder is

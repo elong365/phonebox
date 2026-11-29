@@ -176,8 +176,12 @@ public static class WorkBuddyDaily
     /// </summary>
     private static string Moved(string dir, bool folders)
     {
-        var info = new DirectoryInfo(dir);
-        if (!info.Exists) return "-";
+        // asked outside a guard on purpose: a folder this user cannot read must leave the card with *something*
+        // rather than throw on the frame that draws it. A sentinel that no real stamp can equal means the next
+        // readable call disagrees with this one, so the cache is invalidated rather than holding this answer.
+        DirectoryInfo info;
+        try { info = new DirectoryInfo(dir); if (!info.Exists) return "-"; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return "?"; }
         try
         {
             if (!folders) return info.LastWriteTimeUtc.Ticks + "|" + info.EnumerateFiles().Count();

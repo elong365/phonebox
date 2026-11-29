@@ -866,19 +866,21 @@ W.sessions = {
         const today = D.work?.today || null;
         if (!today) { if (todayCard.childElementCount) todayCard.replaceChildren(); }
         else {
-          const t0 = today.tasksDone | 0, files = today.files | 0;
+          // `?? 0` rather than `| 0`: the agent sends additions and deletions as a 64-bit count, and a bitwise
+          // operator would coerce them to signed 32-bit — a real 2 147 483 648 lines would read as a negative
+          const t0 = today.tasksDone ?? 0, files = today.files ?? 0;
           todayCard.replaceChildren(
             h('div', 'wb-t-head', h('span', 'wb-t-label', tp('Today')),
               // the live count is the one figure that moves with the list under it, so it sits in the head next to the
               // word "working" rather than in the grid: it is a state, not a total of what the day produced
-              today.live > 0 ? h('span', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
+              today.live > 0 ? h('span', 'wb-t-live', tpv('{n} working', { n: today.live ?? 0 })) : null),
             h('div', 'wb-t-grid',
               todayStat(tp('Tasks'), String(t0)),
               todayStat(tp('Files'), String(files)),
               // added and removed are their own cells, not one "Lines" cell holding two figures: side by side each
               // keeps its own label and neither can be clipped away to make room for the other on a narrow card
-              todayStat(tp('Added'), h('b', 'add', '+' + compact(today.additions | 0))),
-              todayStat(tp('Removed'), h('b', 'del', '−' + compact(today.deletions | 0)))));
+              todayStat(tp('Added'), h('b', 'add', '+' + compact(today.additions ?? 0))),
+              todayStat(tp('Removed'), h('b', 'del', '−' + compact(today.deletions ?? 0)))));
         }
         const counts = { waiting: 0, busy: 0, shell: 0, idle: 0 };
         sessions.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
