@@ -5839,7 +5839,6 @@
       'panel.showLess': 'Afișează mai puțin',
       'panel.confirmAllow': 'Atinge din nou pentru a permite',
       'panel.highRisk': 'Operațiune cu risc ridicat',
-      'sess.stopped': 'Oprit',
     },
 
     nl: {
