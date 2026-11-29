@@ -14348,6 +14348,38 @@
     if (strings['s.opencode.sessions'])
       strings['s.workbuddy.sessions'] = strings['s.opencode.sessions'].replace('OpenCode', 'WorkBuddy');
   }
+  // The one settings label that is WorkBuddy's own: the switch that lets a row carry its task list and its last
+  // turn's changes. Written out per language because it names both halves, and no existing label splits that way.
+  const WORKBUDDY_PROGRESS_LABEL = {
+    en: 'Show task progress and what the last turn changed',
+    tr: 'Görev ilerlemesini ve son turun neyi değiştirdiğini göster',
+    de: 'Fortschritt und die Änderungen des letzten Durchlaufs zeigen',
+    fr: 'Afficher la progression et ce que le dernier tour a changé',
+    es: 'Mostrar el progreso y qué cambió la última vuelta',
+    it: 'Mostra i progressi e cosa ha cambiato l\'ultimo turno',
+    pt: 'Mostrar o progresso e o que a última ronda alterou',
+    'pt-BR': 'Mostrar o progresso e o que a última rodada alterou',
+    ro: 'Arată progresul și ce a schimbat ultima rundă',
+    nl: 'Voortgang en wat de laatste ronde wijzigde tonen',
+    pl: 'Pokaż postęp i zmiany z ostatniego przebiegu',
+    ru: 'Показывать прогресс и изменения последнего прохода',
+    el: 'Εμφάνιση προόδου και αλλαγών της τελευταίας εκτέλεσης',
+    vi: 'Hiện tiến độ và những gì lượt trước đã đổi',
+    zh: '显示任务进度与上一轮改动',
+    ja: 'タスクの進捗と前回の変更を表示',
+    ko: '작업 진행률과 지난 턴의 변경 사항 표시',
+    id: 'Tampilkan kemajuan tugas dan perubahan putaran terakhir',
+    th: 'แสดงความคืบหน้าและสิ่งที่รอบล่าสุดเปลี่ยน',
+    uk: 'Показувати поступ і зміни останнього проходу',
+    hi: 'कार्य प्रगति और पिछले चरण के बदलाव दिखाएँ',
+    cs: 'Zobrazit postup a změny z posledního běhu',
+    ar: 'إظهار تقدم المهام وما غيّره الدور الأخير',
+    'zh-Hant': '顯示任務進度與上一輪改動',
+  };
+  for (const [lang, strings] of Object.entries(STRINGS)) {
+    if (strings['s.workbuddy.sessions'] && !strings['s.workbuddy.showProgress'])
+      strings['s.workbuddy.showProgress'] = WORKBUDDY_PROGRESS_LABEL[lang] || WORKBUDDY_PROGRESS_LABEL.en;
+  }
   const WORKBUDDY_APPROVAL_LABEL = {
     "tr": "WorkBuddy onaylarına telefonda izin ver",
     "de": "WorkBuddy-Freigaben am Telefon erlauben",

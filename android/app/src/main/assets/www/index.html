@@ -10,6 +10,9 @@
 </head>
 <body>
 <!-- Pages and widgets are built by main.js and widgets/*.js from the layout designed in the agent's settings page. -->
+<!-- The verdict dot: a 2px band across the top that turns red, amber or green (main.js lightOf). A band rather than a
+     badge because it owns no corner of the screen and never covers a widget, and it reads from the edge of the eye. -->
+<div id="verdict" role="img" hidden></div>
 <div id="pager"></div>
 
 <nav id="dots"></nav>
@@ -183,6 +186,7 @@
 <script src="locale-ro.js"></script>
 <script src="locale-ar.js"></script>
 <script src="locale-zh-Hant.js"></script>
+<script src="locale-workbuddy.js"></script>
 <script src="locale-zz-night.js"></script>
 <script src="i18n.js"></script>
 <script type="module" src="main.js"></script>

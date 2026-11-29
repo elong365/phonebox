@@ -868,9 +868,17 @@ W.sessions = {
           // (Claude, Codex…) send no such flag and never go stale — a since that records the last
           // status change grows on its own while a busy session keeps working.
           const stale = s.tool === 'workbuddy' && s.recent === false;
+          // How far a WorkBuddy chat's own task list has got, keyed by the row's id. The agent sends an entry only
+          // for a chat that has a list, so a row without one draws nothing rather than an empty "0/0" — a chat with
+          // no plan is the ordinary case, not a state worth a line.
+          const progressOf = (s) => D.work?.progress?.[s.id] || null;
           const row = h('button', 'sess ' + s.status + (stale ? ' stale' : ''),
             h('span', 'st'), h('span', 'tl ' + s.tool, toolIcon(s.tool)),
-            h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [folderOf(s), [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s)].filter(Boolean).join(' · '))),
+            h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [
+              folderOf(s),
+              [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s),
+              progressOf(s) ? tpv('{done}/{total} steps', { done: progressOf(s).done, total: progressOf(s).total }) + (progressOf(s).current ? ' · ' + progressOf(s).current : '') : '',
+            ].filter(Boolean).join(' · '))),
             h('span', 'ds', shortDur(Date.now() - s.since)),
             stale ? h('span', 'stale-badge', tp('stale')) : null);
           row.type = 'button';

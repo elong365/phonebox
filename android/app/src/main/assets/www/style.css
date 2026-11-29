@@ -258,6 +258,16 @@ body.night #pagePauseOverlay { display: none; }
 }
 #ptitle.on { opacity: 1; transform: translate(-50%, 0); }
 
+/* The verdict dot: a 2px band on the top edge, drawn only while the agent says what the sessions are doing. It has no
+   transition and no animation on purpose — a colour that moves is a second thing to look at, and the point is to be
+   read from the edge of the eye. The three colours are the theme's own green and red plus one amber step, so a theme
+   that redefines --ok / --err carries the band with it. */
+#verdict { position: fixed; top: 0; right: 0; left: 0; height: 2px; z-index: 20; pointer-events: none; background: transparent; }
+#verdict[data-light="green"] { background: var(--ok); }
+#verdict[data-light="amber"] { background: #f59e0b; }
+#verdict[data-light="red"] { background: var(--err); }
+html.night #verdict, body.night #verdict { display: none; }
+
 #overview {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 15; padding: 12px var(--pad-r) 14px var(--pad-l);
   background: #06080b; display: flex; flex-direction: column; gap: 10px;

@@ -1135,7 +1135,7 @@ export const prevStatus = new Map();
 export let workLoaded = false;
 
 /** Vibrates and shows a toast when a session finishes or starts waiting for input; the finish toast can be turned off. */
-export function notifyTransitions(sessions) {
+export function notifyTransitions(sessions, changes = null) {
   let finished = 0;
   for (const s of sessions) {
     const before = prevStatus.get(s.id);
@@ -1157,7 +1157,13 @@ export function notifyTransitions(sessions) {
         toast(t('sess.failed'), 'err', s.name);
       } else if (s.tool === 'workbuddy' && before === 'busy' && (s.status === 'completed' || s.status === 'stopped')) {
         buzz('0,70,110,70');
+        // the turn's own record of what it touched: "changed 3 files · +127 −40" says whether it is worth a look,
+        // which "finished" alone cannot. The agent sends it only while that chat's steps are shared.
         if (cfg.display?.finishToast !== false) toast(t('panel.sessionFinished', { name: s.name }), 'ok');
+        if (s.id && changes?.[s.id]) {
+          const c = changes[s.id];
+          toast(tpv('changed {n} files · +{add} −{del}', { n: c.files, add: c.additions, del: c.deletions }), 'ok');
+        }
         finished++;
       }
     }
@@ -1940,6 +1946,43 @@ export function setActive(all = false) {
       for (const k of m.def.needs) runUpdate(m, k);
     }
   }
+}
+
+// ---------------------------------------------------------------- the verdict dot (C6)
+// One dot in the top bar that answers "do I need to look?" without a number to read: red for something that wants a
+// decision or has already gone wrong, amber for work in motion (or that just ended), green for nothing to do. It is
+// judged from the frames the panel already gets — the sessions list, the approval list and WorkBuddy's own recent
+// flag — so it needs no request of its own and nothing new from the agent.
+//
+// It never animates: a pulsing or blinking dot is a second thing to look at, and a dot that moves cannot be read at a
+// glance. The colour changes only when the verdict changes, which is what makes the change itself mean something.
+/** How long a finished turn still counts as news. The panel cannot know what has been looked at, and a read-flag kept
+ *  on the phone would lie the moment another phone is paired, so a finish stays amber for a while and then fades. */
+export const LIGHT_FRESH_MS = 10 * 60_000;
+
+/**
+ * "red", "amber" or "green" from what the panel already holds. A session whose feed went quiet reads red: silence is
+ * the one case the phone cannot judge, and it must never pass for calm.
+ * @param sessions the rows of the latest "work" frame
+ * @param pending how many approval prompts are waiting
+ * @param now the computer's clock, as `agentClock()` gives it (a status time is on that clock, not the phone's)
+ */
+export function lightOf(sessions, pending = 0, now = agentClock()) {
+  let amber = false;
+  for (const s of sessions || []) {
+    // an unanswered prompt is the one thing that keeps the work from going on
+    if (s.status === 'waiting' || s.status === 'failed' || s.outcome === 'failed') return 'red';
+    // a feed that stopped: the row's own badge says why, the dot says it needs looking at
+    if (s.status === 'unknown') return 'red';
+    if (s.status === 'busy' || s.status === 'shell') { amber = true; continue; }
+    if (s.status === 'completed' || s.status === 'stopped' || s.status === 'idle') {
+      // a row with no usable time cannot be judged fresh, and one whose clock is ahead of ours is not news either
+      const age = s.since > 0 ? now - s.since : -1;
+      if (age >= 0 && age < LIGHT_FRESH_MS) amber = true;
+    }
+  }
+  if (pending > 0) return 'red';
+  return amber ? 'amber' : 'green';
 }
 
 // ---------------------------------------------------------------- a page's photo background (Settings › Pages)
@@ -3083,8 +3126,28 @@ export function tick() {
   applyBurnIn();
   document.body.classList.toggle('controls-top', cfg.display?.controlsTop === true);
   applyPageBar();
+  paintVerdict();
   if (!nightOn) { emit('tick'); updatePhotoBg(); }
   setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+}
+
+// The verdict band (see lightOf). It writes to the DOM only when the colour actually changed: the band is the one
+// thing on screen meant to be ignored until it moves, so nothing here may cause a repaint for its own sake.
+let lastVerdict = null;
+export function paintVerdict() {
+  const el = $('verdict');
+  if (!el) return;
+  // Without a work frame there is nothing to judge: a green band would claim "all clear" about a computer this phone
+  // cannot see, which is worse than showing nothing.
+  const sessions = D.work?.sessions;
+  if (!Array.isArray(sessions)) { el.hidden = true; lastVerdict = null; return; }
+  const light = lightOf(sessions, approvals.length, agentClock());
+  el.hidden = false;
+  if (light === lastVerdict) return;
+  lastVerdict = light;
+  el.dataset.light = light;
+  // the band is decorative to a screen reader, but the answer itself is worth naming
+  el.setAttribute('aria-label', tp(light === 'red' ? 'Needs attention' : light === 'amber' ? 'Work in progress' : 'All clear'));
 }
 
 // ---------------------------------------------------------------- data from the agent
@@ -3206,7 +3269,7 @@ let workEpoch = 0;
 export function applyWork(w) {
   workEpoch++;
   D.work = w;
-  notifyTransitions(w.sessions || []);
+  notifyTransitions(w.sessions || [], w.changes || null);
   emit('work');
 }
 
@@ -3216,7 +3279,7 @@ export async function loadWork() {
     const w = await api('/work');
     if (stamp !== workEpoch) return;
     D.work = w;
-    notifyTransitions(w.sessions || []);
+    notifyTransitions(w.sessions || [], w.changes || null);
     emit('work');
   } catch (_) {}
 }
