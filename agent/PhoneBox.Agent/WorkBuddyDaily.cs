@@ -40,9 +40,9 @@ public static class WorkBuddyDaily
         var day = (now ?? DateTime.Now).Date;
         var tasks = Path.Combine(home, ".workbuddy", "tasks");
         var changes = Path.Combine(home, ".workbuddy", "changes-index");
-        // two stats, cheap enough to do on every frame: this is what lets the first task of a chat that just
-        // started show up before Rescan is out
-        var stamp = Moved(tasks) + "|" + Moved(changes);
+        // two listings of the top level, cheap enough to do on every frame: this is what lets the first task of a
+        // chat that just started show up before Rescan is out
+        var stamp = Moved(tasks, folders: true) + "|" + Moved(changes, folders: false);
         var at = DateTime.UtcNow.Ticks;
         lock (Gate)
         {
@@ -167,11 +167,34 @@ public static class WorkBuddyDaily
     }
 
     /// <summary>
-    /// When the folder itself last changed. WorkBuddy adding a file moves it, which is the common case and costs one
-    /// stat. Rewriting a file in place does not move it — that is a chat doing more work in an existing record — so
-    /// the stamp alone cannot be trusted and <see cref="Rescan"/> caps how long an answer stands.
+    /// What a folder looks like right now, cheaply enough to ask on every frame: its own write time and how many
+    /// entries it holds. The folder's time alone is not enough — it moves when a file is added or removed, but two
+    /// writes landing in the same clock tick leave it unchanged, and a filesystem with a coarse timestamp (a tmpfs, a
+    /// network share, some CI runners) can miss a whole new entry that way. The count separates those cases for the
+    /// price of one listing, and the listing is only ever of the top level: 204 records in changes-index, 51 chats in
+    /// tasks. Without it a chat's first task could stay invisible for the whole <see cref="Rescan"/> window.
     /// </summary>
-    private static string Moved(string dir) => new DirectoryInfo(dir).LastWriteTimeUtc.Ticks.ToString();
+    private static string Moved(string dir, bool folders)
+    {
+        var info = new DirectoryInfo(dir);
+        if (!info.Exists) return "-";
+        try
+        {
+            if (!folders) return info.LastWriteTimeUtc.Ticks + "|" + info.EnumerateFiles().Count();
+            // a chat's own folder moves when a task file is written inside it, so the newest of those times is what
+            // says "a step was filed" — the parent's count alone would miss every task added after the chat started
+            var count = 0;
+            var newest = 0L;
+            foreach (var sub in info.EnumerateDirectories())
+            {
+                count++;
+                if (sub.LastWriteTimeUtc.Ticks > newest) newest = sub.LastWriteTimeUtc.Ticks;
+            }
+            return info.LastWriteTimeUtc.Ticks + "|" + count + "|" + newest;
+        }
+        // a folder being rewritten under us: the folder's own time still separates this reading from the next
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return info.LastWriteTimeUtc.Ticks + "|?"; }
+    }
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
