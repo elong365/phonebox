@@ -472,6 +472,9 @@ public sealed class WorkBuddyConfig
     /// <summary>Show each WorkBuddy chat's own task progress on the phone: how many of its tasks are done, the total,
     /// and the step running now. Off by default — a chat's task list is its plan, which says what you are working on,
     /// so it stays here until you ask for it (like the sessions themselves).</summary>
+    // a hand-edited "showProgress": 0 must read as off rather than fail the whole file, which would leave the previous
+    // config (and so the previous value of this switch) in force
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShowProgress { get; set; }
     /// <summary>How long the phone may answer before WorkBuddy asks in its own UI.</summary>
     public int TimeoutSec { get; set; } = 90;

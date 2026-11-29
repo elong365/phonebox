@@ -255,6 +255,41 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.Equal("Sum the quarter", entry.GetProperty("current").GetString());
     }
 
+    /// <summary>The session id comes from a status file and becomes a folder name: an id that could climb out of
+    /// ~/.workbuddy/tasks is refused, not cleaned up, because a "fixed up" id would list another folder's tasks as
+    /// this chat's own.</summary>
+    [Theory]
+    [InlineData("..")]
+    [InlineData("../tasks/fixture")]
+    [InlineData("a/b")]
+    [InlineData(@"a\b")]
+    [InlineData("C:secret")]
+    public void ASessionIdThatCouldLeaveTheTasksFolderIsRefused(string sessionId)
+    {
+        var dir = TaskDir("fixture");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+
+        // the folder is there and readable: what keeps it off this id is the shape of the id alone
+        Assert.NotNull(WorkBuddyTasks.For("fixture", _home));
+        Assert.Null(WorkBuddyTasks.For(sessionId, _home));
+    }
+
+    [Fact]
+    public void AHandEditedZeroLeavesProgressOffAndTheRestOfTheFileIntact()
+    {
+        // a boolean a person typed by hand can be 0. Without the opt-in converter the whole document fails to
+        // deserialise, so the neighbouring "sessions": true is lost along with it and the previous config stays
+        // in force; with it the zero is simply off and the rest of the file reads as written.
+        var path = Path.Combine(_home, "hand-edited.json");
+        File.WriteAllText(path, """{"workbuddy":{"sessions":true,"showProgress":0}}""");
+
+        var workBuddy = new ConfigStore(path).Get().WorkBuddy;
+        Assert.False(workBuddy.ShowProgress);
+        Assert.True(workBuddy.Sessions);
+    }
+
     private string TaskDir(string sessionId) =>
         Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "tasks", sessionId)).FullName;
 

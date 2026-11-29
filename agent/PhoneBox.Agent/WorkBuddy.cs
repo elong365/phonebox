@@ -158,6 +158,10 @@ public static class WorkBuddyTasks
     /// </summary>
     private static string? TaskDir(string home, string sessionId)
     {
+        // the id comes from a status file and becomes a path segment here: an id that could climb out of
+        // ~/.workbuddy/tasks is refused rather than cleaned up, because a "fixed up" id would list someone else's
+        // tasks as this chat's. The team name below needs no check: it is a folder name the enumeration just returned.
+        if (sessionId.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || sessionId.Contains("..")) return null;
         var own = Path.Combine(home, ".workbuddy", "tasks", sessionId);
         if (Directory.Exists(own)) return own;
         if (!Teams(home).TryGetValue(sessionId, out var team)) return null;
@@ -174,19 +178,26 @@ public static class WorkBuddyTasks
         lock (Gate)
         {
             if (TeamCache.TryGetValue(home, out var hit) && hit.Stamp == stamp) return hit.Map;
-            var map = ReadTeams(root);
+            var map = ReadTeams(root, out var settled);
+            // a read that hit a locked or half-written config is not a refresh: caching the incomplete map would keep
+            // that chat without its tasks until the file's own size or time changed, which releasing a lock never
+            // does. The old map stands in for this call and the next one tries again.
+            if (!settled) return TeamCache.TryGetValue(home, out var known) ? known.Map : map;
             TeamCache[home] = (stamp, map);
             return map;
         }
     }
 
-    private static Dictionary<string, string> ReadTeams(string root)
+    private static Dictionary<string, string> ReadTeams(string root, out bool settled)
     {
+        settled = true;
         var teams = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string[] dirs;
         try { dirs = Directory.GetDirectories(root); }
-        // no teams folder, or one this user cannot list: both mean "no team list", not a broken chat
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException) { return teams; }
+        // no teams folder at all means "no team list": a definite answer, worth caching
+        catch (DirectoryNotFoundException) { return teams; }
+        // a folder this user cannot list right now says nothing about the teams inside it, so it is not an answer
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { settled = false; return teams; }
         foreach (var dir in dirs)
         {
             // one unreadable team must not hide the others: a chat else keeps showing nothing because a
@@ -201,7 +212,9 @@ public static class WorkBuddyTasks
                 // the folder name is what WorkBuddy named the task folder after; the config's own "name" can differ
                 teams[lead] = Path.GetFileName(dir);
             }
-            catch { continue; }
+            // a locked file, one this user cannot open, or one another program is midway through writing: the team is
+            // missing from this map for a reason that can go away, so the caller must not cache the map as final
+            catch { settled = false; continue; }
         }
         return teams;
     }
