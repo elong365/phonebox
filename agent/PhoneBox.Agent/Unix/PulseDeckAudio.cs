@@ -16,7 +16,8 @@ namespace PhoneBox.Agent;
 /// (panic and a profile restore change many devices in a row). A write patches the kept listing with what it set
 /// instead of dropping it, so the next write in the same burst still finds the device and its current channels.
 /// </remarks>
-internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?> pactl, Func<long>? now = null)
+internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?> pactl, Func<long>? now = null,
+    PulseMeters? meters = null) : IDisposable
 {
     private const int TimeoutMs = 2000;
     /// <summary>How long a listing is reused, in milliseconds.</summary>
@@ -28,7 +29,12 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
     /// <summary>Guards <see cref="_last"/>, and is held while listing, so callers arriving together share one listing.</summary>
     private readonly Lock _cache = new();
     private (long At, DeckAudio? Audio)? _last;
+    /// <summary>The audio of <see cref="_last"/>, published for <see cref="LevelsNow"/> without <see cref="_cache"/>: a
+    /// listing in progress (up to four pactl calls) never holds up the phone's meters.</summary>
+    private volatile DeckAudio? _published;
     private volatile bool _answered;
+    /// <summary>Until when the listings carry levels (<see cref="WantLevels"/>), on <see cref="_now"/>'s clock.</summary>
+    private long _levelsUntil = long.MinValue;
 
     /// <summary>Whether pactl has listed the devices at least once. Until then the caller keeps its master-volume fallback:
     /// pactl may be installed with no Pulse server to talk to (PipeWire without pipewire-pulse).</summary>
@@ -36,7 +42,50 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
 
     /// <summary>The backend when this is Linux with pactl installed, or null (the caller keeps its master-volume fallback).</summary>
     public static PulseDeckAudio? TryCreate() =>
-        OperatingSystem.IsLinux() && Sh.Which("pactl") is { } path ? new(args => Run(path, args)) : null;
+        OperatingSystem.IsLinux() && Sh.Which("pactl") is { } path ? new(args => Run(path, args), meters: PulseMeters.TryCreate()) : null;
+
+    /// <summary>
+    /// A phone is showing deck widgets: the listings of the next <see cref="PulseMeters.IdleMs"/> carry the level of each
+    /// output and application stream. Other readers of the listing (ducking, a profile restore) start no meter.
+    /// </summary>
+    public void WantLevels()
+    {
+        if (meters is not null) Interlocked.Exchange(ref _levelsUntil, _now() + PulseMeters.IdleMs);
+    }
+
+    /// <summary>The phone's lease on levels ends now and every meter stops (the opt-in was turned off).</summary>
+    public void DropLevels()
+    {
+        if (meters is null) return;
+        // under the listing's own lock: a listing that already passed the lease check finishes (and starts its meters)
+        // before this runs, so the meters are stopped after it, and no later listing sees the lease
+        lock (_cache)
+        {
+            Interlocked.Exchange(ref _levelsUntil, long.MinValue);
+            if (meters.Running > 0) meters.Retain(new HashSet<string>());
+        }
+    }
+
+    public void Dispose() => meters?.Dispose();
+
+    /// <summary>
+    /// The last listing with each running meter's latest peak (<see cref="PulseMeters.Peek"/>), for the phone's meters
+    /// between state requests: no pactl and no parec is started, and nothing is kept alive. Outside the time a phone
+    /// asked for levels (the state request, with "Show sound levels on Linux" on), or without meters, every peak is 0.
+    /// Null until pactl has listed once.
+    /// </summary>
+    public DeckAudio? LevelsNow()
+    {
+        var audio = _published;
+        if (audio is null) return null;
+        var on = meters is not null && _now() < Interlocked.Read(ref _levelsUntil);
+        double Peak(string key) => on ? meters!.Peek(key) ?? 0 : 0;
+        return audio with
+        {
+            Devices = [.. audio.Devices.Select(d => d with { Peak = d.Direction == "output" ? Peak("output:" + d.Id) : 0 })],
+            Sessions = [.. audio.Sessions.Select(x => x with { Peak = x.Active ? Peak("stream:" + x.Id) : 0 })],
+        };
+    }
 
     private static string? Run(string path, IReadOnlyList<string> args)
     {
@@ -67,6 +116,7 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
             if (!fresh && _last is { } last && _now() - last.At < CacheMs) return last.Audio;
             var audio = List();
             _last = (_now(), audio);
+            _published = audio;
             if (audio is not null) _answered = true;
             return audio;
         }
@@ -79,7 +129,57 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
         if (pactl(["info"]) is not { } info || pactl(["list", "sinks"]) is not { } sinksText
             || pactl(["list", "sources"]) is not { } sourcesText || pactl(["list", "sink-inputs"]) is not { } inputsText) return null;
         var (defaultSink, defaultSource) = Defaults(info);
-        return Build(Parse(sinksText), Parse(sourcesText), Parse(inputsText), defaultSink, defaultSource);
+        var sources = Parse(sourcesText);
+        var audio = Build(Parse(sinksText), sources, Parse(inputsText), defaultSink, defaultSource);
+        if (meters is null || _now() >= Interlocked.Read(ref _levelsUntil)) return audio;
+        if (OnPipeWire(info)) return WithLevels(audio, sources, meters);
+        // real PulseAudio has no node.dont-reconnect: a monitor capture whose output goes away could be moved onto the
+        // default source, a microphone, so there the levels stay at 0 and no capture runs
+        meters.Retain(new HashSet<string>());
+        return audio;
+    }
+
+    /// <summary>Whether the sound server is PipeWire (pipewire-pulse), from <c>pactl info</c>'s "Server Name: PulseAudio
+    /// (on PipeWire 1.6.2)". Only there does <c>node.dont-reconnect</c> keep a meter off the microphone.</summary>
+    internal static bool OnPipeWire(string? info)
+    {
+        foreach (var raw in (info ?? "").Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith("Server Name:", StringComparison.Ordinal))
+                return line.Contains("on PipeWire", StringComparison.OrdinalIgnoreCase);
+        }
+        return false;
+    }
+
+    /// <summary>The listing with the level of every output (its monitor source) and application stream.</summary>
+    /// <remarks>
+    /// Never a microphone, even by accident: an output's monitor is the source whose "Monitor of Sink" names that output
+    /// (a real microphone may itself be called "*.monitor", so the name is not guessed), and an output without one gets
+    /// no meter. A paused (corked) application stream delivers nothing, so it gets 0 and no meter. Meters whose output
+    /// or stream is no longer listed are stopped (<see cref="PulseMeters.Retain"/>).
+    /// </remarks>
+    internal static DeckAudio WithLevels(DeckAudio audio, IReadOnlyList<Block> sources, PulseMeters meters)
+    {
+        var monitors = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var s in sources)
+            if (s.Field("Name") is { Length: > 0 } name && s.Field("Monitor of Sink") is { Length: > 0 } sink && sink != "n/a")
+                monitors[sink] = name;
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        double Measure(string key, Func<IReadOnlyList<string>> args)
+        {
+            keys.Add(key);
+            return meters.Level(key, args);
+        }
+        var levelled = audio with
+        {
+            Devices = [.. audio.Devices.Select(d => d.Direction == "output" && monitors.TryGetValue(d.Id, out var monitor)
+                ? d with { Peak = Measure("output:" + d.Id, () => PulseMeters.OutputArgs(monitor)) } : d)],
+            Sessions = [.. audio.Sessions.Select(s => s.Active
+                ? s with { Peak = Measure("stream:" + s.Id, () => PulseMeters.StreamArgs(s.Id)) } : s with { Peak = 0 })],
+        };
+        meters.Retain(keys);
+        return levelled;
     }
 
     /// <summary>The default sink and source from <c>LC_ALL=C pactl info</c> ("Default Sink: name"), null when none is set.</summary>
@@ -302,13 +402,13 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
     /// <summary>Applies a write that worked to the kept listing; its age stays, so it still expires on time.</summary>
     private void Patch(Func<DeckAudio, DeckAudio> change)
     {
-        lock (_cache) if (_last is { Audio: { } audio } last) _last = (last.At, change(audio));
+        lock (_cache) if (_last is { Audio: { } audio } last) { _last = (last.At, change(audio)); _published = _last.Value.Audio; }
     }
 
     /// <summary>Drops the kept listing after a write that failed: what pactl holds now is unknown.</summary>
     private void Forget()
     {
-        lock (_cache) _last = null;
+        lock (_cache) { _last = null; _published = null; }
     }
 
     /// <summary>A new master level that keeps the balance: the loudest channel gets <paramref name="level"/>, the others

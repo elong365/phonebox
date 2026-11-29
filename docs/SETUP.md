@@ -29,7 +29,8 @@ Setup installs the [latest release](https://github.com/ersinkoc/phonebox/release
 3. **Installs adb if it is missing**, after asking. adb is the USB link to the phone. Setup gets it from winget, Homebrew or
    your distribution (apt, dnf, pacman, zypper), or from Google's download as a fallback.
 4. **Offers optional helpers** for more widgets. On Linux: `playerctl` for Now Playing, `pactl` for volume and the Control
-   Deck's audio widgets (package `pulseaudio-utils` on Debian, Ubuntu and Fedora, `libpulse` on Arch), and `xprintidle`.
+   Deck's audio widgets (package `pulseaudio-utils` on Debian, Ubuntu and Fedora, `libpulse` on Arch), `xprintidle`, and `rsvg-convert`
+   for app icons that are only SVG (`librsvg2-bin`; offered only when neither it nor ImageMagick is installed).
    On macOS: `nowplaying-cli`.
 5. **Installs the agent for your user only**:
 
@@ -119,6 +120,10 @@ curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | b
   OPTIONS+="static_node=uinput"` in `/etc/udev/rules.d/60-uinput.rules`, `sudo usermod -aG uinput $USER`, then
   restart. Any program you run can then send key presses and mouse input, as PhoneBox does. ydotool presses the keys
   of a US layout, so on other layouts some characters come out different, and it types only ASCII.
+- **The Trackpad widget on Linux** moves the pointer with `xdotool` on X11. On Wayland (KDE Plasma, GNOME, wlroots)
+  xdotool reaches only XWayland windows, so it uses `ydotool` **1.x** (Ubuntu 26.04, Debian 13, Fedora and Arch
+  package it), whose `ydotoold` service must be running: 0.1.x can't hold a button or turn the wheel, so drag and
+  scroll would not work, and the agent's log says why. The same `/dev/uinput` access as above applies.
 - **On macOS**, the agent is signed with PhoneBox's own certificate, not an Apple Developer ID. The first time,
   macOS may ask whether it may control Music or Spotify (for Now Playing), or accept incoming connections (with Wi-Fi
   on). Shortcuts that press keys, and the Trackpad widget (its mouse events and its gestures), need *System Settings ›
@@ -258,7 +263,7 @@ already off, turn *Stay awake* back on in the phone's Developer options, or run
 | Control Deck: audio devices, microphone, per-app volume | ✓ | ✓ (`pactl`) | — (system output only) |
 | Control Deck: display brightness | ✓ (DDC/CI, laptop panel) | KDE Plasma 6.2 or later (its own brightness service: laptop panel and external monitors) | — |
 | Processes, end one / all | ✓ | ✓ (your own) | ✓ (your own) |
-| App icons | ✓ | ✓ (icon theme) | ✓ (app bundles) |
+| App icons | ✓ | ✓ (icon theme; SVG-only icons, as most KDE and GNOME apps have, need `rsvg-convert` from `librsvg2-bin` or ImageMagick) | ✓ (app bundles) |
 | Shortcuts, lock, screen off | ✓ | ✓ (`loginctl`; screen off: `xset` on X11, `kscreen-doctor` on KDE Plasma Wayland, Mutter over D-Bus on GNOME Wayland) | ✓ (`open`, `pmset`) |
 | Command widgets | PowerShell | bash | zsh |
 | Claude / Codex quotas & sessions, GitHub, webhooks | ✓ | ✓ | ✓ (Claude token from the Keychain) |

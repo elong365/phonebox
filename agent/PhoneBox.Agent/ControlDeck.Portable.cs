@@ -206,6 +206,15 @@ internal sealed class PortableDeckNative(
     public void Midi(int port, string message, int value) => throw new NotSupportedException("Native MIDI requires Windows");
     public async IAsyncEnumerable<DeckAudioPacket> Listen([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     { await Task.CompletedTask; yield break; }
-    public void Dispose() => StopSound(null);
+    public void WantLevels() => pulse?.WantLevels();
+    /// <summary>Linux with pactl: the last listing with the running meters' peaks (no pactl, no parec started here).
+    /// Without pactl: the system output, whose peak is not read.</summary>
+    public DeckAudio? Levels() => pulse is not null ? pulse.LevelsNow() : Audio();
+    public void DropLevels() => pulse?.DropLevels();
+    public void Dispose()
+    {
+        StopSound(null);
+        pulse?.Dispose();
+    }
 }
 #endif

@@ -116,6 +116,10 @@ if (OperatingSystem.IsMacOS())
     builder.Services.AddHostedService(sp => sp.GetRequiredService<NotificationBridge>());
 }
 #endif
+#if !WINDOWS
+// Linux: the session's display variables, for an agent the user manager started before the desktop session was up
+if (OperatingSystem.IsLinux()) builder.Services.AddHostedService<SessionEnvironment>();
+#endif
 builder.Services.AddSingleton<CommandRunner>();
 builder.Services.AddSingleton<ApprovalStore>();
 builder.Services.AddSingleton<HomeAssistant>();
@@ -195,7 +199,8 @@ Shortcuts.OnLocked = cfgNow =>
     }
 };
 
-app.MapGet("/api/controls/state", async (ControlDeck deck, CancellationToken ct) => Results.Json(await deck.Snapshot(ct)));
+ControlDeck.MapState(app);
+ControlDeck.MapLevels(app);
 app.MapPost("/api/controls/command/{kind}", async (string kind, string? id, string? op, int? value, bool? muted,
     string? lease, ControlDeck deck, CancellationToken ct) => Results.Json(await deck.Act(kind, id, op, value, muted, lease, ct)));
 app.MapGet("/api/controls/listen", async (HttpResponse response, ControlDeck deck, CancellationToken ct) => await deck.Listen(response, ct));
