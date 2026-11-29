@@ -21,7 +21,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"subject":"Write the summary","status":"pending","id":"3"}
             """);
 
-        var progress = WorkBuddyTasks.For("fixture", _home);
+        var progress = WorkBuddyTasks.For("fixture", _home, titles: true);
         Assert.NotNull(progress);
         Assert.Equal(1, progress!.Value.Done);
         Assert.Equal(3, progress.Value.Total);
@@ -58,7 +58,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"subject":"Write the summary","status":"pending","id":"3"}
             """);
 
-        var progress = WorkBuddyTasks.For("broken", _home);
+        var progress = WorkBuddyTasks.For("broken", _home, titles: true);
         Assert.NotNull(progress);
         Assert.Equal(1, progress!.Value.Done);
         Assert.Equal(2, progress.Value.Total);
@@ -73,7 +73,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"subject":"Look something up","description":"SECRET-TOKEN-123","status":"in_progress","id":"1"}
             """);
 
-        var progress = WorkBuddyTasks.For("private", _home);
+        var progress = WorkBuddyTasks.For("private", _home, titles: true);
         Assert.NotNull(progress);
         // the description is where a chat puts its long, sometimes private text: only the
         // subject and the state may leave this computer
@@ -91,7 +91,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"subject":"{{subject}}","status":"in_progress","id":"1"}
             """);
 
-        var progress = WorkBuddyTasks.For("long", _home);
+        var progress = WorkBuddyTasks.For("long", _home, titles: true);
         Assert.NotNull(progress);
         // the card shows a line of text, not a paragraph: 40 characters, then the ellipsis
         Assert.Equal(new string('任', 40) + "…", progress!.Value.Current);
@@ -111,7 +111,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"subject":"Newer step","status":"in_progress","id":"2","updatedAt":200}
             """);
 
-        var progress = WorkBuddyTasks.For("parallel", _home);
+        var progress = WorkBuddyTasks.For("parallel", _home, titles: true);
         Assert.NotNull(progress);
         Assert.Equal(2, progress!.Value.Total);
         Assert.Equal("Newer step", progress.Value.Current);
@@ -129,7 +129,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"subject":"Stamped step","status":"in_progress","id":"2","updatedAt":1}
             """);
 
-        Assert.Equal("Stamped step", WorkBuddyTasks.For("unstamped", _home)?.Current);
+        Assert.Equal("Stamped step", WorkBuddyTasks.For("unstamped", _home, titles: true)?.Current);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
         File.WriteAllText(Path.Combine(broken, "config.json"), "{broken");
         Team("good", "9c1d4e2f-team");
 
-        var progress = WorkBuddyTasks.For("9c1d4e2f-team", _home);
+        var progress = WorkBuddyTasks.For("9c1d4e2f-team", _home, titles: true);
         Assert.NotNull(progress);
         Assert.Equal("Sum the quarter", progress!.Value.Current);
     }
@@ -196,7 +196,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
         File.WriteAllText(Path.Combine(broken, "config.json"), "{half");
 
         // the team added during an unsettled read answers for this call
-        var progress = WorkBuddyTasks.For("2b2b2b2b-team", _home);
+        var progress = WorkBuddyTasks.For("2b2b2b2b-team", _home, titles: true);
         Assert.NotNull(progress);
         Assert.Equal("Draft the summary", progress!.Value.Current);
         // and the team the cache already knew about is still answered, not lost with the failed read
@@ -250,6 +250,61 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.False(new ConfigStore(Path.Combine(_home, "config.json")).Get().WorkBuddy.ShowProgress);
     }
 
+    /// <summary>The second switch: the subject is a sentence the chat wrote, so it is dropped while the count — a
+    /// number, naming nothing — is still shared. Both switches off is the separate case covered below.</summary>
+    [Fact]
+    public void TitlesOffKeepsTheCountAndDropsTheSubject()
+    {
+        var dir = TaskDir("fixture");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+        File.WriteAllText(Path.Combine(dir, "2.json"), """
+            {"subject":"Sum the quarter","status":"in_progress","id":"2"}
+            """);
+
+        var progress = WorkBuddyTasks.For("fixture", _home, titles: false);
+        Assert.NotNull(progress);
+        // "3/7" is drawn from these two and they must survive: the row still has to show how far the chat got
+        Assert.Equal(1, progress!.Value.Done);
+        Assert.Equal(2, progress.Value.Total);
+        Assert.Null(progress.Value.Current);
+    }
+
+    [Fact]
+    public void TitlesOnCarriesTheSubject()
+    {
+        var dir = TaskDir("fixture");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Sum the quarter","status":"in_progress","id":"1"}
+            """);
+
+        var progress = WorkBuddyTasks.For("fixture", _home, titles: true);
+        Assert.Equal("Sum the quarter", progress!.Value.Current);
+    }
+
+    /// <summary>A step file far larger than any real one is skipped unread rather than parsed on every frame.</summary>
+    [Fact]
+    public void AStepFileOverTheSizeCapIsSkipped()
+    {
+        var dir = TaskDir("huge");
+        // a description padded past the cap: one task beside it still answers, so the skip is visible as a count
+        var padding = new string('x', 300 * 1024);
+        File.WriteAllText(Path.Combine(dir, "1.json"), $$"""
+            {"subject":"Padded step","description":"{{padding}}","status":"in_progress","id":"1"}
+            """);
+        File.WriteAllText(Path.Combine(dir, "2.json"), """
+            {"subject":"Small step","status":"completed","id":"2"}
+            """);
+
+        var progress = WorkBuddyTasks.For("huge", _home);
+        Assert.NotNull(progress);
+        Assert.Equal(1, progress!.Value.Total);
+        Assert.Equal(1, progress.Value.Done);
+        // the oversized step is not counted, so its subject is not the one named either
+        Assert.Null(progress.Value.Current);
+    }
+
     [Fact]
     public void TheWorkDataCarriesNoProgressWhileTheSettingIsOff()
     {
@@ -274,7 +329,7 @@ public sealed class WorkBuddyTasksTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "2.json"), """
             {"subject":"Sum the quarter","status":"in_progress","id":"2"}
             """);
-        var cfg = new ConfigStore(ConfigFile(showProgress: true));
+        var cfg = new ConfigStore(ConfigFile(showProgress: true, titles: true));
         var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg) { Sessions = [WorkRow()] };
 
         // the key is the id the phone already has the chat under, so it needs no second lookup
@@ -282,6 +337,29 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.Equal(1, entry.GetProperty("done").GetInt32());
         Assert.Equal(2, entry.GetProperty("total").GetInt32());
         Assert.Equal("Sum the quarter", entry.GetProperty("current").GetString());
+    }
+
+    /// <summary>The two switches, end to end as the phone reads them: progress on and titles off must still deliver
+    /// the numbers the row draws "3/7" from, and must deliver no subject.</summary>
+    [Fact]
+    public void TheWorkDataCarriesTheCountButNoSubjectWhileTitlesAreOff()
+    {
+        var dir = TaskDir("fixture");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+        File.WriteAllText(Path.Combine(dir, "2.json"), """
+            {"subject":"Sum the quarter","status":"in_progress","id":"2"}
+            """);
+        var cfg = new ConfigStore(ConfigFile(showProgress: true, titles: false));
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg) { Sessions = [WorkRow()] };
+
+        var entry = ProgressOf(WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home)).GetProperty("workbuddy:fixture");
+        Assert.Equal(1, entry.GetProperty("done").GetInt32());
+        Assert.Equal(2, entry.GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, entry.GetProperty("current").ValueKind);
+        // the subject reached nothing else in the frame either
+        Assert.DoesNotContain("Sum the quarter", JsonSerializer.Serialize(WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home)));
     }
 
     /// <summary>The session id comes from a status file and becomes a folder name: an id that could climb out of
@@ -331,11 +409,12 @@ public sealed class WorkBuddyTasksTests : IDisposable
     }
 
     /// <summary>A config file of its own per test: ConfigStore watches the path, so a shared one would leak settings.</summary>
-    private string ConfigFile(bool showProgress, string name = "config.json")
+    private string ConfigFile(bool showProgress, bool titles = true, string name = "config.json")
     {
         var path = Path.Combine(_home, name);
         // built by concatenation: a raw interpolated literal cannot hold this many braces without escaping them
-        File.WriteAllText(path, "{\"workbuddy\":{\"sessions\":true,\"showProgress\":" + (showProgress ? "true" : "false") + "}}");
+        File.WriteAllText(path, "{\"workbuddy\":{\"sessions\":true,\"showProgress\":" + (showProgress ? "true" : "false")
+            + ",\"shareSessionTitles\":" + (titles ? "true" : "false") + "}}");
         return path;
     }
 

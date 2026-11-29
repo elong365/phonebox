@@ -871,38 +871,18 @@ public static class WorkFeed
             sessions = rows,
             github = gh.Snapshot(),
             workbuddy = workbuddy is null ? null : new { installed = hookInstalled, approvals = workbuddy.PhoneApprovals, sessions = workbuddy.Sessions },
-            progress = Progress(rows, workbuddy?.ShowProgress == true, homeDir),
-            changes = Changes(rows, workbuddy?.ShowProgress == true, homeDir),
-            today = Today(rows, workbuddy?.ShowProgress == true, homeDir),
+            progress = Progress(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),
+            changes = Changes(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),
         };
-    }
-
-    /// <summary>
-    /// The day's totals for the "today" card: what WorkBuddy finished, touched and wrote since local midnight, plus
-    /// how many chats are working right now. The live count comes from the rows this frame already carries — the
-    /// snapshot is read once per frame, and a second read could count a chat this frame does not show. Read under the
-    /// same switch as the rest: a day's file counts say as much about someone's work as their task list does.
-    /// </summary>
-    internal static WorkBuddyTodayCard? Today(IReadOnlyList<AgentSession> rows, bool show, string? homeDir)
-    {
-        // null rather than zeroes: a card of four zeros reads as "you did nothing today", which is not what a
-        // switched-off feature means. The card is simply absent.
-        if (!show) return null;
-        var day = WorkBuddyDaily.Read(homeDir);
-        // a chat running a command is working as much as one writing a reply, and the phone already paints the two
-        // the same colour; "waiting" is the opposite — it is a chat stopped on a question, not one making progress
-        var live = 0;
-        foreach (var row in rows)
-            if (row.Status is "busy" or "shell") live++;
-        return new WorkBuddyTodayCard(day.TasksDone, day.Files, day.Additions, day.Deletions, live);
     }
 
     /// <summary>
     /// What each chat's last turn changed, keyed like <see cref="Progress"/>. A finished turn can then say "changed 3
     /// files · +127 −40" instead of only that it finished. Read under the same switch: a chat whose steps are not
-    /// shared has no reason to share what it touched either.
+    /// shared has no reason to share what it touched either. <paramref name="titles"/> is the second switch and only
+    /// drops the file names: the counts above are numbers and stay.
     /// </summary>
-    internal static Dictionary<string, WorkChangeSummary> Changes(IReadOnlyList<AgentSession> rows, bool show, string? homeDir)
+    internal static Dictionary<string, WorkChangeSummary> Changes(IReadOnlyList<AgentSession> rows, bool show, bool titles, string? homeDir)
     {
         var changes = new Dictionary<string, WorkChangeSummary>(StringComparer.Ordinal);
         if (!show) return changes;
@@ -910,7 +890,7 @@ public static class WorkFeed
         {
             if (row.Tool != "workbuddy") continue;
             if (!row.Id.StartsWith(WorkBuddySessionPrefix, StringComparison.Ordinal)) continue;
-            if (WorkBuddyChanges.Latest(row.Id[WorkBuddySessionPrefix.Length..], homeDir) is { } change) changes[row.Id] = change;
+            if (WorkBuddyChanges.Latest(row.Id[WorkBuddySessionPrefix.Length..], homeDir, titles) is { } change) changes[row.Id] = change;
         }
         return changes;
     }
@@ -918,9 +898,11 @@ public static class WorkFeed
     /// <summary>
     /// Each chat's step count, keyed by the id the phone already holds that chat under, so drawing a row needs no
     /// second lookup. Kept beside the rows rather than inside AgentSession: that record is shared by every tool, and
-    /// a field only WorkBuddy ever fills would show up as a gap in seven others.
+    /// a field only WorkBuddy ever fills would show up as a gap in seven others. <paramref name="titles"/> is the
+    /// second switch: with it off the files are still read — "3/7" needs them — and only the step's subject is
+    /// dropped, because that is the part that was written in the chat.
     /// </summary>
-    internal static Dictionary<string, WorkBuddyProgress> Progress(IReadOnlyList<AgentSession> rows, bool show, string? homeDir)
+    internal static Dictionary<string, WorkBuddyProgress> Progress(IReadOnlyList<AgentSession> rows, bool show, bool titles, string? homeDir)
     {
         var progress = new Dictionary<string, WorkBuddyProgress>(StringComparer.Ordinal);
         if (!show) return progress;
@@ -929,7 +911,7 @@ public static class WorkFeed
             if (row.Tool != "workbuddy") continue;
             // the row's id is the prefix the agent itself put there: stripping it is how the folder is named
             if (!row.Id.StartsWith(WorkBuddySessionPrefix, StringComparison.Ordinal)) continue;
-            if (WorkBuddyTasks.For(row.Id[WorkBuddySessionPrefix.Length..], homeDir) is { } steps) progress[row.Id] = steps;
+            if (WorkBuddyTasks.For(row.Id[WorkBuddySessionPrefix.Length..], homeDir, titles) is { } steps) progress[row.Id] = steps;
         }
         return progress;
     }
@@ -937,11 +919,3 @@ public static class WorkFeed
     /// <summary>The prefix every WorkBuddy row's id carries (see ReadWorkBuddy).</summary>
     internal const string WorkBuddySessionPrefix = "workbuddy:";
 }
-
-/// <summary>
-/// The "today" card's numbers. <paramref name="Live"/> is counted from the rows in the same frame rather than from
-/// a second snapshot, so it always agrees with the list drawn beneath it; the other four come from files and are
-/// therefore cached (see <see cref="WorkBuddyDaily"/>).
-/// </summary>
-/// <param name="Live">Chats working right now (busy or running a command).</param>
-public readonly record struct WorkBuddyTodayCard(int TasksDone, int Files, long Additions, long Deletions, int Live);

@@ -11,8 +11,33 @@ namespace PhoneBox.Agent;
 /// </summary>
 public static class WorkBuddyChanges
 {
-    /// <summary>The latest change of this conversation, or null when it changed nothing (or has no record yet).</summary>
-    public static WorkChangeSummary? Latest(string? sessionId, string? homeDir = null)
+    private static readonly object Gate = new();
+
+    // WorkFeed.Build runs every two seconds and a record only changes when a turn ends, so a parsed record is held
+    // until its file's own write time moves. Keyed by path rather than by conversation id: the id is the file's last
+    // segment anyway, and the path is what the cache has to invalidate on.
+    private static readonly Dictionary<string, Cached> Cache = new(StringComparer.Ordinal);
+
+    // The records carry diff text and the tool's own summary sentence, both of which this never reads, but they still
+    // have to be walked past to reach the counts: real records are up to 490 KB, and 4 MB is eight times the largest
+    // one seen — far above any record the counts live in, and low enough that a pathological file costs a stat, not a
+    // parse on every frame.
+    private const long MaxRecordBytes = 4 * 1024 * 1024;
+    // A home holds one record per chat it ever ran; a thousand chat folders is not one machine's history, it is a
+    // runaway. The oldest entry is dropped rather than the whole map: emptying the cache would make the very next
+    // frame re-parse every record it had, which is worse than never having cached them.
+    private const int MaxCachedRecords = 512;
+
+    // Insertion order for that eviction, with the stamp the entry was written under: a path cached twice queues twice,
+    // and the stale stamp is what keeps the second eviction from dropping the fresh entry.
+    private static readonly Queue<(string Path, long Ticks)> Order = new();
+
+    private readonly record struct Cached(long Ticks, long Length, WorkChangeSummary? Value);
+
+    /// <summary>The latest change of this conversation, or null when it changed nothing (or has no record yet).
+    /// <paramref name="titles"/> decides whether the file names are carried: with it off the counts still answer, so
+    /// the row reads "3 files · +127 −40" and simply has no list to open.</summary>
+    public static WorkChangeSummary? Latest(string? sessionId, string? homeDir = null, bool titles = false)
     {
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -20,14 +45,82 @@ public static class WorkBuddyChanges
         // the id becomes part of a path: anything that could climb out of the folder is refused rather than
         // sanitised, because a "fixed up" id would silently read someone else's record
         if (sessionId.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || sessionId.Contains("..")) return null;
+        var path = Path.Combine(home, ".workbuddy", "changes-index", sessionId + ".json");
+        var summary = Read(path);
+        if (summary is null) return null;
+        return titles ? summary : summary with { Names = [] };
+    }
+
+    /// <summary>
+    /// The parsed newest entry of <paramref name="path"/>, or null when there is nothing to read. The file is parsed
+    /// only when its write time or length has moved since the last read: one record can hold a long turn's diff text,
+    /// and walking it again every two seconds to answer with the same two numbers is what the cache is for.
+    /// </summary>
+    private static WorkChangeSummary? Read(string path)
+    {
+        FileInfo info;
         try
         {
-            var path = Path.Combine(home, ".workbuddy", "changes-index", sessionId + ".json");
-            if (!System.IO.File.Exists(path)) return null;
-            return Parse(System.IO.File.ReadAllBytes(path));
+            info = new FileInfo(path);
+            if (!info.Exists)
+            {
+                // the record was cleaned up: drop the entry so a later file of the same name is read afresh. The queue
+                // slot is left alone; Evict and Prune both ignore a slot whose entry is gone.
+                lock (Gate) Cache.Remove(path);
+                return null;
+            }
+            // above the cap the counts are not worth the walk; the row simply shows no summary for this turn
+            if (info.Length > MaxRecordBytes) return null;
         }
-        // a record being rewritten, or one an older version wrote in another shape: the row simply shows no summary
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+
+        var ticks = info.LastWriteTimeUtc.Ticks;
+        var length = info.Length;
+        lock (Gate)
+        {
+            // the length rides along with the time: a filesystem with coarse timestamps can land two writes in the
+            // same tick, and an edited record of the same length is rare but a rewritten one is not
+            if (Cache.TryGetValue(path, out var hit) && hit.Ticks == ticks && hit.Length == length) return hit.Value;
+            WorkChangeSummary? parsed;
+            try { parsed = Parse(File.ReadAllBytes(path)); }
+            // a record being rewritten, or one an older version wrote in another shape: the row shows no summary. The
+            // stamp is deliberately not cached here — the next frame should try again rather than hold "nothing" until
+            // something touches the file.
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+            // a read that raced a write would otherwise stick: the caller sees this parse, and the next call with a
+            // moved stamp reads again. Only a settled read is remembered.
+            var settled = new FileInfo(path);
+            if (settled.Exists && settled.LastWriteTimeUtc.Ticks == ticks && settled.Length == length)
+            {
+                if (!Cache.ContainsKey(path)) Evict();
+                Cache[path] = new Cached(ticks, length, parsed);
+                Order.Enqueue((path, ticks));
+                // A handful of chats rewritten all day would queue an entry per rewrite while the cache itself stays
+                // small, so the slots of entries that have since been re-read are pruned here rather than kept.
+                if (Order.Count > MaxCachedRecords * 4) Prune();
+            }
+            return parsed;
+        }
+    }
+
+    /// <summary>Drops the oldest entry until there is room for one more. Called under <see cref="Gate"/>.</summary>
+    private static void Evict()
+    {
+        while (Cache.Count >= MaxCachedRecords && Order.TryDequeue(out var old))
+        {
+            // an entry re-read since it was queued carries a newer stamp, and its own queue slot is still behind this
+            // one: dropping it here would lose a fresh parse, so only the stale stamp is removed
+            if (Cache.TryGetValue(old.Path, out var hit) && hit.Ticks == old.Ticks) Cache.Remove(old.Path);
+        }
+    }
+
+    /// <summary>Rebuilds <see cref="Order"/> from the live entries, newest last, so it cannot grow past what the cache
+    /// holds. Called under <see cref="Gate"/> when it has drifted.</summary>
+    private static void Prune()
+    {
+        var live = Order.Where(o => Cache.TryGetValue(o.Path, out var hit) && hit.Ticks == o.Ticks).ToList();
+        Order.Clear();
+        foreach (var slot in live) Order.Enqueue(slot);
     }
 
     /// <summary>The newest entry of a changes-index document. Entries are appended, but the file belongs to another

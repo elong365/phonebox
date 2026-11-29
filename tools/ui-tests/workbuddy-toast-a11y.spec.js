@@ -1,5 +1,4 @@
-// #852 B/D follow-ups: a tap toast must be operable without a pointer, and a 64-bit line total must survive
-// the trip through Number (a bitwise operator would clamp it to signed 32 bits and print a negative).
+// #852 B follow-up: a tap toast must be operable without a pointer.
 const { test, expect } = require('@playwright/test');
 
 const load = async (page) => {
@@ -41,20 +40,4 @@ test('a plain toast gives the a11y attributes back', async ({ page }) => {
   const t = page.locator('#toast');
   expect(await t.getAttribute('role')).toBeNull();
   expect(await t.getAttribute('tabindex')).toBeNull();
-});
-
-test('a 64-bit line total is not coerced to 32 bits', async ({ page }) => {
-  await load(page);
-  await page.evaluate(async () => {
-    const { D, emit } = await import('/panel/main.js');
-    const base = D.work || { sessions: [], github: { user: null, notifications: 0, reviewRequests: [], myPrs: [], error: null },
-      workbuddy: { installed: true, approvals: false, sessions: true } };
-    D.work = { ...base, today: { tasksDone: 1, files: 2, additions: 2147483648, deletions: 5, live: 0 } };
-    emit('work');
-  });
-  const txt = await page.locator('.wb-today').innerText();
-  expect(txt).not.toContain('-2147483648');
-  expect(txt).not.toContain('+-');
-  // 2147483648 lines in compact form is 2147.5M, not a negative number
-  expect(txt).toContain('2147');
 });

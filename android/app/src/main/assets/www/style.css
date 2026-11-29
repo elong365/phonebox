@@ -258,20 +258,6 @@ body.night #pagePauseOverlay { display: none; }
 }
 #ptitle.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* The verdict dot: a 2px band on the top edge, drawn only while the agent says what the sessions are doing. It has no
-   transition and no animation on purpose — a colour that moves is a second thing to look at, and the point is to be
-   read from the edge of the eye. The three colours are the theme's own green and red plus one amber step, so a theme
-   that redefines --ok / --err carries the band with it. */
-/* z-index 14 sits above the pages and their widgets but below the overview (15), the night screen and a session's
-   detail sheet. Those three own the whole display and answer "what needs me" themselves: a band over them would be the
-   same fact twice, and over the overview's opaque fill it reads as a stray line across its title. Staying under them
-   hides the band there without a single line of script, and it costs nothing on a WebView old enough to lack :has(). */
-#verdict { position: fixed; top: 0; right: 0; left: 0; height: 2px; z-index: 14; pointer-events: none; background: transparent; }
-#verdict[data-light="green"] { background: var(--ok); }
-#verdict[data-light="amber"] { background: #f59e0b; }
-#verdict[data-light="red"] { background: var(--err); }
-html.night #verdict, body.night #verdict { display: none; }
-
 #overview {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 15; padding: 12px var(--pad-r) 14px var(--pad-l);
   background: #06080b; display: flex; flex-direction: column; gap: 10px;
@@ -651,25 +637,15 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 /* ---------- sessions & GitHub ---------- */
 .w-sessions, .w-github { padding: 10px 12px; display: flex; flex-direction: column; }
 .w-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; min-width: 0; }
+/* The WorkBuddy light: one dot in this widget's own header instead of a band across every screen. It has no transition
+   and no animation on purpose — a colour that moves is a second thing to look at, and the point is to be read from the
+   edge of the eye. It takes the theme's own green and red plus one amber step, so a theme that redefines --ok / --err
+   carries the dot with it, and the script keeps it out of the DOM entirely while the switch behind it is off. */
+.wb-light { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; align-self: center; background: var(--ok); }
+.wb-light[data-light="amber"] { background: #f59e0b; }
+.wb-light[data-light="red"] { background: var(--err); }
 .w-sum { font-size: 11.5px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: 44px; gap: 6px 8px; overflow-y: auto; align-content: start; }
-/* the WorkBuddy "today" card: a line of figures under the widget's own headline, sharing the sessions' card language
-   (same fill, same radius) so it reads as part of the list rather than a second widget. Four equal columns keep the
-   figures on one baseline whatever their width; a long translated label is clipped inside its own column instead of
-   pushing the columns out of line. */
-.wb-today:not(:empty) { margin-bottom: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line); }
-.wb-t-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-.wb-t-label { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-.wb-t-live { font-size: 10.5px; color: var(--net); margin-inline-start: auto; white-space: nowrap; }
-.wb-t-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; }
-.wb-t-item { display: flex; flex-direction: column; min-width: 0; }
-/* min-width: 0 is what lets the ellipsis happen at all — a flex item's default min-width is its content, so without it
-   a wide figure spills out of its column instead of being clipped at the column's edge */
-.wb-t-item strong { min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wb-t-item > span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wb-t-item b { font-weight: 600; }
-.wb-t-item .add { color: var(--ok); }
-.wb-t-item .del { color: var(--err); }
 .sess { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid transparent; min-width: 0; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
 .sess:focus-visible { outline: 2px solid var(--accent); }
 .sess .st { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; background: var(--dim); }

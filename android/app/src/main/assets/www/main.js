@@ -1923,8 +1923,10 @@ export function buildLayout() {
   document.documentElement.style.setProperty('--pb-rows', String(designed.rows));
   const h12 = hour12();
   // the active language belongs in the key: the widgets render their texts once, when they are created; so does the
-  // Home Assistant address, which the dashboard widget reads once
-  const key = JSON.stringify([next, cfg.shortcuts, cfg.homeAssistant, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
+  // Home Assistant address, which the dashboard widget reads once, and WorkBuddy's show-progress switch, which decides
+  // whether the sessions widget builds its light at all — without it here, turning the switch on in the settings page
+  // would leave the light missing until the phone reloaded.
+  const key = JSON.stringify([next, cfg.shortcuts, cfg.homeAssistant, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, cfg.workBuddy?.showProgress, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
   if (key === layoutKey) return;
   layoutKey = key;
   lastHour12 = h12;
@@ -2031,11 +2033,17 @@ export function setActive(all = false) {
   }
 }
 
-// ---------------------------------------------------------------- the verdict dot (C6)
-// One dot in the top bar that answers "do I need to look?" without a number to read: red for something that wants a
-// decision or has already gone wrong, amber for work in motion (or that just ended), green for nothing to do. It is
-// judged from the frames the panel already gets — the sessions list, the approval list and WorkBuddy's own recent
-// flag — so it needs no request of its own and nothing new from the agent.
+// ---------------------------------------------------------------- the WorkBuddy light (C6)
+// One small dot in the AI sessions widget's own header that answers "does WorkBuddy need me?" without a number to
+// read: red for a chat that wants a decision or has already gone wrong, amber for work in motion (or that just ended),
+// green for nothing to do. It is judged from the frames the panel already gets — the sessions list and WorkBuddy's own
+// recent flag — so it needs no request of its own and nothing new from the agent.
+//
+// Only WorkBuddy's rows and WorkBuddy's own approval prompts count. Claude, Codex and the rest draw their own row
+// badges a line below, and a light inside this widget going red over another tool's prompt would blame the wrong chat
+// in the wrong place. The app's session rows are easy to tell apart (a `tool` field); an approval is not, so it is
+// matched on the display name the agent writes into `source` — and a name that does not match is treated as "some other
+// agent's", because a missed red is repaired by the row below while a wrong red has no way to be taken back.
 //
 // It never animates: a pulsing or blinking dot is a second thing to look at, and a dot that moves cannot be read at a
 // glance. The colour changes only when the verdict changes, which is what makes the change itself mean something.
@@ -2044,16 +2052,23 @@ export function setActive(all = false) {
 export const LIGHT_FRESH_MS = 10 * 60_000;
 
 /**
- * "red", "amber" or "green" from what the panel already holds. A session whose feed went quiet reads red: silence is
- * the one case the phone cannot judge, and it must never pass for calm.
+ * Whether an approval prompt came from WorkBuddy. `source` is the only field that names the agent: an approval carries
+ * the session id but not its `workbuddy:` prefix, and `tool` is the tool's title. Compared folded, so the name's
+ * capitalisation in an older hook cannot silently turn the light off.
+ */
+export const isWorkBuddyApproval = (ap) => String(ap?.source ?? '').trim().toLowerCase() === 'workbuddy';
+
+/**
+ * "red", "amber" or "green" for WorkBuddy's rows and its pending prompts; rows of any other tool are ignored. A session
+ * whose feed went quiet reads red: silence is the one case the phone cannot judge, and it must never pass for calm.
  * @param sessions the rows of the latest "work" frame
- * @param pending how many approval prompts are waiting
+ * @param pending how many WorkBuddy approval prompts are waiting, not the size of the whole approval list
  * @param now the computer's clock, as `agentClock()` gives it (a status time is on that clock, not the phone's)
  */
 export function lightOf(sessions, pending = 0, now = agentClock()) {
   let amber = false;
   for (const s of sessions || []) {
-    // an unanswered prompt is the one thing that keeps the work from going on
+    if (s.tool !== 'workbuddy') continue;
     if (s.status === 'waiting' || s.status === 'failed' || s.outcome === 'failed') return 'red';
     // a feed that stopped: the row's own badge says why, the dot says it needs looking at
     if (s.status === 'unknown') return 'red';
@@ -2062,13 +2077,15 @@ export function lightOf(sessions, pending = 0, now = agentClock()) {
       // a row with no usable time cannot be judged fresh, and one whose clock is ahead of ours is not news either
       const age = s.since > 0 ? now - s.since : -1;
       if (age >= 0 && age < LIGHT_FRESH_MS) { amber = true; continue; }
-      // A WorkBuddy row whose heartbeat stopped is a feed that went quiet, not a finished turn: the agent judged it
-      // not recent, and reaching green would let silence pass for calm. This check must come *after* the window
-      // above and never before it: a turn that just finished is still `recent === false` once its heartbeat is 90 s
-      // old, and judging that first would paint the finish red well inside the ten minutes it is meant to be amber.
-      if (s.tool === 'workbuddy' && s.recent === false) return 'red';
+      // A heartbeat that stopped is a feed that went quiet, not a finished turn: the agent judged it not recent, and
+      // reaching green would let silence pass for calm. This check must come *after* the window above and never
+      // before it: a turn that just finished is still `recent === false` once its heartbeat is 90 s old, and judging
+      // that first would paint the finish red well inside the ten minutes it is meant to be amber.
+      if (s.recent === false) return 'red';
     }
   }
+  // An unanswered prompt is the one thing that keeps the work from going on: a WorkBuddy chat sitting on a question is
+  // exactly what this dot exists to say, and the row itself still reads `busy` while it waits.
   if (pending > 0) return 'red';
   return amber ? 'amber' : 'green';
 }
@@ -3214,28 +3231,8 @@ export function tick() {
   applyBurnIn();
   document.body.classList.toggle('controls-top', cfg.display?.controlsTop === true);
   applyPageBar();
-  paintVerdict();
   if (!nightOn) { emit('tick'); updatePhotoBg(); }
   setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
-}
-
-// The verdict band (see lightOf). It writes to the DOM only when the colour actually changed: the band is the one
-// thing on screen meant to be ignored until it moves, so nothing here may cause a repaint for its own sake.
-let lastVerdict = null;
-export function paintVerdict() {
-  const el = $('verdict');
-  if (!el) return;
-  // Without a work frame there is nothing to judge: a green band would claim "all clear" about a computer this phone
-  // cannot see, which is worse than showing nothing.
-  const sessions = D.work?.sessions;
-  if (!Array.isArray(sessions)) { el.hidden = true; lastVerdict = null; return; }
-  const light = lightOf(sessions, approvals.length, agentClock());
-  el.hidden = false;
-  if (light === lastVerdict) return;
-  lastVerdict = light;
-  el.dataset.light = light;
-  // the band is decorative to a screen reader, but the answer itself is worth naming
-  el.setAttribute('aria-label', tp(light === 'red' ? 'Needs attention' : light === 'amber' ? 'Work in progress' : 'All clear'));
 }
 
 // ---------------------------------------------------------------- data from the agent

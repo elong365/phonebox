@@ -80,6 +80,8 @@ public static class WorkBuddyNames
 }
 
 /// <summary>How far a WorkBuddy chat's own task list has got: completed, total, and the step running now.</summary>
+/// <param name="Current">The running step's subject, or null when titles are not shared (or no step names one). The
+/// count stays either way: "3/7" is a number and says nothing about what the work is.</param>
 public readonly record struct WorkBuddyProgress(int Done, int Total, string? Current);
 
 /// <summary>
@@ -91,14 +93,24 @@ public readonly record struct WorkBuddyProgress(int Done, int Total, string? Cur
 public static class WorkBuddyTasks
 {
     private const int MaxSubject = 40;
+
+    // WorkFeed.Build runs every two seconds, and a step file is a few hundred bytes: one several times larger is some
+    // other shape (or a file caught mid-write with a long description inlined) and buying a count from it is not worth
+    // the parse. 256 KB is far above any real list and far below anything that could stall a frame.
+    private const long MaxStepBytes = 256 * 1024;
+    // A chat's list is a handful of steps; a folder holding thousands means something else is filing JSON here. The
+    // cap keeps one such folder from costing every other chat's progress its turn on the two-second clock.
+    private const int MaxStepFiles = 200;
     private static readonly object Gate = new();
 
     // The team lookup runs on every state refresh, and a team's lead session never changes; the stamp makes a
     // change on disk (a new team, an edited config) the only reason to walk ~/.workbuddy/teams again.
     private static readonly Dictionary<string, (string Stamp, Dictionary<string, string> Map)> TeamCache = new();
 
-    /// <summary>The chat's task progress, or null when the chat has no task list or it holds no task this can read.</summary>
-    public static WorkBuddyProgress? For(string? sessionId, string? homeDir = null)
+    /// <summary>The chat's task progress, or null when the chat has no task list or it holds no task this can read.
+    /// <paramref name="titles"/> decides whether the running step's subject is carried: with it off the counts are
+    /// still read and returned, because "3/7" needs the files and names nothing.</summary>
+    public static WorkBuddyProgress? For(string? sessionId, string? homeDir = null, bool titles = false)
     {
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -110,13 +122,20 @@ public static class WorkBuddyTasks
         // a folder removed between the check and the listing is that same "no list yet", not an error for the caller
         try { files = Directory.GetFiles(dir, "*.json"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException) { return null; }
+        // Sorted before the cap is applied: GetFiles returns them in whatever order the file system hands them over,
+        // so an unsorted truncation would count a different 200 on every frame and the row's "3/7" would jitter.
+        Array.Sort(files, StringComparer.Ordinal);
 
         var done = 0;
         var total = 0;
         string? current = null;
         var currentAt = long.MinValue;
+        var seen = 0;
         foreach (var file in files)
         {
+            if (++seen > MaxStepFiles) break;
+            // the size is the cap on what gets parsed: a file over it is skipped unread rather than counted wrong
+            if (!Within(file, MaxStepBytes)) continue;
             // one half-written or locked file must not cost the phone the rest of the list
             JsonDocument doc;
             try { doc = JsonDocument.Parse(File.ReadAllText(file)); }
@@ -131,17 +150,27 @@ public static class WorkBuddyTasks
                 total++;
                 if (status == "completed") done++;
                 // a list can hold more than one step in progress, and the file order says nothing; the one touched
-                // last is the step the chat is on now, and a step with no subject leaves nothing to name
+                // last is the step the chat is on now, and a step with no subject leaves nothing to name. The subject
+                // is still parsed with titles off — the file is already in memory and its value picks the step — but
+                // it never leaves here.
                 else if (status == "in_progress" && Str(doc.RootElement, "subject") is { Length: > 0 } subject
                     && Num(doc.RootElement, "updatedAt") is var at && at > currentAt)
                 {
                     currentAt = at;
-                    current = Clip(subject);
+                    if (titles) current = Clip(subject);
                 }
             }
         }
         // an empty list is not "0 of 0 done": there is no denominator the phone could draw, so say nothing instead
         return total == 0 ? null : new WorkBuddyProgress(done, total, current);
+    }
+
+    /// <summary>False when the file is missing, unreadable, or bigger than <paramref name="max"/>. The length is read
+    /// from the file system, not from the file: this decides whether to open it at all.</summary>
+    private static bool Within(string file, long max)
+    {
+        try { var info = new FileInfo(file); return info.Exists && info.Length <= max; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     private static string? Clip(string? subject)
@@ -195,6 +224,10 @@ public static class WorkBuddyTasks
         }
     }
 
+    // A team an agent runs is one folder per team; a teams folder with hundreds is someone else's data or a broken
+    // sync. The cap bounds one frame's walk rather than discovering which of them matter.
+    private const int MaxTeamFolders = 200;
+
     private static Dictionary<string, string> ReadTeams(string root, out bool settled)
     {
         settled = true;
@@ -205,6 +238,10 @@ public static class WorkBuddyTasks
         catch (DirectoryNotFoundException) { return teams; }
         // a folder this user cannot list right now says nothing about the teams inside it, so it is not an answer
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { settled = false; return teams; }
+        // the listing is capped, not the result: the extra folders are simply not looked at this time round. Sorted
+        // first so the same teams answer on every frame rather than whichever ones the file system listed first.
+        Array.Sort(dirs, StringComparer.Ordinal);
+        if (dirs.Length > MaxTeamFolders) Array.Resize(ref dirs, MaxTeamFolders);
         foreach (var dir in dirs)
         {
             // one unreadable team must not hide the others: a chat else keeps showing nothing because a

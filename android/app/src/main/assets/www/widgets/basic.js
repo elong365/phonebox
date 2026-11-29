@@ -1,4 +1,4 @@
-import { $, API, D, LEVEL_COLOR, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
+import { $, API, D, LEVEL_COLOR, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, approvals, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, isWorkBuddyApproval, keyButton, setKeyFace, labelled, levelOf, lightOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
@@ -674,23 +674,22 @@ W.codexbar = W.quotas;
 W.sessions = {
   needs: ['work', 'tick'],
   create(box) {
+    // The WorkBuddy light lives in this widget's own header, between the title and the headline, and only while
+    // Settings › WorkBuddy › "Show each chat's task progress…" is on: the same switch that lets a row carry its task
+    // list, which is what the light summarises. Off means the element is not in the DOM at all — a grey dot would say
+    // "nothing to report", and the truth there is "this is turned off".
+    // Nothing is judged before the first work frame, so the dot is hidden until one arrives: a green dot on a phone
+    // that cannot see the computer would claim "all clear" about work it knows nothing about.
+    const light = cfg.workBuddy?.showProgress === true ? h('span', 'wb-light') : null;
+    if (light) light.hidden = true;
+    // The last colour written, not the dataset's: the first paint must name itself to a screen reader even when it is
+    // green, which is also the colour a fresh span would carry — a comparison against the DOM would skip that write.
+    let painted = null;
     const sum = h('span', 'w-sum');
+    const head = h('div', 'w-head', h('span', 's-label', t('w.sessions')), light, sum);
     const list = h('div', 's-list', h('div', 'empty', t('sess.waitingData')));
-    // What WorkBuddy did today, above the list and inside this widget: the numbers are about the same chats the list
-    // shows, so a card of their own would be a widget for a line of text. Built empty and filled by update(), because a
-    // phone that has not had a work frame yet has nothing to draw — and must not draw a row of zeroes, which would read
-    // as "you did nothing today" when the truth is "the switch is off" (the agent sends null for exactly that).
-    const todayCard = h('div', 'wb-today');
-    box.append(h('div', 'w-head', h('span', 's-label', t('w.sessions')), sum), todayCard, list);
+    box.append(head, list);
     box.style.setProperty('--c', '#d97757');
-    // Thousands are rounded, not spelled out: the agent's real figure is 11334 lines, and five digits in a widget is
-    // a number nobody reads at a glance. A count of lines is never exact in this card's purpose, so 11.3k is the whole
-    // of what it needs to say — unlike the token counts, which use the same shape for the same reason.
-    const compact = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
-    // One figure under its label. The value can be a node (the two line counts share a cell), so it is appended rather
-    // than stringified — a caller passing both additions and deletions is not a caller passing a class name.
-    const todayStat = (label, ...values) => h('div', 'wb-t-item',
-      h('strong', null, ...values), h('span', null, label));
     const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
@@ -857,30 +856,23 @@ W.sessions = {
     return {
       update() {
         const sessions = D.work?.sessions;
-        if (!sessions) return;
-        // The day's totals, or nothing at all: null is the agent saying the feature is off, so the card is not drawn
-        // rather than drawn with zeroes (see SessionMonitor.Today). Four figures and the live count, never a fifth for
-        // failures — a WorkBuddy task file has only pending | in_progress | completed, so a failure count would be a
-        // number nothing on disk supports. No name, no folder, no task subject: the agent sends none of those on
-        // purpose, and this card is the one place that would put someone's work on a screen without being asked.
-        const today = D.work?.today || null;
-        if (!today) { if (todayCard.childElementCount) todayCard.replaceChildren(); }
-        else {
-          // `?? 0` rather than `| 0`: the agent sends additions and deletions as a 64-bit count, and a bitwise
-          // operator would coerce them to signed 32-bit — a real 2 147 483 648 lines would read as a negative
-          const t0 = today.tasksDone ?? 0, files = today.files ?? 0;
-          todayCard.replaceChildren(
-            h('div', 'wb-t-head', h('span', 'wb-t-label', tp('Today')),
-              // the live count is the one figure that moves with the list under it, so it sits in the head next to the
-              // word "working" rather than in the grid: it is a state, not a total of what the day produced
-              today.live > 0 ? h('span', 'wb-t-live', tpv('{n} working', { n: today.live ?? 0 })) : null),
-            h('div', 'wb-t-grid',
-              todayStat(tp('Tasks'), String(t0)),
-              todayStat(tp('Files'), String(files)),
-              // added and removed are their own cells, not one "Lines" cell holding two figures: side by side each
-              // keeps its own label and neither can be clipped away to make room for the other on a narrow card
-              todayStat(tp('Added'), h('b', 'add', '+' + compact(today.additions ?? 0))),
-              todayStat(tp('Removed'), h('b', 'del', '−' + compact(today.deletions ?? 0)))));
+        // Without a work frame there is nothing to judge: the dot goes away instead of keeping the colour of a frame
+        // the phone no longer has. A green one there would claim "all clear" about a computer it cannot see.
+        if (!sessions) { if (light) light.hidden = true; return; }
+        // The light follows only WorkBuddy's rows and its own prompts (lightOf decides); the headline and the list below
+        // keep describing every tool. Written only when the colour changes: the dot is meant to be ignored until it
+        // moves, so nothing here may cause a repaint for its own sake. The count is taken here rather than passed in as
+        // approvals.length, because a Claude prompt must not paint this dot red for a chat that is not on it.
+        if (light) {
+          const verdict = lightOf(sessions, approvals.filter(isWorkBuddyApproval).length, agentClock());
+          light.hidden = false;
+          if (verdict !== painted) {
+            painted = verdict;
+            light.dataset.light = verdict;
+            // the dot is decorative to a screen reader, but the answer itself is worth naming
+            light.setAttribute('role', 'img');
+            light.setAttribute('aria-label', tp(verdict === 'red' ? 'Needs attention' : verdict === 'amber' ? 'Work in progress' : 'All clear'));
+          }
         }
         const counts = { waiting: 0, busy: 0, shell: 0, idle: 0 };
         sessions.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));

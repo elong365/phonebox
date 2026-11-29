@@ -1,102 +1,169 @@
 const { test, expect } = require('@playwright/test');
 
-// C6: the verdict band. Its colour must follow the sessions the panel holds, never animate, and show nothing at all
-// before a work frame has arrived (a green band would claim "all clear" about a computer it cannot see).
-test('the verdict band shows nothing until a work frame arrives', async ({ page }) => {
-  await page.goto('/panel/');
-  await page.evaluate(async () => {
+// C6: the WorkBuddy light. It sits in the AI sessions widget's own header, follows only WorkBuddy's rows, and exists
+// only behind WorkBuddy's own "show progress" switch. Its colour must never animate, and it must show nothing at all
+// before a work frame has arrived (a green dot would claim "all clear" about a computer it cannot see).
+async function load(page, { showProgress = true } = {}) {
+  await page.addInitScript((show) => {
+    const config = JSON.stringify({
+      night: { enabled: false }, rules: [], shortcuts: [], display: { language: 'en' },
+      workBuddy: { sessions: true, phoneApprovals: false, onlyWhenAway: false, showProgress: show },
+      pages: [{ id: 'one', title: 'One', widgets: [{ id: 's', type: 'sessions', x: 0, y: 0, w: 7, h: 6, options: {} }] }],
+    });
     localStorage.clear();
-    localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, rules: [], shortcuts: [],
-      display: { language: 'en' }, pages: [{ id: 'one', title: 'One', widgets: [] }] }));
-  });
-  await page.reload();
-  await expect(page.locator('#verdict')).toBeHidden();
-});
+    localStorage.setItem('cfg', config);
+    localStorage.setItem('pb-demo-config', config);
+  }, showProgress);
+  await page.goto('/panel/');
+  await expect(page.locator('.w-sessions')).toBeVisible();
+}
 
-test('the verdict band turns red, amber and green with the sessions', async ({ page }) => {
-  await page.goto('/panel/');
+/** One work frame of rows; `status` decides the colour, `age` how long ago the status changed. */
+const setRows = (page, rows) => page.evaluate(async (list) => {
+  const { D, emit, agentClock } = await import('/panel/main.js');
+  window.onAppPause(true);
+  const now = agentClock();
+  D.work = {
+    sessions: list.map((s, i) => ({
+      id: 'workbuddy:' + i, tool: s.tool || 'workbuddy', name: 's' + i, project: 'p', status: s.status,
+      since: now - (s.age ?? 5000), startedAt: now - 60000, heartbeat: now,
+      recent: s.recent ?? s.status !== 'unknown', outcome: s.outcome || null,
+    })),
+    workbuddy: { installed: true, approvals: false, sessions: true },
+  };
+  emit('work');
+}, rows);
+
+test('the light is not drawn until a work frame arrives', async ({ page }) => {
+  await load(page);
+  // the demo panel is fed a work frame as it loads, so the no-frame case is made by taking the rows away and
+  // stopping the poll: the dot must go back to hidden rather than keep the colour of a frame it no longer has
   await page.evaluate(async () => {
-    localStorage.clear();
-    localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, rules: [], shortcuts: [],
-      display: { language: 'en' }, pages: [{ id: 'one', title: 'One', widgets: [] }] }));
-  });
-  await page.reload();
-  const set = (rows) => page.evaluate(async (list) => {
-    const { D, emit, agentClock, paintVerdict } = await import('/panel/main.js');
+    const { D, emit } = await import('/panel/main.js');
     window.onAppPause(true);
-    const now = agentClock();
-    D.work = { sessions: list.map((s, i) => ({ id: 'workbuddy:' + i, tool: 'workbuddy', name: 's' + i, project: 'p',
-      status: s.status, since: now - (s.age ?? 5000), startedAt: now - 60000, heartbeat: now, recent: s.status !== 'unknown', outcome: s.outcome || null })) };
+    D.work = { sessions: undefined };
     emit('work');
-    paintVerdict();
-  }, rows);
-  const band = page.locator('#verdict');
+  });
+  await expect(page.locator('.w-sessions .wb-light')).toBeHidden();
 
-  await set([{ status: 'busy' }]);
-  await expect(band).toHaveAttribute('data-light', 'amber');
-  await set([{ status: 'failed' }]);
-  await expect(band).toHaveAttribute('data-light', 'red');
-  await set([{ status: 'unknown' }]);
-  await expect(band).toHaveAttribute('data-light', 'red');
-  await set([{ status: 'completed', age: 3 * 3_600_000 }]);
-  await expect(band).toHaveAttribute('data-light', 'green');
-  await set([{ status: 'completed', age: 60_000 }]);
-  await expect(band).toHaveAttribute('data-light', 'amber');
+  await setRows(page, [{ status: 'busy' }]);
+  await expect(page.locator('.w-sessions .wb-light')).toBeVisible();
 });
 
-test('the verdict band never animates', async ({ page }) => {
-  await page.goto('/panel/');
-  await page.evaluate(async () => {
-    localStorage.clear();
-    localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, rules: [], shortcuts: [],
-      display: { language: 'en' }, pages: [{ id: 'one', title: 'One', widgets: [] }] }));
-  });
-  await page.reload();
-  await page.evaluate(async () => {
-    const { D, emit, agentClock, paintVerdict } = await import('/panel/main.js');
-    const now = agentClock();
-    D.work = { sessions: [{ id: 'workbuddy:1', tool: 'workbuddy', name: 's', project: 'p', status: 'busy', since: now - 5000, startedAt: now, heartbeat: now, recent: true, outcome: null }] };
-    emit('work');
-    paintVerdict();
-  });
-  const running = await page.evaluate(() => document.querySelectorAll('#verdict, #verdict *').length
-    && [...document.querySelectorAll('#verdict, #verdict *')].flatMap((e) => e.getAnimations()).filter((a) => a.playState === 'running').length);
+test('the light turns red, amber and green with WorkBuddy rows', async ({ page }) => {
+  await load(page);
+  const light = page.locator('.w-sessions .wb-light');
+
+  await setRows(page, [{ status: 'busy' }]);
+  await expect(light).toBeVisible();
+  await expect(light).toHaveAttribute('data-light', 'amber');
+  await setRows(page, [{ status: 'failed' }]);
+  await expect(light).toHaveAttribute('data-light', 'red');
+  await setRows(page, [{ status: 'unknown' }]);
+  await expect(light).toHaveAttribute('data-light', 'red');
+  await setRows(page, [{ status: 'completed', age: 3 * 3_600_000 }]);
+  await expect(light).toHaveAttribute('data-light', 'green');
+  await setRows(page, [{ status: 'completed', age: 60_000 }]);
+  await expect(light).toHaveAttribute('data-light', 'amber');
+});
+
+// The point of the change: the light is WorkBuddy's, so another tool's work must not repaint it. A Claude prompt on
+// the same page already has its own card and its own red row below, and a light inside this widget going red for it
+// would answer a question this header never asked.
+test('rows of other tools leave the light alone', async ({ page }) => {
+  await load(page);
+  const light = page.locator('.w-sessions .wb-light');
+
+  await setRows(page, [{ status: 'completed', age: 3 * 3_600_000 }]);
+  await expect(light).toHaveAttribute('data-light', 'green');
+
+  await setRows(page, [{ tool: 'claude', status: 'waiting' }, { status: 'completed', age: 3 * 3_600_000 }]);
+  await expect(light).toHaveAttribute('data-light', 'green');
+
+  await setRows(page, [{ tool: 'claude', status: 'unknown' }, { status: 'busy' }]);
+  await expect(light).toHaveAttribute('data-light', 'amber');
+});
+
+// The switch is the one the settings page draws from the same field, so a phone with it off must not carry the dot at
+// all: a dimmed one would say "nothing to report" where the truth is "this is turned off".
+test('the light is absent while the show-progress switch is off', async ({ page }) => {
+  await load(page, { showProgress: false });
+  await setRows(page, [{ status: 'failed' }]);
+  await expect(page.locator('.w-sessions')).toBeVisible();
+  await expect(page.locator('.w-sessions .wb-light')).toHaveCount(0);
+});
+
+// A WorkBuddy chat sitting on a question still reads `busy` in its row, so the row alone can never say "this needs a
+// decision". Issue #852 lists a pending WorkBuddy approval as one of the red conditions, and this is the test that
+// holds the light to it. The prompt goes in through the demo's own store and then through the real list request the
+// panel polls: a page.route stub would never fire, because the demo answers every same-origin path itself.
+const askApproval = async (page, sample) => page.evaluate(async (s) => {
+  window.PhoneBoxDemo.ask(s);
+  await (await import('/panel/main.js')).loadApprovals();
+}, sample);
+
+test('a pending WorkBuddy approval turns the light red', async ({ page }) => {
+  await load(page);
+  await setRows(page, [{ status: 'busy' }]);
+  const light = page.locator('.w-sessions .wb-light');
+  await expect(light).toHaveAttribute('data-light', 'amber');
+
+  await askApproval(page, { source: 'WorkBuddy', tool: 'Edit a file', detail: 'src/app.ts', session: 's1' });
+  // the row is still busy, so red here can only have come from the prompt
+  await expect(light).toHaveAttribute('data-light', 'red');
+});
+
+// The other half of the same rule: an agent of another tool dropping a prompt must leave this header alone. The name is
+// the only field that tells them apart, so the comparison is folded — a hook that capitalises it differently still
+// counts as WorkBuddy, and one that is not WorkBuddy never does.
+test('a pending approval from another tool leaves the light alone', async ({ page }) => {
+  await load(page);
+  const light = page.locator('.w-sessions .wb-light');
+
+  await setRows(page, [{ status: 'busy' }]);
+  for (const source of ['Claude Code', 'Codex', 'OpenCode', 'Cursor']) {
+    await askApproval(page, { source, tool: 'Run a command', detail: 'git push', session: 's' });
+    await expect(light).toHaveAttribute('data-light', 'amber');
+  }
+
+  // a finished, long-looked-at chat would read green: four foreign prompts must not drag it to red either
+  await setRows(page, [{ status: 'completed', age: 3 * 3_600_000 }]);
+  await expect(light).toHaveAttribute('data-light', 'green');
+
+  // and WorkBuddy's own, spelled with other capitals and padding, still counts
+  await askApproval(page, { source: '  workbuddy ', tool: 'Edit a file', detail: 'x', session: 's' });
+  await expect(light).toHaveAttribute('data-light', 'red');
+});
+
+test('the light never animates', async ({ page }) => {
+  await load(page);
+  await setRows(page, [{ status: 'busy' }]);
+  const running = await page.evaluate(() => [...document.querySelectorAll('.wb-light')]
+    .flatMap((e) => e.getAnimations()).filter((a) => a.playState === 'running').length);
   expect(running).toBe(0);
   // and no CSS transition either: the colour must change at once, in one step
-  const transition = await page.evaluate(() => getComputedStyle(document.getElementById('verdict')).transitionDuration);
+  const transition = await page.evaluate(() => getComputedStyle(document.querySelector('.wb-light')).transitionDuration);
   expect(['0s', '', '0s, 0s']).toContain(transition);
 });
 
-// The band must stay under the screens that own the whole display: the overview, the night screen and a session's
-// detail sheet answer "what needs me" themselves, and over the overview's opaque fill a band on top reads as a stray
-// line across its title. Checked through the computed stacking, not through the CSS text.
-test('the verdict band stays under the overview, the night screen and a session sheet', async ({ page }) => {
-  await page.goto('/panel/');
-  const z = await page.evaluate(() => {
-    const of = (sel) => {
-      const el = document.querySelector(sel);
-      return el ? Number(getComputedStyle(el).zIndex) : null;
+// It is a dot in the header, not a band across every screen: no fixed layer may be left behind, and the dot itself
+// must stay inside the widget's own box.
+test('the light sits inside the widget header, not over the screen', async ({ page }) => {
+  await load(page);
+  await setRows(page, [{ status: 'busy' }]);
+  const box = await page.evaluate(() => {
+    const dot = document.querySelector('.wb-light');
+    const head = dot.closest('.w-head');
+    const w = dot.getBoundingClientRect(), h = head.getBoundingClientRect();
+    return {
+      position: getComputedStyle(dot).position,
+      inside: w.left >= h.left - 0.5 && w.right <= h.right + 0.5,
+      square: Math.abs(w.width - w.height) < 1.5,
+      band: document.querySelectorAll('#verdict').length,
     };
-    // a session sheet is built on demand: mount one so its stacking can be read
-    const backdrop = document.createElement('div');
-    backdrop.className = 'session-backdrop';
-    document.body.append(backdrop);
-    const out = { verdict: of('#verdict'), overview: of('#overview'), night: of('#night'), sheet: of('.session-backdrop') };
-    backdrop.remove();
-    return out;
   });
-  expect(z.verdict).not.toBeNull();
-  if (z.overview != null) expect(z.verdict).toBeLessThan(z.overview);
-  if (z.night != null) expect(z.verdict).toBeLessThan(z.night);
-  if (z.sheet != null) expect(z.verdict).toBeLessThan(z.sheet);
-});
-
-// A band behind the pages would be invisible, which is the other way to get this wrong.
-test('the verdict band still sits above the pages and their widgets', async ({ page }) => {
-  await page.goto('/panel/');
-  const z = await page.evaluate(() => ({
-    verdict: Number(getComputedStyle(document.querySelector('#verdict')).zIndex),
-    grid: Number(getComputedStyle(document.querySelector('.grid') || document.body).zIndex) || 0,
-  }));
-  expect(z.verdict).toBeGreaterThan(z.grid);
+  expect(box.position).toBe('static');
+  expect(box.inside).toBe(true);
+  expect(box.square).toBe(true);
+  expect(box.band).toBe(0);
 });

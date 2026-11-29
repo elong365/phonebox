@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using PhoneBox.Agent;
 using Xunit;
 
@@ -38,7 +39,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
             {"version":2,"changes":[{{Entry("a", 1000, FileEntry(@"D:\work\report.md", "create", 31, 0))}}]}
             """);
 
-        var change = WorkBuddyChanges.Latest("conv-1", _home);
+        var change = WorkBuddyChanges.Latest("conv-1", _home, titles: true);
         Assert.NotNull(change);
         Assert.Equal(1, change!.Files);
         Assert.Equal(31, change.Additions);
@@ -57,7 +58,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
               {{Entry("old", 1000, FileEntry("/home/me/earlier.ts", "create", 1, 0))}}]}
             """);
 
-        var change = WorkBuddyChanges.Latest("conv-1", _home);
+        var change = WorkBuddyChanges.Latest("conv-1", _home, titles: true);
         Assert.Equal(5000, change!.At);
         Assert.Equal("later.ts", Assert.Single(change.Names).Name);
     }
@@ -75,7 +76,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
             {"version":2,"changes":[{{Entry("a", 1000, FileEntry(path, "create", 5, 0))}}]}
             """);
 
-        var change = WorkBuddyChanges.Latest("conv-1", _home);
+        var change = WorkBuddyChanges.Latest("conv-1", _home, titles: true);
         Assert.Equal(expected, Assert.Single(change!.Names).Name);
         // no fragment of the folder may survive anywhere in what the phone is handed
         var json = JsonSerializer.Serialize(change);
@@ -88,11 +89,11 @@ public sealed class WorkBuddyChangesTests : IDisposable
     public void AChangeThatTouchedNoFileSaysNothing()
     {
         Record("conv-1", """{"version":2,"changes":[]}""");
-        Assert.Null(WorkBuddyChanges.Latest("conv-1", _home));
+        Assert.Null(WorkBuddyChanges.Latest("conv-1", _home, titles: true));
 
         // an entry whose file list is empty is a request that changed nothing, not a summary of 0 files
         Record("conv-2", """{"version":2,"changes":[{"id":"a","files":[],"fileCount":0,"createdAt":1}]}""");
-        Assert.Null(WorkBuddyChanges.Latest("conv-2", _home));
+        Assert.Null(WorkBuddyChanges.Latest("conv-2", _home, titles: true));
     }
 
     /// <summary>The newest entry is the answer even when it touched nothing. Skipping an empty entry would show the
@@ -106,7 +107,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
               {"id":"new","files":[],"fileCount":0,"createdAt":5000}]}
             """);
 
-        Assert.Null(WorkBuddyChanges.Latest("conv-1", _home));
+        Assert.Null(WorkBuddyChanges.Latest("conv-1", _home, titles: true));
     }
 
     /// <summary>A record being rewritten by WorkBuddy itself, and one an older version wrote in another shape, both
@@ -122,14 +123,14 @@ public sealed class WorkBuddyChangesTests : IDisposable
     public void ABrokenRecordReadsAsNoSummary(string json)
     {
         Record("broken", json);
-        Assert.Null(WorkBuddyChanges.Latest("broken", _home));
+        Assert.Null(WorkBuddyChanges.Latest("broken", _home, titles: true));
     }
 
     [Fact]
     public void AMissingRecordAndAMissingFolderBothReadAsNoSummary()
     {
-        Assert.Null(WorkBuddyChanges.Latest("never-written", _home));
-        Assert.Null(WorkBuddyChanges.Latest("", _home));
+        Assert.Null(WorkBuddyChanges.Latest("never-written", _home, titles: true));
+        Assert.Null(WorkBuddyChanges.Latest("", _home, titles: true));
         Assert.Null(WorkBuddyChanges.Latest(null, _home));
         Assert.Null(WorkBuddyChanges.Latest("x", Path.Combine(_home, "no-such-home")));
     }
@@ -144,7 +145,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
     [InlineData("C:secret")]
     public void AnIdThatCouldLeaveTheFolderIsRefused(string sessionId)
     {
-        Assert.Null(WorkBuddyChanges.Latest(sessionId, _home));
+        Assert.Null(WorkBuddyChanges.Latest(sessionId, _home, titles: true));
     }
 
     /// <summary>The counts the record carries are the tool's own; an older record without them is summed from its
@@ -156,7 +157,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
             {"version":2,"changes":[{"files":[{{FileEntry("/a/one.ts", "modify", 12, 3)}}],
               "fileCount":1,"additions":12,"deletions":3,"createdAt":1}]}
             """);
-        var withCounts = WorkBuddyChanges.Latest("with-counts", _home)!;
+        var withCounts = WorkBuddyChanges.Latest("with-counts", _home, titles: true)!;
         Assert.Equal(1, withCounts.Files);
         Assert.Equal(12, withCounts.Additions);
         Assert.Equal(3, withCounts.Deletions);
@@ -166,7 +167,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
             {"version":2,"changes":[{"files":[{{FileEntry("/a/one.ts", "modify", 8, 1)}},{{FileEntry("/a/two.ts", "create", 4, 2)}}],
               "createdAt":1}]}
             """);
-        var summed = WorkBuddyChanges.Latest("no-counts", _home)!;
+        var summed = WorkBuddyChanges.Latest("no-counts", _home, titles: true)!;
         Assert.Equal(2, summed.Files);
         Assert.Equal(12, summed.Additions);
         Assert.Equal(3, summed.Deletions);
@@ -184,7 +185,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
               "summary":"PRIVATE SUMMARY","fileCount":1,"additions":2,"deletions":1,"createdAt":1}]}
             """);
 
-        var change = WorkBuddyChanges.Latest("conv-1", _home)!;
+        var change = WorkBuddyChanges.Latest("conv-1", _home, titles: true)!;
         var json = JsonSerializer.Serialize(change);
         Assert.DoesNotContain("PRIVATE", json);
         // the file name itself is fine: it is what the user asked to see
@@ -199,12 +200,117 @@ public sealed class WorkBuddyChangesTests : IDisposable
         var files = string.Join(",", Enumerable.Range(0, 60)
             .Select(i => FileEntry($@"D:\WorkBuddy Space\proj\file{i}.ts", "modify", 10, 1)));
         Record("big", $$"""{"version":2,"changes":[{{Entry("a", 1000, files)}}]}""");
-        var change = WorkBuddyChanges.Latest("big", _home);
+        var change = WorkBuddyChanges.Latest("big", _home, titles: true);
         Assert.NotNull(change);
         Assert.Equal(60, change!.Files);
         Assert.Equal(60, change.Names.Count);
         Assert.Equal("file0.ts", change.Names[0].Name);
         Assert.Equal("file59.ts", change.Names[59].Name);
+    }
+
+    /// <summary>The second switch: the names are sentences from the chat, so they are dropped while the counts — the
+    /// numbers the row draws "3 files · +127 −40" from — are still read and still shared.</summary>
+    [Fact]
+    public void TitlesOffKeepsTheCountsAndDropsTheNames()
+    {
+        Record("conv-1", $$"""
+            {"version":2,"changes":[{{Entry("a", 1000, FileEntry("/home/me/report.md", "create", 31, 9))}}]}
+            """);
+
+        var change = WorkBuddyChanges.Latest("conv-1", _home, titles: false);
+        Assert.NotNull(change);
+        Assert.Equal(1, change!.Files);
+        Assert.Equal(31, change.Additions);
+        Assert.Equal(9, change.Deletions);
+        Assert.Empty(change.Names);
+        // and no name survives the serialisation the phone receives either
+        Assert.DoesNotContain("report.md", JsonSerializer.Serialize(change));
+    }
+
+    [Fact]
+    public void TitlesOnCarriesTheNames()
+    {
+        Record("conv-1", $$"""
+            {"version":2,"changes":[{{Entry("a", 1000, FileEntry("/home/me/report.md", "create", 31, 9))}}]}
+            """);
+
+        Assert.Equal("report.md", Assert.Single(WorkBuddyChanges.Latest("conv-1", _home, titles: true)!.Names).Name);
+    }
+
+    /// <summary>The two switches as the phone reads them, through a real serialisation of the work frame: titles off
+    /// must still deliver the counts behind "3 files · +127 −40" and must deliver no name anywhere.</summary>
+    [Fact]
+    public void TheWorkFrameCarriesTheCountsButNoNamesWhileTitlesAreOff()
+    {
+        Record("conv-1", $$"""
+            {"version":2,"changes":[{{Entry("a", 1000, FileEntry("/home/me/report.md", "create", 31, 9))}}]}
+            """);
+        var cfg = new ConfigStore(ConfigFile(titles: false));
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+        { Sessions = [new("workbuddy:conv-1", "workbuddy", "project", "project", "idle", null, 0, 0)] };
+
+        var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance), cfg.Get().WorkBuddy, homeDir: _home);
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var entry = doc.RootElement.GetProperty("changes").GetProperty("workbuddy:conv-1");
+        // the numbers the row draws "3 files · +127 −40" from survive the switch
+        Assert.Equal(1, entry.GetProperty("files").GetInt32());
+        Assert.Equal(31, entry.GetProperty("additions").GetInt64());
+        Assert.Equal(9, entry.GetProperty("deletions").GetInt64());
+        // and the list behind the tap is empty, with the name nowhere in the frame
+        Assert.Empty(entry.GetProperty("names").EnumerateArray());
+        Assert.DoesNotContain("report.md", doc.RootElement.GetRawText());
+    }
+
+    /// <summary>A config file of its own per test, with both WorkBuddy switches written out.</summary>
+    private string ConfigFile(bool titles)
+    {
+        var path = Path.Combine(_home, "config.json");
+        File.WriteAllText(path, "{\"workbuddy\":{\"sessions\":true,\"showProgress\":true,\"shareSessionTitles\":"
+            + (titles ? "true" : "false") + "}}");
+        return path;
+    }
+
+    /// <summary>A record past the size cap is left unread: the counts are not worth walking a file that large on
+    /// every frame of the live stream.</summary>
+    [Fact]
+    public void ARecordOverTheSizeCapIsSkipped()
+    {
+        // padded past 4 MB with a diff-like blob the reader would never keep
+        var padding = new string('x', 5 * 1024 * 1024);
+        Record("huge", $$"""
+            {"version":2,"changes":[{"files":[{{FileEntry("/a/one.ts", "modify", 1, 0)}}],
+              "fileCount":1,"additions":1,"deletions":0,"createdAt":1,"diff":"{{padding}}"}]}
+            """);
+
+        Assert.Null(WorkBuddyChanges.Latest("huge", _home, titles: true));
+    }
+
+    /// <summary>The record is parsed once and then answered from the cache while its write time holds: a second call
+    /// on an unchanged file must return the same answer, and a rewritten file must be read again rather than served
+    /// stale.</summary>
+    [Fact]
+    public void ARecordIsReparsedOnlyWhenItsWriteTimeMoves()
+    {
+        var path = Record("conv-1", $$"""
+            {"version":2,"changes":[{{Entry("first", 1000, FileEntry("/a/one.ts", "modify", 1, 0))}}]}
+            """);
+        Assert.Equal("one.ts", Assert.Single(WorkBuddyChanges.Latest("conv-1", _home, titles: true)!.Names).Name);
+
+        // the same file read twice: same answer either way, and the cached copy is what makes it cheap
+        Assert.Equal("one.ts", Assert.Single(WorkBuddyChanges.Latest("conv-1", _home, titles: true)!.Names).Name);
+
+        // a turn that rewrote the record moves its time: the new counts must come through, not the cached ones
+        File.WriteAllText(path, $$"""
+            {"version":2,"changes":[{{Entry("second", 2000, FileEntry("/a/two.ts", "modify", 77, 4))}}]}
+            """);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(5));
+        var rewritten = WorkBuddyChanges.Latest("conv-1", _home, titles: true)!;
+        Assert.Equal(2000, rewritten.At);
+        Assert.Equal("two.ts", Assert.Single(rewritten.Names).Name);
+
+        // and a deleted record stops answering: the cache entry must not outlive the file
+        File.Delete(path);
+        Assert.Null(WorkBuddyChanges.Latest("conv-1", _home, titles: true));
     }
 
     /// <summary>Exercise the internal parser directly, as the file reader does.</summary>
