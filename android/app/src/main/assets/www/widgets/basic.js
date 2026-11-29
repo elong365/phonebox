@@ -676,8 +676,21 @@ W.sessions = {
   create(box) {
     const sum = h('span', 'w-sum');
     const list = h('div', 's-list', h('div', 'empty', t('sess.waitingData')));
-    box.append(h('div', 'w-head', h('span', 's-label', t('w.sessions')), sum), list);
+    // What WorkBuddy did today, above the list and inside this widget: the numbers are about the same chats the list
+    // shows, so a card of their own would be a widget for a line of text. Built empty and filled by update(), because a
+    // phone that has not had a work frame yet has nothing to draw — and must not draw a row of zeroes, which would read
+    // as "you did nothing today" when the truth is "the switch is off" (the agent sends null for exactly that).
+    const todayCard = h('div', 'wb-today');
+    box.append(h('div', 'w-head', h('span', 's-label', t('w.sessions')), sum), todayCard, list);
     box.style.setProperty('--c', '#d97757');
+    // Thousands are rounded, not spelled out: the agent's real figure is 11334 lines, and five digits in a widget is
+    // a number nobody reads at a glance. A count of lines is never exact in this card's purpose, so 11.3k is the whole
+    // of what it needs to say — unlike the token counts, which use the same shape for the same reason.
+    const compact = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
+    // One figure under its label. The value can be a node (the two line counts share a cell), so it is appended rather
+    // than stringified — a caller passing both additions and deletions is not a caller passing a class name.
+    const todayStat = (label, ...values) => h('div', 'wb-t-item',
+      h('strong', null, ...values), h('span', null, label));
     const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
@@ -845,6 +858,28 @@ W.sessions = {
       update() {
         const sessions = D.work?.sessions;
         if (!sessions) return;
+        // The day's totals, or nothing at all: null is the agent saying the feature is off, so the card is not drawn
+        // rather than drawn with zeroes (see SessionMonitor.Today). Four figures and the live count, never a fifth for
+        // failures — a WorkBuddy task file has only pending | in_progress | completed, so a failure count would be a
+        // number nothing on disk supports. No name, no folder, no task subject: the agent sends none of those on
+        // purpose, and this card is the one place that would put someone's work on a screen without being asked.
+        const today = D.work?.today || null;
+        if (!today) { if (todayCard.childElementCount) todayCard.replaceChildren(); }
+        else {
+          const t0 = today.tasksDone | 0, files = today.files | 0;
+          todayCard.replaceChildren(
+            h('div', 'wb-t-head', h('span', 'wb-t-label', tp('Today')),
+              // the live count is the one figure that moves with the list under it, so it sits in the head next to the
+              // word "working" rather than in the grid: it is a state, not a total of what the day produced
+              today.live > 0 ? h('span', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
+            h('div', 'wb-t-grid',
+              todayStat(tp('Tasks'), String(t0)),
+              todayStat(tp('Files'), String(files)),
+              // added and removed are their own cells, not one "Lines" cell holding two figures: side by side each
+              // keeps its own label and neither can be clipped away to make room for the other on a narrow card
+              todayStat(tp('Added'), h('b', 'add', '+' + compact(today.additions | 0))),
+              todayStat(tp('Removed'), h('b', 'del', '−' + compact(today.deletions | 0)))));
+        }
         const counts = { waiting: 0, busy: 0, shell: 0, idle: 0 };
         sessions.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
         // the statuses that mean a turn is over count together as finished; unknown gets its own
