@@ -1,7 +1,7 @@
 // PhoneBox desk panel: core, pages, navigation and data from the agent. The widgets live in widgets/*.js;
 // they import what they need from here, so this module must not run code that needs them while it loads
 // (the start section at the end runs after every module has loaded).
-import { designGrid, gridForViewport, placeWidget, widgetsOnGrid } from './grid.js';
+import { designGrid, gridForViewport, placeWidget, portraitLayout, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
 import { cached } from './widgets/helpers.js';
@@ -166,7 +166,8 @@ export async function api(path, method = 'GET', timeout = 2500) {
   const deadline = new Promise((_, fail) => setTimeout(() => fail(new Error('timeout')), timeout));
   try {
     const work = (async () => {
-      const r = await fetch(API + path, { method, signal: ctl.signal, cache: 'no-store', headers: PANEL_HEADERS });
+      // the app's bridge waits as long as this call does (X-PhoneBox-Timeout), not its own 4 s (#720)
+      const r = await fetch(API + path, { method, signal: ctl.signal, cache: 'no-store', headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': String(timeout) } });
       if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
       const ct = r.headers.get('content-type') || '';
       // Awaited on purpose: the timer is cleared in finally, so returning the promise unawaited let a response that
@@ -411,7 +412,9 @@ export function icon(name, cls = '') {
    so the panel draws the same line icons everywhere and unknown characters (a custom emoji or text) stay as typed. */
 const EMOJI_ICON = { '🏠': 'house', '☀': 'sun', '🌙': 'moon', '🌤': 'cloud-sun', '⛅': 'cloud-sun', '☁': 'cloudy', '🌫': 'cloud-fog', '🌦': 'cloud-sun-rain', '🌧': 'cloud-rain', '🌨': 'cloud-snow', '❄': 'snowflake', '⛈': 'cloud-lightning', '🌡': 'thermometer', '📱': 'smartphone', '⚡': 'zap', '📹': 'video', '🎙': 'mic', '📶': 'signal', '🎛': 'sliders-horizontal', '💬': 'message-square', '🔋': 'battery', '⏭': 'skip-forward', '⏮': 'skip-back', '⏯': 'play', '🔤': 'type', '🕒': 'clock', '🎵': 'music', '📈': 'trending-up', '⏲': 'timer', '⏱': 'timer', '📊': 'chart-column', '💾': 'hard-drive', '🎮': 'gamepad-2', '✳': 'asterisk', '🤖': 'bot', '🐙': 'github', '⚙': 'settings', '🔘': 'circle-dot', '🌍': 'globe', '🌐': 'globe', '📅': 'calendar', '🍅': 'timer', '⏳': 'hourglass', '📝': 'notebook-pen', '💻': 'laptop', '📡': 'radio-tower', '📬': 'mailbox', '🕰': 'alarm-clock', '📆': 'calendar-days', '🔢': 'hash', '🫁': 'wind', '✅': 'circle-check', '🔥': 'flame', '🎯': 'target', '🔊': 'volume-2', '🌅': 'sunrise', '🍃': 'leaf', '📰': 'newspaper', '🗞': 'newspaper', '🖼': 'image', '💱': 'arrow-left-right', '🪙': 'coins', '🖥': 'monitor', '🎧': 'headphones', '🖱': 'mouse', '⌨': 'keyboard', '🖊': 'pen', '🔇': 'volume-x', '🔕': 'bell-off', '📞': 'phone', '💡': 'lightbulb', '🔌': 'plug', '🌀': 'fan', '🪟': 'app-window', '📜': 'scroll-text', '🎬': 'clapperboard', '🧑': 'user', '🧹': 'brush', '📷': 'camera', '💧': 'droplet', '🚪': 'door-open', '🏃': 'footprints', '🧍': 'person-standing', '🫧': 'cloudy', '🔒': 'lock', '📳': 'vibrate', '🔓': 'lock-open', '⚠': 'warn', '🔴': 'radio', '🕙': 'clock-10', '👀': 'eye', '❌': 'circle-x', '⏸': 'pause', '🔔': 'bell', '📧': 'mail', '🧮': 'calculator', '✂': 'scissors', '🚀': 'rocket', '🐳': 'container', '🧪': 'flask-conical', '🛠': 'wrench', '📦': 'package', '⭐': 'star', '🦊': 'cat', '📁': 'folder', '📺': 'tv', '🚿': 'shower-head', '🛋': 'sofa', '🛏': 'bed', '🍳': 'egg-fried', '☕': 'coffee', '🌱': 'sprout', '🪴': 'flower-2', '🚗': 'car', '🧺': 'washing-machine', '🖨': 'printer', '📻': 'radio', '➕': 'plus', '⬆': 'arrow-up', '◻': 'square', '👋': 'hand', '🧭': 'compass', '🗓': 'calendar-range', '🏖': 'umbrella', '🧩': 'puzzle', '🗂': 'folders', '🎚': 'sliders-vertical', '🔉': 'volume-1', '⏩': 'fast-forward', '🔀': 'shuffle', '📂': 'folder-open', '📽': 'projector', '🎶': 'music-2', '🎹': 'piano', '🎨': 'palette', '🗑': 'trash-2' };
 // A mapped emoji only counts when it stands alone: not part of a longer sequence (skin tone, joined with U+200D, or a combining mark: keycap, either variation selector); a selector that is not ours to take must not be given back.
-const EMOJI_RE = new RegExp('(?<!\\u200D)(' + Object.keys(EMOJI_ICON).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?(?![\\u{1F3FB}-\\u{1F3FF}\\u200D\\p{M}])', 'gu');
+// No lookbehind for the preceding U+200D: Safari before 16.4 (iOS 15 and older iPads) rejects it and the module
+// fails to load. rich() skips a match that follows U+200D instead, which is the same rule.
+const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_ICON).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?(?![\\u{1F3FB}-\\u{1F3FF}\\u200D\\p{M}])', 'gu');
 export const emojiIcon = (e) => EMOJI_ICON[String(e == null ? '' : e).replace(/\uFE0F/g, '').trim()];
 /** A node for one emoji: its icon when we have one, otherwise the text as typed. */
 /** Names a control that holds only an icon (the icons are aria-hidden), and gives it a tooltip. */
@@ -423,6 +426,10 @@ export function rich(text) {
   let last = 0, m;
   EMOJI_RE.lastIndex = 0;
   while ((m = EMOJI_RE.exec(s))) {
+    if (m.index > 0 && s.charCodeAt(m.index - 1) === 0x200D) {
+      EMOJI_RE.lastIndex = m.index + (s.codePointAt(m.index) > 0xFFFF ? 2 : 1);
+      continue;
+    }
     if (m.index > last) frag.append(s.slice(last, m.index));
     frag.append(icon(EMOJI_ICON[m[1]], 'm'));
     last = m.index + m[0].length;
@@ -458,7 +465,7 @@ export function clockPeriod(date) {
 export const fmtClock = (H, M, period = H < 12 ? 'AM' : 'PM') => (hour12() ? `${H % 12 || 12}:${pad(M)} ${period}` : `${pad(H)}:${pad(M)}`);
 const fmtNightClock = (d) => fmtClock(d.getHours(), d.getMinutes(), clockPeriod(d));
 export const fmtHM = (d) => fmtClock(d.getHours(), d.getMinutes());
-export const fmtTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); };
+export const fmtTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); return (m >= 60 ? Math.floor(m / 60) + ':' + pad(m % 60) : m) + ':' + pad(s % 60); };
 export function fmtRate(bps) {
   if (bps == null) return ['—', ''];
   if (bps >= 1e9) return [(bps / 1e9).toFixed(1), tp('GB/s')];
@@ -767,6 +774,15 @@ export function phoneBattery() {
 export function quotaProviders() { return D.quotas?.providers || []; }
 // An extra account's card is `claude@<label>`: a widget set to `claude` shows every Claude account, or it names one.
 export const quotaWanted = (want, id) => want.includes(id) || want.includes(String(id).split('@')[0]);
+export const ALL_PROVIDERS = ['claude', 'codex', 'antigravity', 'grok'];
+/**
+ * The providers a widget shows (#351): its own Providers list, or else the shared one in Settings › AI quotas ("Tracked
+ * AI services"), which is all four by default. A widget without a list (new ones, and templates) follows the shared one.
+ */
+export function providersFor(o = {}) {
+  if (Array.isArray(o.providers)) return o.providers;
+  return Array.isArray(cfg.codexBar?.providers) ? cfg.codexBar.providers : ALL_PROVIDERS;
+}
 
 export function renderStatus(el, o = {}) {
   const via = transport();
@@ -776,8 +792,7 @@ export function renderStatus(el, o = {}) {
   if (bat) kids.push(h('span', 'sep', '·'), h('span', null, bat));
   for (const p of quotaProviders()) {
     const l = p.limits?.[0];
-    // Clocks saved before the Providers option have none: show every provider like before.
-    if (!l || (o.providers != null && !quotaWanted(o.providers, p.id))) continue;
+    if (!l || !quotaWanted(providersFor(o), p.id)) continue;
     const s = h('span', 'qm', h('span', 'sep', '·'), p.name + ' ', h('b', null, Math.round(l.percent) + '%'));
     if (l.percent >= 95) s.style.color = '#f87171'; else if (l.percent >= 80) s.style.color = '#fbbf24';
     kids.push(s);
@@ -1133,12 +1148,15 @@ export function notifyTransitions(sessions) {
       // state), or reads unknown when its feed went quiet — and only a quiet feed (the
       // agent's own recent=false, not the phone's clock) counts as an end, so a live
       // unknown never chimes. Its states before this PR read busy only, so this brings
-      // back the reminder the old busy→idle path used to give.
+      // back the reminder the old busy→idle path used to give. A failed turn toasts in
+      // the failure style (an ok toast would read as success), and a feed that went
+      // quiet (recent=false) stays silent: nothing finished to celebrate.
       else if (s.tool === 'workbuddy' && before === 'busy'
         && (s.status === 'completed' || s.status === 'stopped' || s.status === 'failed'
           || (s.status === 'unknown' && s.recent === false))) {
         buzz('0,70,110,70');
-        if (cfg.display?.finishToast !== false) toast(t('panel.sessionFinished', { name: s.name }), 'ok');
+        if (cfg.display?.finishToast !== false && s.status !== 'unknown')
+          toast(t('panel.sessionFinished', { name: s.name }), s.status === 'failed' ? 'err' : 'ok');
         finished++;
       }
     }
@@ -1320,6 +1338,21 @@ armButton($('psAll'), t('panel.tapToConfirm'), async () => {
 $('psClose').addEventListener('click', () => { haptic(); closeSheet(); });
 
 // ---------------------------------------------------------------- pushed data (webhook API)
+export function applyPushChange(d) {
+  if (!d || typeof d.version !== 'number') return;
+  if (pushVersion !== null && d.version <= pushVersion) return;
+  if (pushVersion === null || d.baseVersion !== pushVersion) { loadPush(); return; }
+  if (d.clear === true) D.push = {};
+  if (Array.isArray(d.remove)) for (const key of d.remove) if (typeof key === 'string') delete D.push[key];
+  if (typeof d.key === 'string') {
+    // an own entry even for "__proto__", which a plain assignment would turn into the object's prototype
+    if (d.item && typeof d.item === 'object') Object.defineProperty(D.push, d.key, { value: d.item, enumerable: true, writable: true, configurable: true });
+    else delete D.push[d.key];
+  }
+  pushVersion = d.version;
+  emit('push');
+}
+
 /** Normalises whatever was pushed into { value, title, sub, unit, color, icon, progress, items, level }. */
 export function pushView(item) {
   const d = item.data;
@@ -1388,7 +1421,8 @@ const answeredCap = 50;
 const submitting = new Set();
 
 function stillOpen(items) {
-  return items.filter((x) => !answered.has(x.id));
+  // a list request sent before a card expired can answer after the card was taken off: it must not come back
+  return items.filter((x) => !answered.has(x.id) && !(typeof x.expiresAt === 'number' && x.expiresAt <= approvalNow()));
 }
 
 // The card's expiresAt is a timestamp of the agent's clock, so the countdown and the lock
@@ -1746,6 +1780,7 @@ $('apCustomText').addEventListener('keydown', (e) => { if (e.key === 'Enter') { 
 export function handleEvent(e) {
   if (PREVIEW && (e.kind === 'goto' || e.kind === 'back' || e.kind === 'reload')) return; // the editor picks the page
   if (e.kind === 'approval' || e.kind === 'approval-done') loadApprovals();
+  else if (e.kind === 'push' && e.data) applyPushChange(e.data);
   else if (e.kind === 'notify' && e.data) handleNotify(e.data);
   else if (e.kind === 'goto' && e.data) {
     // "next" and "prev" are relative: the panel alone knows which page it shows, so they step without a queue (#616).
@@ -1772,20 +1807,6 @@ export let curPage = 0;
 let lastHour12 = null;
 
 export const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
-
-// Portrait: the same widgets packed in reading order. Their sizes in cells stay the same (portrait cells are about
-// as square as landscape ones). A phone uses 6 columns, so a widget wider than that shrinks; a tablet uses 12,
-// so more widgets sit next to each other. The rows grow to fit.
-export function portraitLayout(widgets, cols = 6) {
-  const occ = [], pos = new Map();
-  const free = (x, y, w, h) => { for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (occ[r]?.[c]) return false; return true; };
-  const take = (x, y, w, h) => { for (let r = y; r < y + h; r++) { occ[r] = occ[r] || []; for (let c = x; c < x + w; c++) occ[r][c] = true; } };
-  for (const w of [...widgets].sort((a, b) => a.y - b.y || a.x - b.x)) {
-    const ww = Math.min(cols, w.w), hh = w.h;
-    search: for (let y = 0; y < 200; y++) for (let x = 0; x + ww <= cols; x++) if (free(x, y, ww, hh)) { take(x, y, ww, hh); pos.set(w, { x, y, w: ww, h: hh }); break search; }
-  }
-  return { pos, rows: Math.max(12, occ.length) };
-}
 
 // Settings › Display › More rows on a tablet. Off by default, so an arranged tablet keeps its 12 × 6 pages.
 const gridOptions = () => ({ tabletRows: cfg.display?.tabletRows === true });
@@ -1824,6 +1845,7 @@ export function buildLayout() {
     // while a tablet held upright keeps them.
     const pl = portrait ? portraitLayout(widgetsOnGrid(p.widgets, designed.cols, designed.rows), viewport.cols) : null;
     if (pl) { grid.style.gridTemplateColumns = `repeat(${viewport.cols}, minmax(0, 1fr))`; grid.style.gridTemplateRows = `repeat(${pl.rows}, minmax(0, 1fr))`; }
+    let glass = false;
     for (const w of p.widgets) {
       const def = W[w.type];
       if (!def) continue;
@@ -1838,9 +1860,12 @@ export function buildLayout() {
       let inst;
       try { inst = def.create(box, ctx) || {}; } catch (e) { box.replaceChildren(h('div', 'empty', `${w.type}: ${e.message}`)); inst = {}; }
       PhoneBoxAppearance.widget(box, appearance);
+      if (appearance.style === 'glass') glass = true;
       mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
     }
     const sec = h('section', 'page', grid);
+    // a page with a glass widget draws the glass mesh behind it (appearance.css); the other pages keep their background
+    sec.classList.toggle('has-glass', glass);
     // a page's photo background (Settings › Pages): a dimmed picture from the Photo frame's folder behind the
     // widgets; the layers crossfade like the Photo frame widget does
     if (p.photoBg?.enabled) {
@@ -3170,10 +3195,13 @@ export async function loadProcs() {
 
 let pushRequest = 0, appliedPushRequest = 0;
 export async function loadPush() {
-  const req = ++pushRequest;
+  const req = ++pushRequest, startVersion = pushVersion;
   try {
     const r = await api('/push');
     if (req < appliedPushRequest) return;
+    // an event applied while this request was out is newer than an answer with a lower version: the next state asks
+    // again. A lower version alone is not stale (the agent restarted or its clock stepped back)
+    if (pushVersion !== startVersion && r.version < pushVersion) return;
     appliedPushRequest = req;
     D.push = r.items || {};
     pushVersion = r.version;

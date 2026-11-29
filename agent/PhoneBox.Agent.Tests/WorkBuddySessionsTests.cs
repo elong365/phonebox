@@ -225,5 +225,78 @@ public sealed class WorkBuddySessionsTests : IDisposable
         Assert.False(Lan.AllowedOverLan("/api/workbuddy/hook"));
     }
 
+    /// <summary>The hook endpoints stay off the phone's Wi-Fi paths in every method: a paired
+    /// phone's key opens /api/work (the feed carries the installed flag), but POST and DELETE on
+    /// the hook itself — which writes ~/.workbuddy/settings.json — are refused, judged by the same
+    /// Lan.AuthorizeRequest the request gate runs (the PairingTests style).</summary>
+    [Theory]
+    [InlineData("GET", false)]
+    [InlineData("POST", false)]
+    [InlineData("DELETE", false)]
+    public void NoHookMethodIsReachableOverWifiWithThePhonesKey(string method, bool open)
+    {
+        var lan = new LanConfig { Enabled = true, Port = 8766, Token = "phone-tok", WebhookToken = "hook-tok" };
+        Assert.Equal(open ? Lan.LanAccess.Phone : Lan.LanAccess.Denied,
+            Lan.AuthorizeRequest(lan, method, "/api/workbuddy/hook", "", "Bearer phone-tok", null));
+        // the same key does open the work feed, where the installed flag rides along
+        Assert.Equal(Lan.LanAccess.Phone, Lan.AuthorizeRequest(lan, "GET", "/api/work", "", "Bearer phone-tok", null));
+    }
+
+    /// <summary>The "work" feed the phone reads carries the hook's installed flag from
+    /// WorkBuddyHook, as the self-check card promises — the name of this test is the
+    /// assertion the older round left unfulfilled.</summary>
+    [Fact]
+    public void TheWorkFeedCarriesTheHookInstalledFlag()
+    {
+        var settings = Path.Combine(_home, ".workbuddy", "settings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        var sessions = new SessionMonitor(NullLogger<SessionMonitor>.Instance) { Sessions = [] };
+        var gh = new GitHubMonitor(NullLogger<GitHubMonitor>.Instance);
+        var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var workbuddy = new WorkBuddyConfig { PhoneApprovals = true, Sessions = true };
+
+        // no settings file: not installed
+        Assert.False(ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint));
+        Assert.Contains("\"installed\":false", JsonSerializer.Serialize(WorkFeed.Build(sessions, gh, workbuddy, ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint)), opts));
+
+        // after an install the feed flips to true
+        Assert.Null(ClaudeHook.Configure(true, 8765, 90, settings, WorkBuddyHook.Endpoint));
+        Assert.True(ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint));
+        Assert.Contains("\"installed\":true", JsonSerializer.Serialize(WorkFeed.Build(sessions, gh, workbuddy, ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint)), opts));
+
+        // and Remove takes it back out
+        Assert.Null(ClaudeHook.Configure(false, 8765, 90, settings, WorkBuddyHook.Endpoint));
+        Assert.False(ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint));
+        Assert.Contains("\"installed\":false", JsonSerializer.Serialize(WorkFeed.Build(sessions, gh, workbuddy, ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint)), opts));
+    }
+
+    /// <summary>The installed flag is read at most once per cache interval, on the
+    /// file the test passes in (never the developer's real ~/.workbuddy): repeated
+    /// calls inside it answer from the cache even if the file changed behind it (a
+    /// work tick asks once per stream client), and once the window has passed a
+    /// write — Install or Remove — refreshes the answer through its changed stamp.</summary>
+    [Fact]
+    public void TheInstalledFlagIsCachedForAFewSeconds()
+    {
+        var settings = Path.Combine(_home, "settings.json");
+        File.WriteAllText(settings, "{}");
+        WorkBuddyHook.ResetInstalledCacheForTests();
+
+        // the first read decides: an empty settings file is not installed
+        Assert.False(WorkBuddyHook.Installed(settings));
+        // Install behind a cache that is still valid: inside the window the
+        // old answer is served even though the file now has the hook
+        Assert.Null(ClaudeHook.Configure(true, 8765, 90, settings, WorkBuddyHook.Endpoint));
+        Assert.True(ClaudeHook.Installed(settings, WorkBuddyHook.Endpoint));
+        Assert.False(WorkBuddyHook.Installed(settings));
+        // once the window has passed, the changed stamp refreshes the answer
+        Thread.Sleep(WorkBuddyHook.CacheFor + TimeSpan.FromMilliseconds(50));
+        Assert.True(WorkBuddyHook.Installed(settings));
+        // and a write back out refreshes to false the same way
+        Assert.Null(ClaudeHook.Configure(false, 8765, 90, settings, WorkBuddyHook.Endpoint));
+        Thread.Sleep(WorkBuddyHook.CacheFor + TimeSpan.FromMilliseconds(50));
+        Assert.False(WorkBuddyHook.Installed(settings));
+    }
+
     public void Dispose() => Directory.Delete(_home, recursive: true);
 }

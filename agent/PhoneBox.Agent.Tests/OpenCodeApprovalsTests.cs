@@ -418,7 +418,7 @@ public sealed class OpenCodeApprovalsTests : IDisposable
         Assert.False(OpenCodeApprovals.IsHighRisk("grep"));
         Assert.False(OpenCodeApprovals.IsHighRisk("webfetch"));
         Assert.False(OpenCodeApprovals.IsHighRisk("websearch"));
-        Assert.False(OpenCodeApprovals.IsHighRisk("subagent"));
+        Assert.True(OpenCodeApprovals.IsHighRisk("subagent"));   // the agent it starts may write
         Assert.False(OpenCodeApprovals.IsHighRisk("skill"));
         Assert.False(OpenCodeApprovals.IsHighRisk("question"));  // questions are never permissions
         Assert.True(OpenCodeApprovals.IsHighRisk("execute"));    // it runs AI-written code
@@ -454,7 +454,7 @@ public sealed class OpenCodeApprovalsTests : IDisposable
         var store2 = new ApprovalStore(_events, NullLogger<ApprovalStore>.Instance, _clock);
         var monitor2 = Monitor(store2, fake2);
         await monitor2.PollOnceAsync(CancellationToken.None);
-        Assert.All(store2.Snapshot(), (x) => Assert.False(x.HighRisk));
+        Assert.False(Assert.Single(store2.Snapshot()).HighRisk); // the question form is on the card, and never marked
     }
 
     [Fact]

@@ -6,22 +6,128 @@
 - **WorkBuddy**: AI sessions rows now show finished, stopped, failed and unknown states instead
   of a stale "busy" — a dead feed never reads as healthy — and the session details carry a
   WorkBuddy self-check (hook installed, approval switch, heartbeat age).
-- **Approvals**: the card counts down the seconds left to answer, locks its buttons the moment
-  the time is out, expands the full command detail on demand, and asks for a second tap before
-  allowing a prompt the agent has marked high-risk (the marking is agent-side; the second tap
-  guards against a mistap, not against a trusted phone — never widened on it). Both yes buttons
-  are behind the gate: a high-risk prompt needs the second tap on Allow and on Always allow alike,
-  and the tapped button is the one that shows "tap again to confirm". OpenCode's judgment is
-  fail-closed: only the known read-only actions stay one-tap — `shell`, `edit`, `execute` (it
-  runs AI-written code), `external_directory` and every MCP tool are high-risk, and so is any
-  action the list does not name, be it a plugin's or one OpenCode adds in the future. Claude's
-  list is fail-closed the same way, which puts PowerShell (Windows) and any future tool behind
-  the gate too. Behavior change: prompts that used to allow on the first tap now ask twice.
 - **WorkBuddy** (off by default): when Settings › WorkBuddy › "Tell the phone when a WorkBuddy chat fails,
   finishes or is stopped" is on, a chat that fails, finishes or is stopped sends a phone
   notification (a failure vibrates and lights the screen; repeats of the same state within a
   minute collapse into one), and Rules gain a "a WorkBuddy chat is" trigger over the
   failed, completed, stopped, busy and unknown states.
+- **Approvals**: the card counts down the seconds left to answer, by the agent's clock, and locks its buttons when the
+  time is up; long detail ends with an ellipsis and can be expanded, and a high-risk prompt starts expanded. A
+  prompt the agent marks high-risk asks for a second tap on Allow and on Always allow (a guard against a mistap; a
+  second tap within 400 ms is ignored). The marking fails closed: only known read-only tools stay one tap (Claude
+  Code's Read, Glob, Grep, LS, WebFetch, WebSearch, TodoWrite, AskUserQuestion; OpenCode's read, glob, grep, webfetch, websearch,
+  skill, question), so a shell, an edit, PowerShell, OpenCode's `execute` and subagents, every MCP tool and any tool
+  added later ask twice. Prompts that used to allow on the first tap may now ask twice (#702,
+  [elong365](https://github.com/elong365)).
+- MQTT follow-up to the first step (#739, [t7spotter](https://github.com/t7spotter)): a broker that accepts the login and
+  then drops the connection (a duplicate client ID, an access list) is retried more and more slowly instead of every
+  5 seconds, and the log notes it once: the wait starts over after a connection has held for a minute or when the
+  settings change. A broker address with a control character in it is now reported as an address problem instead of
+  being cleaned into a host name. The settings text no longer says nothing is published (the broker publishes the last will, if set) and says a
+  retained message is delivered when a device subscribes, in all 24 languages.
+- **MQTT, first step** (Settings › General › MQTT, off by default): the agent can hold a connection to an MQTT broker:
+  TCP or WebSocket, TLS, client id, user name and password, keep-alive, clean session, a last will and a **Test**
+  button. The certificate is always checked: a broker with its own certificate is trusted through a CA file or a
+  pinned SHA-256 fingerprint, and there is no switch to skip the check. The password is write-only (the settings
+  page never gets it back, and it never reaches the phone, the log or the status), and a retained last will is
+  off with a warning. `GET /api/mqtt/status` reports only the state, the time of the last message and a kind of
+  error, and is local only. Nothing is subscribed or published yet; subscriptions, a widget and publish actions
+  follow in separate steps. The agent now includes the MQTTnet client library (#732, #739,
+  [t7spotter](https://github.com/t7spotter)).
+- Android: a request that takes the computer several seconds to answer no longer reads as "Computer connection
+  unavailable". The app gave up on every request after 4 seconds, even when the panel was willing to wait longer:
+  the Control Deck's sound widgets (Output selection, Device volume, Emergency mute) wait up to 15 seconds for a
+  computer whose audio devices are slow to list, and now the app waits as long (at most 20 seconds) (#720).
+- Windows: **Read NVIDIA cards with nvidia-smi** (Settings › Pages, in the LibreHardwareMonitor section, on by
+  default). Turned off, `nvidia-smi` is never started, and LibreHardwareMonitor or Windows' GPU counters supply the GPU
+  readings: on some drivers its queries make the screens go black for a moment (#716).
+- AI quotas: the Clock's status line, AI quotas and CodexBar widgets follow **Tracked AI services** (Settings ›
+  General) unless a widget has its own Providers list, and the Quota ring's picker leaves out the services switched
+  off there (a ring keeps the provider it already shows). A widget saved with its own list keeps it. A config from
+  before Grok support may still hold the old default without Grok: tick Grok there to see it on the Home clock again
+  (#351, #725, [abdulah-x](https://github.com/abdulah-x)).
+- Quota ring: the reset shows as a clock time in the phone's own time zone and language, then the time left
+  (`Sat 01:29 · in 4 h 3 min`) (#726, [jassu-Workspace](https://github.com/jassu-Workspace)).
+- Forecast: in the tall layout the day, icon, temperature and rain line up in columns from row to row; a rain chance
+  or a longer day name no longer moves the others sideways (#737, [Captain-Sangam](https://github.com/Captain-Sangam)).
+- Windows: an AMD card's temperature limit no longer reads 11 °C, which turned the GPU details bar red at any
+  temperature. The Adrenalin driver reports the limit in whole degrees, not in tenths as Windows documents; the agent
+  now takes whichever reading is a plausible limit (50 to 150 °C) and leaves out anything else (#736,
+  [Braveras](https://github.com/Braveras)).
+- Windows: the default Spotify shortcut opens `spotify:`, so it starts the desktop Spotify as well as the Microsoft
+  Store one; it named the Store app only and failed with "cannot find the file specified" otherwise. Existing
+  shortcuts keep what they have: change the command to `spotify:` in Settings › Shortcuts to get the same (#736,
+  [Braveras](https://github.com/Braveras)).
+- Phone mic: the message after turning it on says the phone can be connected through adb over USB or Android's
+  wireless debugging, not only plugged in (#736).
+- Gauge: the ring is redrawn only when its value changes, not on every state frame, which saves work on slow phones
+  (#736).
+- Pomodoro: widgets with the same sequence share one timer, so starting, pausing, restarting or skipping on one page
+  does the same on the others; a widget with another sequence keeps its own. Focus history shows today's running or
+  paused focus step as it goes, and the minutes drop out again when that step is restarted or skipped (#741).
+- Spectrum bars: **Album colours** follow the cover of the song that is playing, the colour the background tint takes,
+  dark at the bottom and light at the top, and change with the next song. With the background tint off (Settings ›
+  Display) they stay the panel's default teal (#745).
+- Synced lyrics: a tap on a line (or Enter on it) moves the song to that line, when the computer's player lets
+  PhoneBox move its position (the same players whose media bar can be dragged). The widget's timing offset is taken
+  into account, and a paused song stays paused (#744).
+- Android: over Wi-Fi with a phone that was once connected by USB, taps no longer reach the computer seconds late, and
+  the live stream no longer takes 8 s to come back every minute. With the cable out, the adb daemon on some phones
+  keeps accepting on the USB tunnel's port and then stays silent, and each request waited out its read timeout there
+  before trying Wi-Fi. A short TLS handshake now checks the tunnel first: a silent one is skipped for 15 s, a working
+  one is used without a check for 10 s after its last answer (#750, [HerrLichterloh](https://github.com/HerrLichterloh)).
+- macOS: Dictation and the Text action of shortcut keys type the text itself, whatever the keyboard layout. They used
+  System Events' `keystroke`, which looks each character up as a key of the current layout: on Brazilian ABNT2 every
+  accented vowel came out as `a` (`não, você` typed `nao, voca`). Text now goes as Quartz keyboard events from the
+  agent, so no `osascript` starts for it either (#706).
+- Synced lyrics: found more often when LRCLIB's exact lookup fails. A timeout, a lost connection or a server error
+  there (without a Retry-After) no longer ends the lookup with "error": the agent goes on to LRCLIB's search, and
+  no back-off starts. A 429 or any Retry-After still stops the lookup and keeps LRCLIB alone as before. Answers are
+  asked for compressed (gzip), so a search answer is about a tenth of the size, and a failed lookup is logged in
+  `agent.log` with its reason, without track names (#717, #719, [jassu-Workspace](https://github.com/jassu-Workspace)).
+- Appearance: a **Glass** preset (Settings › General › Appearance, or a page's or widget's appearance; opt-in):
+  translucent cards with a light rim, a top sheen and a soft shadow, 20px corners and 10px spacing, over a colourful
+  background drawn behind the pages that have glass widgets (or over your wallpaper). Shortcut keys, process rows and
+  AI quota cards get the glass; Note, Image and the Discord bar keep their own colours. Nothing behind the cards is
+  blurred, so it stays smooth on older phones. A Glass page under a Flat or Content only look keeps its rim and depth,
+  while a border or shadow set on the page or the widget itself still wins (#713,
+  [jassu-Workspace](https://github.com/jassu-Workspace)).
+- Webhooks: a value pushed every second (live FPS, for example) no longer makes the phone download every pushed value
+  each time. The agent sends the change itself as an event, and the phone fetches the whole list only when it missed
+  one; these events are the first ones dropped from the short event backlog, so notifications and page switches stay
+  in it. A pushed value can nest at most 32 levels of arrays and objects; a deeper one is refused with an error
+  (#686, [Seyamalam](https://github.com/Seyamalam)).
+- Upright pages fill the screen: a widget wider than the upright columns keeps its area, getting narrower and taller
+  (12 × 4 becomes 6 × 8 on a phone), so a page drawn for 12 × 6 no longer leaves the lower half of an upright screen
+  empty (#730, [WellyngtonSantos](https://github.com/WellyngtonSantos)).
+- Docs: running the agent in a container on a QNAP NAS (Container Station), for a panel that stays on without a
+  computer: a compose file, the settings through an SSH tunnel, Wi-Fi pairing and QuFirewall, and what mounting the
+  Docker socket means ([docs/QNAP.md](docs/QNAP.md)) (#718, [odin-21](https://github.com/odin-21)).
+- Checklist: two rows with the same text are ticked on their own; a list ticked before this update keeps meaning the
+  same rows. Changing the list's text during a day can move today's ticks to the rows now in those places (#765,
+  [ryoaonetsuki](https://github.com/ryoaonetsuki)).
+- Approvals: the card counts down the seconds left to answer, by the agent's clock, and locks its buttons when the
+  time is up; long detail ends with an ellipsis and can be expanded, and a high-risk prompt starts expanded. A
+  prompt the agent marks high-risk asks for a second tap on Allow and on Always allow (a guard against a mistap; a
+  second tap within 400 ms is ignored). The marking fails closed: only known read-only tools stay one tap (Claude
+  Code's Read, Glob, Grep, LS, WebFetch, WebSearch, TodoWrite, AskUserQuestion; OpenCode's read, glob, grep, webfetch, websearch,
+  skill, question), so a shell, an edit, PowerShell, OpenCode's `execute` and subagents, every MCP tool and any tool
+  added later ask twice. Prompts that used to allow on the first tap may now ask twice (#702,
+  [elong365](https://github.com/elong365)).
+- Durations of an hour or more show the hours (`1:30:00`, not `90:00`) on the Pomodoro and timer dials, the media
+  position, the meeting timer and OBS's recording and stream times (#763, [ryoaonetsuki](https://github.com/ryoaonetsuki)).
+- Home Assistant: a second tap on a tile while its toggle is still running is ignored, so a double tap no longer
+  switches a light on and straight back off; other tiles still react at once (#764,
+  [ryoaonetsuki](https://github.com/ryoaonetsuki)).
+- macOS: a discrete GPU (an AMD card in an Intel Mac, or an eGPU) shows its own memory, temperature and power, each
+  card with its own numbers; Apple silicon starts no extra `ioreg` for it (#724,
+  [haquanghuy2908](https://github.com/haquanghuy2908)).
+- iOS: the companion app runs on iOS 15, and the panel works in Safari 15 and in older Android WebViews that lack
+  newer CSS (keys keep their look, and media art no longer collapses) (#723,
+  [haquanghuy2908](https://github.com/haquanghuy2908)).
+- iOS: the companion app can pair with several computers and switch between them. When the one in use stops
+  answering for 30 seconds, the app follows whichever paired computer answers, and goes back to your pick as soon
+  as it answers again. Tokens stay in the Keychain (#727, [haquanghuy2908](https://github.com/haquanghuy2908)).
 
 ## 0.9.32 — 2026-11-27
 
