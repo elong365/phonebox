@@ -107,6 +107,22 @@ public static class WorkBuddyTasks
     // change on disk (a new team, an edited config) the only reason to walk ~/.workbuddy/teams again.
     private static readonly Dictionary<string, (string Stamp, Dictionary<string, string> Map)> TeamCache = new();
 
+    // WorkFeed.Build walks every chat's list every two seconds and a chat with a plan answers the same "3/7" each
+    // time, so a parsed list is held until something on disk moves. Keyed by the folder rather than the session id:
+    // a team's list is one folder that several chats ask about, and the folder is what a cache has to invalidate on.
+    private static readonly Dictionary<string, TaskEntry> TaskCache = new(StringComparer.Ordinal);
+
+    // A home holds one list per chat that ever used one; five hundred folders is a runaway rather than a history. The
+    // oldest entry is dropped rather than the whole map — emptying it would make the next frame re-parse every list it
+    // had, which is worse than never having cached them.
+    private const int MaxCachedLists = 512;
+
+    // Insertion order for that eviction, with the stamp the entry was written under: a folder re-read queues again,
+    // and the old stamp is what keeps the second eviction from dropping the fresh entry.
+    private static readonly Queue<(string Dir, string Stamp)> TaskOrder = new();
+
+    private readonly record struct TaskEntry(string Stamp, WorkBuddyProgress? Value);
+
     /// <summary>The chat's task progress, or null when the chat has no task list or it holds no task this can read.
     /// <paramref name="titles"/> decides whether the running step's subject is carried: with it off the counts are
     /// still read and returned, because "3/7" needs the files and names nothing.</summary>
@@ -115,31 +131,94 @@ public static class WorkBuddyTasks
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return null;
-        // most chats never write a list at all: a missing folder is the ordinary answer here, not a failure
-        if (TaskDir(home, sessionId) is not { } dir) return null;
+        // the id comes from a status file and becomes a path segment here: an id that could climb out of
+        // ~/.workbuddy/tasks is refused rather than cleaned up, because a "fixed up" id would list someone else's
+        // tasks as this chat's. The team name used below needs no check: it is a folder name an enumeration returned.
+        if (sessionId.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || sessionId.Contains("..")) return null;
 
-        string[] files;
+        if (ListOf(home, sessionId) is not { } progress) return null;
+        // The subject is kept in the cache beside the counts so that flipping the switch costs no re-parse; it is
+        // dropped here, the one place the value leaves for the phone.
+        return titles ? progress : progress with { Current = null };
+    }
+
+    /// <summary>
+    /// The chat's list, filled in with its own folder or the one its team is filed under. No folder either way is the
+    /// ordinary answer — most chats never write a list — and it is also the moment a cached list for that folder, if
+    /// one is left over from before the folder was removed, has to go.
+    /// </summary>
+    private static WorkBuddyProgress? ListOf(string home, string sessionId)
+    {
+        var own = Path.Combine(home, ".workbuddy", "tasks", sessionId);
+        if (Directory.Exists(own)) return From(own);
+        // A chat that runs as a team is filed under the team's name rather than its own session id, so looking only by
+        // session id would leave every team chat — the case that most needs a progress line — blank. The session id
+        // wins when both exist: it is the chat's own list, and a team name is shared by every chat in that team.
+        if (!Teams(home).TryGetValue(sessionId, out var team)) { Drop(own); return null; }
+        var shared = Path.Combine(home, ".workbuddy", "tasks", team);
+        if (Directory.Exists(shared)) return From(shared);
+        Drop(shared);
+        return null;
+    }
+
+    /// <summary>
+    /// The list filed in <paramref name="dir"/>, from the cache while its stamp holds. Every chat's folder is walked on
+    /// every frame, so without this a chat with six steps cost six reads and six JSON parses twice a second, for an
+    /// answer that had not moved since the last step was ticked off.
+    /// </summary>
+    private static WorkBuddyProgress? From(string dir)
+    {
+        FileInfo[] files;
         // a folder removed between the check and the listing is that same "no list yet", not an error for the caller
-        try { files = Directory.GetFiles(dir, "*.json"); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException) { return null; }
+        try { files = new DirectoryInfo(dir).GetFiles("*.json"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+            Drop(dir);
+            return null;
+        }
         // Sorted before the cap is applied: GetFiles returns them in whatever order the file system hands them over,
         // so an unsorted truncation would count a different 200 on every frame and the row's "3/7" would jitter.
-        Array.Sort(files, StringComparer.Ordinal);
+        Array.Sort(files, static (a, b) => string.CompareOrdinal(a.Name, b.Name));
+        if (files.Length > MaxStepFiles) Array.Resize(ref files, MaxStepFiles);
 
+        var stamp = StampOf(dir, files);
+        lock (Gate)
+        {
+            if (TaskCache.TryGetValue(dir, out var hit) && hit.Stamp == stamp) return hit.Value;
+            var progress = Read(files, out var settled);
+            // A locked file can become readable without its time or length moving, so that read is not remembered:
+            // the next frame tries again. Text that does not parse is a different thing — the same bytes fail the
+            // same way until something writes the file — and waiting for that is what the stamp already does.
+            if (settled) Remember(dir, stamp, progress);
+            return progress;
+        }
+    }
+
+    /// <summary>
+    /// Counts the steps of one folder, and reports whether every file it saw was answered for. Called under
+    /// <see cref="Gate"/>: the cache is filled from this and two threads parsing the same folder would be wasted work.
+    /// </summary>
+    private static WorkBuddyProgress? Read(FileInfo[] files, out bool settled)
+    {
+        settled = true;
         var done = 0;
         var total = 0;
         string? current = null;
         var currentAt = long.MinValue;
-        var seen = 0;
         foreach (var file in files)
         {
-            if (++seen > MaxStepFiles) break;
             // the size is the cap on what gets parsed: a file over it is skipped unread rather than counted wrong
-            if (!Within(file, MaxStepBytes)) continue;
+            if (file.Length > MaxStepBytes) continue;
+            byte[] bytes;
+            try { bytes = File.ReadAllBytes(file.FullName); }
+            // gone between the listing and now: this read is short by one, and the next listing will not have it
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { continue; }
             // one half-written or locked file must not cost the phone the rest of the list
+            catch { settled = false; continue; }
+            // and one whose bytes are not a document is that file's own problem, not the list's
             JsonDocument doc;
-            try { doc = JsonDocument.Parse(File.ReadAllText(file)); }
-            catch { continue; }
+            try { doc = JsonDocument.Parse(bytes); }
+            catch (JsonException) { continue; }
             using (doc)
             {
                 if (doc.RootElement.ValueKind != JsonValueKind.Object) continue;
@@ -151,13 +230,13 @@ public static class WorkBuddyTasks
                 if (status == "completed") done++;
                 // a list can hold more than one step in progress, and the file order says nothing; the one touched
                 // last is the step the chat is on now, and a step with no subject leaves nothing to name. The subject
-                // is still parsed with titles off — the file is already in memory and its value picks the step — but
-                // it never leaves here.
+                // is kept whether or not the switch is on — it picks the step, and holding it here is what makes the
+                // switch cost nothing but a field — but <see cref="For"/> is where it is dropped.
                 else if (status == "in_progress" && Str(doc.RootElement, "subject") is { Length: > 0 } subject
                     && Num(doc.RootElement, "updatedAt") is var at && at > currentAt)
                 {
                     currentAt = at;
-                    if (titles) current = Clip(subject);
+                    current = Clip(subject);
                 }
             }
         }
@@ -165,37 +244,62 @@ public static class WorkBuddyTasks
         return total == 0 ? null : new WorkBuddyProgress(done, total, current);
     }
 
-    /// <summary>False when the file is missing, unreadable, or bigger than <paramref name="max"/>. The length is read
-    /// from the file system, not from the file: this decides whether to open it at all.</summary>
-    private static bool Within(string file, long max)
+    /// <summary>
+    /// What the list would change with: the folder's own time, plus every step file's name, time and length. The names
+    /// are in it because a file added or removed moves nothing else readable here; the lengths are in it because a
+    /// coarse clock can land a write and the read that followed it in the same tick, and a length that differs is the
+    /// only thing left that tells them apart. Stamping the folder alone is what once answered "4 steps" with "1" on a
+    /// CI run over win-arm64.
+    /// </summary>
+    private static string StampOf(string dir, FileInfo[] files)
     {
-        try { var info = new FileInfo(file); return info.Exists && info.Length <= max; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        var parts = new List<string>(files.Length + 1) { new DirectoryInfo(dir).LastWriteTimeUtc.Ticks.ToString() };
+        foreach (var file in files) parts.Add(file.Name + ":" + file.LastWriteTimeUtc.Ticks + "." + file.Length);
+        return string.Join('|', parts);
+    }
+
+    /// <summary>Called under <see cref="Gate"/>.</summary>
+    private static void Remember(string dir, string stamp, WorkBuddyProgress? value)
+    {
+        if (!TaskCache.ContainsKey(dir)) Evict();
+        TaskCache[dir] = new TaskEntry(stamp, value);
+        TaskOrder.Enqueue((dir, stamp));
+        // A chat whose plan is rewritten all day queues a slot per rewrite while the cache itself stays small, so the
+        // slots of entries that have since been re-read are pruned here rather than kept.
+        if (TaskOrder.Count > MaxCachedLists * 4) Prune();
+    }
+
+    /// <summary>The folder is gone, so its answer must not outlive it. Called for each path the chat could have been
+    /// filed under, since a list that was removed would otherwise keep answering with what it used to hold.</summary>
+    private static void Drop(string dir)
+    {
+        lock (Gate) TaskCache.Remove(dir);
+    }
+
+    /// <summary>Drops the oldest entry until there is room for one more. Called under <see cref="Gate"/>.</summary>
+    private static void Evict()
+    {
+        while (TaskCache.Count >= MaxCachedLists && TaskOrder.TryDequeue(out var old))
+        {
+            // an entry re-read since it was queued carries a newer stamp, and its own queue slot is still behind this
+            // one: dropping it here would lose a fresh parse, so only the stale stamp is removed
+            if (TaskCache.TryGetValue(old.Dir, out var hit) && hit.Stamp == old.Stamp) TaskCache.Remove(old.Dir);
+        }
+    }
+
+    /// <summary>Rebuilds <see cref="TaskOrder"/> from the live entries, newest last, so it cannot grow past what the
+    /// cache holds. Called under <see cref="Gate"/> when it has drifted.</summary>
+    private static void Prune()
+    {
+        var live = TaskOrder.Where(o => TaskCache.TryGetValue(o.Dir, out var hit) && hit.Stamp == o.Stamp).ToList();
+        TaskOrder.Clear();
+        foreach (var slot in live) TaskOrder.Enqueue(slot);
     }
 
     private static string? Clip(string? subject)
     {
         if (string.IsNullOrWhiteSpace(subject)) return null;
         return subject.Length > MaxSubject ? subject[..MaxSubject] + "…" : subject;
-    }
-
-    /// <summary>
-    /// The folder holding this chat's tasks, or null when it has no list. A chat that runs as a team is filed under
-    /// the team's name rather than its own session id, so looking only by session id would leave every team chat —
-    /// the case that most needs a progress line — blank. The session id wins when both exist: it is the chat's own
-    /// list, and a team name is shared by every chat that ever ran in that team.
-    /// </summary>
-    private static string? TaskDir(string home, string sessionId)
-    {
-        // the id comes from a status file and becomes a path segment here: an id that could climb out of
-        // ~/.workbuddy/tasks is refused rather than cleaned up, because a "fixed up" id would list someone else's
-        // tasks as this chat's. The team name below needs no check: it is a folder name the enumeration just returned.
-        if (sessionId.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || sessionId.Contains("..")) return null;
-        var own = Path.Combine(home, ".workbuddy", "tasks", sessionId);
-        if (Directory.Exists(own)) return own;
-        if (!Teams(home).TryGetValue(sessionId, out var team)) return null;
-        var shared = Path.Combine(home, ".workbuddy", "tasks", team);
-        return Directory.Exists(shared) ? shared : null;
     }
 
     /// <summary>Which team each lead session belongs to, read from ~/.workbuddy/teams/&lt;name&gt;/config.json.</summary>
@@ -208,11 +312,12 @@ public static class WorkBuddyTasks
         {
             if (TeamCache.TryGetValue(home, out var hit) && hit.Stamp == stamp) return hit.Map;
             var map = ReadTeams(root, out var settled);
-            // A config that was locked or half-written leaves its team out of this read. The folder's own stamp does
-            // not move when a lock clears, so a cache entry written now would keep the chat without its tasks until
+            // A config that could not be opened leaves its team out of this read, and a lock can clear without the
+            // file's time or length moving, so a stamp written now would keep the chat without its tasks until
             // something unrelated touched those files. An unsettled read is therefore not cached at all: the teams it
             // did read are returned for this call (a newly added team must show up even while a neighbour is broken),
-            // the previous entry supplies the ones it missed, and the next call reads again and can settle.
+            // the previous entry supplies the ones it missed, and the next call reads again and can settle. A config
+            // that merely holds text no one can parse is a settled read: see ReadTeams.
             if (settled)
             {
                 TeamCache[home] = (stamp, map);
@@ -227,6 +332,10 @@ public static class WorkBuddyTasks
     // A team an agent runs is one folder per team; a teams folder with hundreds is someone else's data or a broken
     // sync. The cap bounds one frame's walk rather than discovering which of them matter.
     private const int MaxTeamFolders = 200;
+    // A team's config holds a name and one session id — a couple of hundred bytes. 64 KB is three hundred times that,
+    // so no real config is refused, and a file that size is something else wearing the name: reading it every frame
+    // to find it is not a team is the cost this avoids.
+    private const long MaxTeamConfigBytes = 64 * 1024;
 
     private static Dictionary<string, string> ReadTeams(string root, out bool settled)
     {
@@ -248,16 +357,23 @@ public static class WorkBuddyTasks
             // neighbouring team's config is half-written
             try
             {
-                var file = Path.Combine(dir, "config.json");
-                if (!File.Exists(file)) continue;
-                using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                var file = new FileInfo(Path.Combine(dir, "config.json"));
+                // A config this large is not one WorkBuddy wrote, so there is no team here to miss and no reason to
+                // come back: it is skipped the same way an oversized step file is.
+                if (!file.Exists || file.Length > MaxTeamConfigBytes) continue;
+                using var doc = JsonDocument.Parse(File.ReadAllBytes(file.FullName));
                 if (doc.RootElement.ValueKind != JsonValueKind.Object) continue;
                 if (Str(doc.RootElement, "leadSessionId") is not { Length: > 0 } lead) continue;
                 // the folder name is what WorkBuddy named the task folder after; the config's own "name" can differ
                 teams[lead] = Path.GetFileName(dir);
             }
-            // a locked file, one this user cannot open, or one another program is midway through writing: the team is
-            // missing from this map for a reason that can go away, so the caller must not cache the map as final
+            // Bytes that are not a document fail the same way until something writes the file, and that write moves
+            // the stamp — so this team is missing from the map and the map is still the final answer for these bytes.
+            // Calling it unsettled instead is what once made a single permanently broken config re-parse every other
+            // team's config on every frame, forever.
+            catch (JsonException) { continue; }
+            // A locked file, one this user cannot open, or one another program is midway through writing: a lock can
+            // clear without the time or length moving, so the caller must not cache the map as final
             catch { settled = false; continue; }
         }
         return teams;
@@ -265,7 +381,9 @@ public static class WorkBuddyTasks
 
     /// <summary>
     /// Changes whenever the team list could have changed: the folder's own write time, plus each config's, since a
-    /// file edited inside an old folder moves neither the folder nor its siblings.
+    /// file edited inside an old folder moves neither the folder nor its siblings. Sorted and capped exactly as
+    /// <see cref="ReadTeams"/> caps its walk, or the stamp would describe a different set of folders than the map it
+    /// is meant to guard and would differ between two frames with nothing changed on disk.
     /// </summary>
     private static string Stamp(string root)
     {
@@ -274,6 +392,8 @@ public static class WorkBuddyTasks
         string[] dirs;
         try { dirs = Directory.GetDirectories(root); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return info.LastWriteTimeUtc.Ticks + "|?"; }
+        Array.Sort(dirs, StringComparer.Ordinal);
+        if (dirs.Length > MaxTeamFolders) Array.Resize(ref dirs, MaxTeamFolders);
         var parts = new List<string>(dirs.Length + 1) { info.LastWriteTimeUtc.Ticks.ToString() };
         foreach (var dir in dirs)
         {

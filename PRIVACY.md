@@ -245,14 +245,16 @@ What each of the two folders is read for:
 
 - **Task progress** reads the step files WorkBuddy writes to
   `~/.workbuddy/tasks/<sessionId>/<n>.json`, and for a chat that runs as a team the list filed under the team's name
-  (found through `leadSessionId` in `~/.workbuddy/teams/<team>/config.json`; the first 200 team folders are looked at).
+  (found through `leadSessionId` in `~/.workbuddy/teams/<team>/config.json`; the first 200 team folders are looked at,
+  and a config over 64 KB is skipped unread).
   The whole file is read into memory and parsed, so a description field is decoded along with the rest; nothing but
   each step's subject, status and update time is kept, and the parsed document is discarded, never stored or sent. The
   subject is kept, but it is only sent while the titles switch above is on. A running chat's row then shows "Generating
   the design · 3/7" — or only "3/7" without it. Nothing is read for a chat whose process has exited, and a chat with no
   task list shows no progress line at all rather than a made-up 0/0. A step file over 256 KB is skipped unread and the
   first 200 files of a chat are the ones counted, so a folder that does not look like a task list (or is being written
-  unusually large) cannot cost the card its two-second refresh.
+  unusually large) cannot cost the card its two-second refresh. A chat's list is kept in memory between refreshes and
+  read again only when the folder or one of its files changes; nothing is written to disk.
 - **Change summaries** read `~/.workbuddy/changes-index/<conversationId>.json` for the same
   chats, and show "changed 3 files · +127 −40" with the list of file names behind a tap. A recorded path is the full
   path on this computer and contains your user name, so **only each file's own name is kept** and the folder is

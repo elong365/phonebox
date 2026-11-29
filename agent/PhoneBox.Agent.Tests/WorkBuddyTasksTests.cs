@@ -397,6 +397,146 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.True(workBuddy.Sessions);
     }
 
+    /// <summary>A folder holding more step files than a chat could ever write is walked to the cap only.</summary>
+    [Fact]
+    public void OnlyTheFirstTwoHundredStepFilesAreCounted()
+    {
+        var dir = TaskDir("many");
+        // the first 200 (ordinal by name) are completed, the rest pending: a cap that kept them all would answer 250
+        for (var i = 0; i < 250; i++)
+            File.WriteAllText(Path.Combine(dir, $"{i:000}.json"),
+                $$"""{"subject":"Step {{i}}","status":"{{(i < 200 ? "completed" : "pending")}}","id":"{{i}}"}""");
+
+        var progress = WorkBuddyTasks.For("many", _home);
+        Assert.NotNull(progress);
+        Assert.Equal(200, progress!.Value.Total);
+        Assert.Equal(200, progress.Value.Done);
+
+        // the folder's time is moved without touching a step, so the next call has to list and cap again rather than
+        // answer from the cache: a truncation taken before the sort would then hand over a different two hundred
+        Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow.AddSeconds(30));
+        var again = WorkBuddyTasks.For("many", _home);
+        Assert.Equal(200, again!.Value.Total);
+        Assert.Equal(200, again.Value.Done);
+    }
+
+    /// <summary>A teams folder with more folders than a person has teams is walked to the cap only, sorted first so
+    /// the stamp and the map describe the same two hundred on every frame.</summary>
+    [Fact]
+    public void OnlyTheFirstTwoHundredTeamFoldersAreLookedAt()
+    {
+        var root = Path.Combine(_home, ".workbuddy", "teams");
+        // named so that the wanted team sorts past the cap: "team249" is the 250th of these, and never looked at
+        for (var i = 0; i < 250; i++) Team($"team{i:000}", $"{i:000}-lead");
+        // both teams have a readable list; only the one whose config is inside the cap can be found
+        foreach (var name in new[] { "team000", "team249" })
+            File.WriteAllText(Path.Combine(TaskDir(name), "1.json"), """
+                {"subject":"Sum the quarter","status":"in_progress","id":"1"}
+                """);
+
+        Assert.NotNull(WorkBuddyTasks.For("000-lead", _home));
+        Assert.Null(WorkBuddyTasks.For("249-lead", _home));
+
+        // moved without adding a team, so the walk happens again: a cap applied before the sort would pick a
+        // different two hundred here and the row would flicker between teams
+        Directory.SetLastWriteTimeUtc(root, DateTime.UtcNow.AddSeconds(30));
+        Assert.NotNull(WorkBuddyTasks.For("000-lead", _home));
+        Assert.Null(WorkBuddyTasks.For("249-lead", _home));
+    }
+
+    /// <summary>The subject is cached beside the counts, so the second switch costs a field rather than a re-parse of
+    /// every step file on the frame that follows it.</summary>
+    [Fact]
+    public void TheSameProcessReadsTheSubjectOnceTheSwitchTurnsItOn()
+    {
+        var dir = TaskDir("toggle");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+        File.WriteAllText(Path.Combine(dir, "2.json"), """
+            {"subject":"Sum the quarter","status":"in_progress","id":"2"}
+            """);
+
+        // titles off first: this is the read that fills the cache, and it must cache the subject it did not share
+        var off = WorkBuddyTasks.For("toggle", _home, titles: false);
+        Assert.Null(off!.Value.Current);
+        Assert.Equal(1, off.Value.Done);
+
+        // the switch turned on: the list on disk has not moved, so the answer has to come from what was kept
+        var on = WorkBuddyTasks.For("toggle", _home, titles: true);
+        Assert.Equal("Sum the quarter", on!.Value.Current);
+        Assert.Equal(1, on.Value.Done);
+        Assert.Equal(2, on.Value.Total);
+
+        // and back off again, which must not leave the subject behind
+        Assert.Null(WorkBuddyTasks.For("toggle", _home, titles: false)!.Value.Current);
+    }
+
+    /// <summary>A filesystem with a one-second clock can land a write and the frame that read it in the same tick, so
+    /// the stamp's length is the only thing that tells the two apart. This is the CI failure this guards: a list
+    /// read as "1 of 1" and never revisited because nothing about it appeared to have moved.</summary>
+    [Fact]
+    public void ARewriteInTheSameTickIsStillCounted()
+    {
+        var dir = TaskDir("same-tick");
+        var path = Path.Combine(dir, "1.json");
+        File.WriteAllText(path, """
+            {"subject":"Sum the quarter","status":"completed","id":"1"}
+            """);
+        var fileStamp = File.GetLastWriteTimeUtc(path);
+        var dirStamp = Directory.GetLastWriteTimeUtc(dir);
+        Assert.Equal(1, WorkBuddyTasks.For("same-tick", _home)!.Value.Total);
+
+        // rewritten within the same tick and with the folder's own time put back: the name and the time are unchanged,
+        // and the longer body is all that is left to notice
+        File.WriteAllText(path, """
+            {"subject":"Sum the quarter","status":"in_progress","id":"1","updatedAt":5,"note":"a longer body"}
+            """);
+        File.SetLastWriteTimeUtc(path, fileStamp);
+        Directory.SetLastWriteTimeUtc(dir, dirStamp);
+
+        var progress = WorkBuddyTasks.For("same-tick", _home, titles: true);
+        Assert.NotNull(progress);
+        Assert.Equal(0, progress!.Value.Done);
+        Assert.Equal("Sum the quarter", progress.Value.Current);
+    }
+
+    /// <summary>A config that stays broken used to leave every read unsettled, so the map was never cached and every
+    /// other team's config was parsed again on every frame for as long as it stayed broken. That is invisible from
+    /// the outside — the teams it did read answered either way — except in one place: an unsettled read never replaces
+    /// what was cached, so a team deleted while its neighbour is broken kept answering from the old map forever.</summary>
+    [Fact]
+    public void ABrokenConfigIsSettledUntilItsOwnFileMoves()
+    {
+        // two good teams, read once so the map is cached
+        foreach (var name in new[] { "alpha", "beta" })
+        {
+            File.WriteAllText(Path.Combine(TaskDir(name), "1.json"), """
+                {"subject":"Sum the quarter","status":"in_progress","id":"1"}
+                """);
+            Team(name, $"{name}-lead");
+        }
+        Assert.NotNull(WorkBuddyTasks.For("beta-lead", _home));
+
+        // beta is deleted and a permanently unreadable config appears beside it: both change the stamp, so the map is
+        // read again — and this read has to be the final answer, or beta comes back from the cache it was deleted from
+        Directory.Delete(Path.Combine(_home, ".workbuddy", "teams", "beta"), recursive: true);
+        var broken = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "teams", "zzz")).FullName;
+        File.WriteAllText(Path.Combine(broken, "config.json"), "{broken");
+
+        Assert.NotNull(WorkBuddyTasks.For("alpha-lead", _home));
+        Assert.Null(WorkBuddyTasks.For("beta-lead", _home));
+
+        // and the broken file is still retried when it is written: its time and length move, so the stamp does too
+        File.WriteAllText(Path.Combine(TaskDir("zzz"), "1.json"), """
+            {"subject":"Fixed config","status":"completed","id":"1"}
+            """);
+        File.WriteAllText(Path.Combine(broken, "config.json"), """
+            {"name":"zzz","leadSessionId":"zzz-lead"}
+            """);
+        Assert.NotNull(WorkBuddyTasks.For("zzz-lead", _home));
+    }
+
     private string TaskDir(string sessionId) =>
         Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "tasks", sessionId)).FullName;
 
