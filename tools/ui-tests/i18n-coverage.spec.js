@@ -199,7 +199,7 @@ test('settings.html keeps no English literal in a position that reaches the scre
   // The trigger, action and preset tables are looked up through tc()/tl(), so their English text is correct here: it is
   // the key. Everything else must go through t().
   const LOOKED_UP_BY_TEXT = new Set([
-    'an AI session needs me', 'an AI session is working', 'music or video plays', 'an app is running',
+    'an AI session needs me', 'an AI session is working', 'a WorkBuddy chat is', 'music or video plays', 'an app is running',
     'an app is in front', 'the microphone is in use', 'the camera is in use', 'a calendar event is on',
     'OBS is recording or streaming', 'the CPU is busy', 'the CPU temperature is above',
     'the phone battery temperature is above', 'I am away from the PC', 'it is between',
