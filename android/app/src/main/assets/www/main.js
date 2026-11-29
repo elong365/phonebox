@@ -500,14 +500,78 @@ export const cssVar = (name) => getComputedStyle(document.documentElement).getPr
 export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : c);
 
 export let toastTimer = 0;
-export function toast(msg, kind = '', title = '', seconds = 2.6) {
+// How many changed files an opened summary lists before it counts the rest instead: a long turn can touch more files
+// than a toast has room for, and a list the user has to scroll to finish reading is no longer a glance.
+const CHANGE_LIST_MAX = 8;
+// How long an opened summary stays before folding itself: long enough to read eight names, short enough that a list
+// the user walked away from does not sit on top of the panel.
+const CHANGE_LIST_SECONDS = 8;
+// Folds an opened summary, if one is open. Held at module scope because the toast is a single shared element: a new
+// toast has to take the old list down, outside-click listener and all, or the listener would outlive what it guards.
+let foldSummary = null;
+
+export function toast(msg, kind = '', title = '', seconds = 2.6, onTap = null) {
   const t = $('toast');
+  if (foldSummary) foldSummary();
   const ic = { ok: 'check', err: 'err', warn: 'warn' }[kind] || 'info';
-  const msgSpan = h('span', null, icon(ic, 'm'), msg);
+  // A tappable toast draws its line as a row so the chevron sits beside the text instead of under it; a plain toast
+  // keeps the bare text node, which is what its ellipsis was written for.
+  const msgSpan = onTap
+    ? h('span', 'tmsg-row', icon(ic, 'm'), h('span', 'tmsg', msg), icon('chevron-down', 'tchev'))
+    : h('span', null, icon(ic, 'm'), msg);
   t.replaceChildren(...(title ? [h('b', null, rich(title)), msgSpan] : [msgSpan]));
-  t.className = 'toast on ' + kind;
+  t.className = 'toast on ' + kind + (onTap ? ' tap' : '');
+  // assigned rather than added, so the callers that pass no handler cannot inherit one from the toast before them;
+  // a plain toast also stays pointer-events: none, so its taps fall through to the panel as they always did
+  t.onclick = onTap || null;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.className = 'toast ' + kind), Math.max(1, seconds) * 1000);
+}
+
+/**
+ * Opens a finish toast into the files its turn changed. The line the toast already showed becomes the list's header, so
+ * a tap adds detail rather than replacing the summary the user just read (#852).
+ * `total` is the turn's own file count, which can be larger than the names that came with it: a long turn records more
+ * files than the agent keeps names for, and the list has to say so rather than quietly showing a short list as if it
+ * were everything.
+ */
+function toastChanges(line, files, total) {
+  const t = $('toast');
+  if (!t || !files?.length) return;
+  if (foldSummary) foldSummary();
+  clearTimeout(toastTimer);
+  const away = (ev) => { if (!t.contains(ev.target)) fold(); };
+  // hoisted so the listeners below can name it before this line runs. Folding dismisses the toast outright rather than
+  // collapsing it back to one line: the summary has already been read (it is what the tap was on), the plain toast
+  // would clear itself within seconds anyway, and leaving the rows in the element would let a later reader of #toast
+  // find a list nobody has open.
+  function fold() {
+    foldSummary = null;
+    clearTimeout(toastTimer);
+    t.onclick = null;
+    document.removeEventListener('pointerdown', away, true);
+    t.replaceChildren();
+    t.className = 'toast ok';
+  }
+  // the marker is a glyph, not a word: it says what happened to the file without carrying a translation of its own
+  // the name is cut back to its last segment here as well, because a folder would name this computer's user and the
+  // record comes from another program: the agent already cuts it, and a row must not depend on that alone
+  const row = (f) => h('div', 'tchg-row',
+    h('i', 'tchg-a ' + (f.action || 'modify'), f.action === 'create' ? '+' : f.action === 'delete' ? '×' : '●'),
+    h('span', 'tchg-n', String(f.name).split(/[\\/]/).pop() || String(f.name)),
+    h('span', 'tchg-c', h('b', 'add', '+' + f.additions), h('b', 'del', '−' + f.deletions)));
+  const shown = files.slice(0, CHANGE_LIST_MAX);
+  const rest = Math.max(files.length, Number(total) || 0) - shown.length;
+  t.replaceChildren(
+    h('span', 'tmsg-row', icon('check', 'm'), h('span', 'tmsg', line), icon('chevron-down', 'tchev')),
+    h('div', 'tchg', shown.map(row),
+      rest > 0 ? h('div', 'tchg-row more', tpv('{n} more files', { n: rest })) : null));
+  t.className = 'toast on ok open tap';
+  foldSummary = fold;
+  t.onclick = () => { haptic(); fold(); };
+  // capture, because the panel's own widgets stop their taps from reaching anything else
+  document.addEventListener('pointerdown', away, true);
+  toastTimer = setTimeout(fold, CHANGE_LIST_SECONDS * 1000);
 }
 
 // ---------------------------------------------------------------- charts
@@ -1165,7 +1229,11 @@ export function notifyTransitions(sessions, changes = null) {
           const c = s.id ? changes?.[s.id] : null;
           const detail = c ? tpv('changed {n} files · +{add} −{del}', { n: c.files, add: c.additions, del: c.deletions }) : '';
           const done = t('panel.sessionFinished', { name: s.name });
-          toast(detail ? done + ' · ' + detail : done, 'ok');
+          const line = detail ? done + ' · ' + detail : done;
+          // the names the agent sent ride along unwrapped in the greeting: the tap is offered only when there is
+          // something to open, and the file list is a second reading of the same record, not a second toast
+          const files = (c?.names || []).filter((f) => f && f.name);
+          toast(line, 'ok', '', 2.6, files.length ? () => toastChanges(line, files, c.files) : null);
         }
         finished++;
       }

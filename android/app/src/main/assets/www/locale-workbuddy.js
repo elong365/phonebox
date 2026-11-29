@@ -26,7 +26,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Çalışma sürüyor",
       "Needs attention": "İlgi gerekiyor",
       "{done}/{total} steps": "{done}/{total} adım",
-      "changed {n} files · +{add} −{del}": "{n} dosya değişti · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} dosya değişti · +{add} −{del}",
+      "{n} more files": "{n} dosya daha",
+      "Tasks": "Görev",
+      "Files": "Dosya",
+      "Added": "Eklendi",
+      "Removed": "Silindi"
     }
   },
   "de": {
@@ -35,7 +40,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Arbeit läuft",
       "Needs attention": "Aufmerksamkeit nötig",
       "{done}/{total} steps": "{done}/{total} Schritte",
-      "changed {n} files · +{add} −{del}": "{n} Dateien geändert · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} Dateien geändert · +{add} −{del}",
+      "{n} more files": "noch {n} Dateien",
+      "Tasks": "Aufgaben",
+      "Files": "Dateien",
+      "Added": "Hinzugefügt",
+      "Removed": "Entfernt"
     }
   },
   "fr": {
@@ -44,7 +54,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Travail en cours",
       "Needs attention": "Attention requise",
       "{done}/{total} steps": "{done}/{total} étapes",
-      "changed {n} files · +{add} −{del}": "{n} fichiers modifiés · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} fichiers modifiés · +{add} −{del}",
+      "{n} more files": "{n} fichiers de plus",
+      "Tasks": "Tâches",
+      "Files": "Fichiers",
+      "Added": "Ajoutés",
+      "Removed": "Supprimés"
     }
   },
   "es": {
@@ -53,7 +68,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Trabajo en curso",
       "Needs attention": "Requiere atención",
       "{done}/{total} steps": "{done}/{total} pasos",
-      "changed {n} files · +{add} −{del}": "{n} archivos modificados · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} archivos modificados · +{add} −{del}",
+      "{n} more files": "{n} archivos más",
+      "Tasks": "Tareas",
+      "Files": "Archivos",
+      "Added": "Añadidas",
+      "Removed": "Eliminadas"
     }
   },
   "it": {
@@ -62,7 +82,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Lavoro in corso",
       "Needs attention": "Richiede attenzione",
       "{done}/{total} steps": "{done}/{total} passi",
-      "changed {n} files · +{add} −{del}": "{n} file modificati · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} file modificati · +{add} −{del}",
+      "{n} more files": "altri {n} file",
+      "Tasks": "Attività",
+      "Files": "File",
+      "Added": "Aggiunte",
+      "Removed": "Rimosse"
     }
   },
   "pt": {
@@ -71,7 +96,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Trabalho em curso",
       "Needs attention": "Requer atenção",
       "{done}/{total} steps": "{done}/{total} passos",
-      "changed {n} files · +{add} −{del}": "{n} ficheiros alterados · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} ficheiros alterados · +{add} −{del}",
+      "{n} more files": "mais {n} ficheiros",
+      "Tasks": "Tarefas",
+      "Files": "Ficheiros",
+      "Added": "Adicionadas",
+      "Removed": "Removidas"
     }
   },
   "pt-BR": {
@@ -80,7 +110,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Trabalho em andamento",
       "Needs attention": "Precisa de atenção",
       "{done}/{total} steps": "{done}/{total} etapas",
-      "changed {n} files · +{add} −{del}": "{n} arquivos alterados · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} arquivos alterados · +{add} −{del}",
+      "{n} more files": "mais {n} arquivos",
+      "Tasks": "Tarefas",
+      "Files": "Arquivos",
+      "Added": "Adicionadas",
+      "Removed": "Removidas"
     }
   },
   "ro": {
@@ -89,7 +124,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Se lucrează",
       "Needs attention": "Necesită atenție",
       "{done}/{total} steps": "{done}/{total} pași",
-      "changed {n} files · +{add} −{del}": "{n} fișiere modificate · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} fișiere modificate · +{add} −{del}",
+      "{n} more files": "încă {n} fișiere",
+      "Tasks": "Sarcini",
+      "Files": "Fișiere",
+      "Added": "Adăugate",
+      "Removed": "Șterse"
     }
   },
   "nl": {
@@ -98,7 +138,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Werk loopt",
       "Needs attention": "Aandacht nodig",
       "{done}/{total} steps": "{done}/{total} stappen",
-      "changed {n} files · +{add} −{del}": "{n} bestanden gewijzigd · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} bestanden gewijzigd · +{add} −{del}",
+      "{n} more files": "nog {n} bestanden",
+      "Tasks": "Taken",
+      "Files": "Bestanden",
+      "Added": "Toegevoegd",
+      "Removed": "Verwijderd"
     }
   },
   "pl": {
@@ -107,7 +152,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Praca trwa",
       "Needs attention": "Wymaga uwagi",
       "{done}/{total} steps": "{done}/{total} kroków",
-      "changed {n} files · +{add} −{del}": "{n} plików zmieniono · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} plików zmieniono · +{add} −{del}",
+      "{n} more files": "jeszcze {n} plików",
+      "Tasks": "Zadania",
+      "Files": "Pliki",
+      "Added": "Dodane",
+      "Removed": "Usunięte"
     }
   },
   "ru": {
@@ -116,7 +166,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Работа идёт",
       "Needs attention": "Требует внимания",
       "{done}/{total} steps": "{done}/{total} шагов",
-      "changed {n} files · +{add} −{del}": "изменено файлов: {n} · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "изменено файлов: {n} · +{add} −{del}",
+      "{n} more files": "ещё файлов: {n}",
+      "Tasks": "Задачи",
+      "Files": "Файлы",
+      "Added": "Добавлено",
+      "Removed": "Удалено"
     }
   },
   "el": {
@@ -125,7 +180,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Εργασία σε εξέλιξη",
       "Needs attention": "Χρειάζεται προσοχή",
       "{done}/{total} steps": "{done}/{total} βήματα",
-      "changed {n} files · +{add} −{del}": "{n} αρχεία άλλαξαν · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} αρχεία άλλαξαν · +{add} −{del}",
+      "{n} more files": "ακόμη {n} αρχεία",
+      "Tasks": "Εργασίες",
+      "Files": "Αρχεία",
+      "Added": "Προστέθηκαν",
+      "Removed": "Αφαιρέθηκαν"
     }
   },
   "vi": {
@@ -134,7 +194,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Đang làm việc",
       "Needs attention": "Cần chú ý",
       "{done}/{total} steps": "{done}/{total} bước",
-      "changed {n} files · +{add} −{del}": "{n} tệp đã đổi · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} tệp đã đổi · +{add} −{del}",
+      "{n} more files": "thêm {n} tệp",
+      "Tasks": "Tác vụ",
+      "Files": "Tệp",
+      "Added": "Đã thêm",
+      "Removed": "Đã xoá"
     }
   },
   "zh": {
@@ -143,7 +208,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "正在处理",
       "Needs attention": "需要关注",
       "{done}/{total} steps": "{done}/{total} 步",
-      "changed {n} files · +{add} −{del}": "改动 {n} 个文件 · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "改动 {n} 个文件 · +{add} −{del}",
+      "{n} more files": "还有 {n} 个文件",
+      "Tasks": "任务",
+      "Files": "文件",
+      "Added": "新增",
+      "Removed": "删除"
     }
   },
   "ja": {
@@ -152,7 +222,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "作業中",
       "Needs attention": "要注意",
       "{done}/{total} steps": "{done}/{total} ステップ",
-      "changed {n} files · +{add} −{del}": "{n} ファイル変更 · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} ファイル変更 · +{add} −{del}",
+      "{n} more files": "他 {n} ファイル",
+      "Tasks": "タスク",
+      "Files": "ファイル",
+      "Added": "追加",
+      "Removed": "削除"
     }
   },
   "ko": {
@@ -161,7 +236,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "작업 중",
       "Needs attention": "확인 필요",
       "{done}/{total} steps": "{done}/{total} 단계",
-      "changed {n} files · +{add} −{del}": "파일 {n}개 변경 · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "파일 {n}개 변경 · +{add} −{del}",
+      "{n} more files": "파일 {n}개 더",
+      "Tasks": "작업",
+      "Files": "파일",
+      "Added": "추가",
+      "Removed": "삭제"
     }
   },
   "id": {
@@ -170,7 +250,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Sedang bekerja",
       "Needs attention": "Perlu perhatian",
       "{done}/{total} steps": "{done}/{total} langkah",
-      "changed {n} files · +{add} −{del}": "{n} berkas diubah · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} berkas diubah · +{add} −{del}",
+      "{n} more files": "{n} berkas lagi",
+      "Tasks": "Tugas",
+      "Files": "Berkas",
+      "Added": "Ditambah",
+      "Removed": "Dihapus"
     }
   },
   "th": {
@@ -179,7 +264,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "กำลังทำงาน",
       "Needs attention": "ต้องดูแล",
       "{done}/{total} steps": "{done}/{total} ขั้นตอน",
-      "changed {n} files · +{add} −{del}": "เปลี่ยน {n} ไฟล์ · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "เปลี่ยน {n} ไฟล์ · +{add} −{del}",
+      "{n} more files": "อีก {n} ไฟล์",
+      "Tasks": "งาน",
+      "Files": "ไฟล์",
+      "Added": "เพิ่ม",
+      "Removed": "ลบ"
     }
   },
   "uk": {
@@ -188,7 +278,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Робота триває",
       "Needs attention": "Потребує уваги",
       "{done}/{total} steps": "{done}/{total} кроків",
-      "changed {n} files · +{add} −{del}": "змінено файлів: {n} · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "змінено файлів: {n} · +{add} −{del}",
+      "{n} more files": "ще файлів: {n}",
+      "Tasks": "Завдання",
+      "Files": "Файли",
+      "Added": "Додано",
+      "Removed": "Вилучено"
     }
   },
   "hi": {
@@ -197,7 +292,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "काम चल रहा है",
       "Needs attention": "ध्यान चाहिए",
       "{done}/{total} steps": "{done}/{total} चरण",
-      "changed {n} files · +{add} −{del}": "{n} फ़ाइलें बदलीं · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "{n} फ़ाइलें बदलीं · +{add} −{del}",
+      "{n} more files": "{n} और फ़ाइलें",
+      "Tasks": "कार्य",
+      "Files": "फ़ाइलें",
+      "Added": "जोड़ीं",
+      "Removed": "हटाईं"
     }
   },
   "cs": {
@@ -206,7 +306,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "Práce běží",
       "Needs attention": "Vyžaduje pozornost",
       "{done}/{total} steps": "{done}/{total} kroků",
-      "changed {n} files · +{add} −{del}": "změněno souborů: {n} · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "změněno souborů: {n} · +{add} −{del}",
+      "{n} more files": "ještě {n} souborů",
+      "Tasks": "Úkoly",
+      "Files": "Soubory",
+      "Added": "Přidáno",
+      "Removed": "Odebráno"
     }
   },
   "ar": {
@@ -215,7 +320,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "العمل جارٍ",
       "Needs attention": "يحتاج انتباهًا",
       "{done}/{total} steps": "{done}/{total} خطوات",
-      "changed {n} files · +{add} −{del}": "تم تغيير {n} ملفات · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "تم تغيير {n} ملفات · +{add} −{del}",
+      "{n} more files": "{n} ملفات أخرى",
+      "Tasks": "المهام",
+      "Files": "الملفات",
+      "Added": "أُضيفت",
+      "Removed": "حُذفت"
     }
   },
   "zh-Hant": {
@@ -224,7 +334,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Work in progress": "正在處理",
       "Needs attention": "需要關注",
       "{done}/{total} steps": "{done}/{total} 步",
-      "changed {n} files · +{add} −{del}": "改動 {n} 個檔案 · +{add} −{del}"
+      "changed {n} files · +{add} −{del}": "改動 {n} 個檔案 · +{add} −{del}",
+      "{n} more files": "還有 {n} 個檔案",
+      "Tasks": "任務",
+      "Files": "檔案",
+      "Added": "新增",
+      "Removed": "刪除"
     }
   }
 }));

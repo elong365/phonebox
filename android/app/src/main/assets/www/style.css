@@ -366,6 +366,27 @@ body.night #navCard, body.night #navChip { display: none; }
 .toast.err { border-color: rgba(239, 68, 68, .5); color: #fecaca; }
 .toast.ok { border-color: rgba(34, 197, 94, .5); color: #bbf7d0; }
 .toast.warn { border-color: rgba(245, 158, 11, .5); color: #fde68a; }
+/* a finish toast that carries a change summary takes a tap: only that one, so a plain toast still lets the panel
+   underneath have the tap (the base rule keeps pointer-events: none) */
+.toast.tap { pointer-events: auto; cursor: pointer; }
+.tmsg-row { display: flex; align-items: center; }
+.tmsg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tchev { color: var(--muted); transition: transform .2s; }
+.toast.open .tchev { transform: rotate(180deg); }
+/* the opened file list: a grid so every count lines up on the right however long the names are, and the toast widens
+   to the widest name rather than ellipsing what the tap was meant to reveal */
+.toast.open { max-width: min(92vw, 460px); align-items: stretch; }
+.tchg { display: grid; gap: 1px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); text-align: start; }
+.tchg-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 6px; font-size: 12px; color: var(--text); }
+.tchg-a { font-style: normal; font-size: 10px; color: var(--dim); }
+.tchg-a.create { color: var(--ok); }
+.tchg-a.delete { color: var(--err); }
+.tchg-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tchg-c { display: flex; gap: 5px; }
+.tchg-c b { font-weight: 600; }
+.tchg-c .add { color: var(--ok); }
+.tchg-c .del { color: var(--err); }
+.tchg-row.more { grid-template-columns: 1fr; color: var(--muted); }
 
 /* ---------- clock ---------- */
 .w-clock { display: flex; flex-direction: column; justify-content: center; padding-inline-start: 2px; text-align: start; }
@@ -632,6 +653,22 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .w-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; min-width: 0; }
 .w-sum { font-size: 11.5px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: 44px; gap: 6px 8px; overflow-y: auto; align-content: start; }
+/* the WorkBuddy "today" card: a line of figures under the widget's own headline, sharing the sessions' card language
+   (same fill, same radius) so it reads as part of the list rather than a second widget. The grid keeps the numbers on a
+   baseline however wide they grow, and minmax(0,1fr) lets a long translated label wrap instead of widening the row. */
+.wb-today:not(:empty) { margin-bottom: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line); }
+.wb-t-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.wb-t-label { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.wb-t-live { font-size: 10.5px; color: var(--net); margin-inline-start: auto; white-space: nowrap; }
+.wb-t-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; }
+.wb-t-item { display: flex; flex-direction: column; min-width: 0; }
+/* min-width: 0 is what lets the ellipsis happen at all — a flex item's default min-width is its content, so without it
+   a wide figure spills out of its column instead of being clipped at the column's edge */
+.wb-t-item strong { min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-t-item > span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-t-item b { font-weight: 600; }
+.wb-t-item .add { color: var(--ok); }
+.wb-t-item .del { color: var(--err); }
 .sess { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid transparent; min-width: 0; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
 .sess:focus-visible { outline: 2px solid var(--accent); }
 .sess .st { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; background: var(--dim); }
