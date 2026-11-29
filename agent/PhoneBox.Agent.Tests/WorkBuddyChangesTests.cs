@@ -95,6 +95,20 @@ public sealed class WorkBuddyChangesTests : IDisposable
         Assert.Null(WorkBuddyChanges.Latest("conv-2", _home));
     }
 
+    /// <summary>The newest entry is the answer even when it touched nothing. Skipping an empty entry would show the
+    /// previous turn's counts and read as "this turn changed a file" when this turn changed none.</summary>
+    [Fact]
+    public void AnEmptyNewestEntryDoesNotFallBackToAnOlderOne()
+    {
+        Record("conv-1", $$"""
+            {"version":2,"changes":[
+              {{Entry("old", 1000, FileEntry("/home/me/earlier.ts", "create", 1, 0))}},
+              {"id":"new","files":[],"fileCount":0,"createdAt":5000}]}
+            """);
+
+        Assert.Null(WorkBuddyChanges.Latest("conv-1", _home));
+    }
+
     /// <summary>A record being rewritten by WorkBuddy itself, and one an older version wrote in another shape, both
     /// answer "nothing to show" rather than throwing into the session reader.</summary>
     [Theory]

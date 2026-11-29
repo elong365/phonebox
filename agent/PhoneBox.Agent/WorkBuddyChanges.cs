@@ -70,11 +70,14 @@ public static class WorkBuddyChanges
                 if (fileCount <= 0 || deletions <= 0) deletions = names.Sum(f => f.Deletions);
                 var summary = new WorkChangeSummary(fileCount > 0 ? Math.Max(fileCount, names.Count) : names.Count,
                     additions, deletions, at, names);
-                // an entry that touched nothing says nothing: a "0 files, +0 −0" line would read as a real result
-                if (summary.Files == 0 && names.Count == 0) continue;
+                // the newest entry is chosen whether or not it touched anything: skipping an empty one here would
+                // hand the row an older turn's counts, which reads as "this turn changed 2 files" when it changed none
                 if (best is null || summary.At >= best.At) best = summary;
             }
-            return best;
+            // an entry that touched nothing says nothing: a "0 files, +0 −0" line would read as a real result. The
+            // check comes after the newest is picked, so an empty latest turn answers "nothing" rather than falling
+            // back to what an earlier turn did.
+            return best is { Files: 0, Names.Count: 0 } ? null : best;
         }
     }
 
