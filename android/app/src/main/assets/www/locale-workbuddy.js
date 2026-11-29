@@ -20,15 +20,6 @@ function pbWorkBuddyMerge(prev, extra) {
   return next;
 }
 window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocaleData || {}, {
-  "en": {
-    "panel": {
-      "All clear": "All clear",
-      "Work in progress": "Work in progress",
-      "Needs attention": "Needs attention",
-      "{done}/{total} steps": "{done}/{total} steps",
-      "changed {n} files · +{add} −{del}": "changed {n} files · +{add} −{del}"
-    }
-  },
   "tr": {
     "panel": {
       "All clear": "Her şey yolunda",
