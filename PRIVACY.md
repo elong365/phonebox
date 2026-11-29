@@ -222,6 +222,24 @@ prompt details (session ID, workspace, working directory, tool, action details a
 agent. The paired phone receives the prompt and replies over USB or pinned TLS over Wi-Fi. Turn off **Ask on
 the phone** in WorkBuddy's settings section, disable the widget's approval option or remove the hook to stop it.
 
+WorkBuddy task progress and change summaries read two more folders on this computer, and are off by default. One
+switch turns both on — Settings › General › WorkBuddy › *Show task progress and what the last turn changed* — because
+they answer the same question about the same chat:
+
+- **Task progress** reads the step files WorkBuddy writes to
+  `~/.workbuddy/tasks/<sessionId>/<n>.json`, and for a chat that runs as a team the list filed under the team's name
+  (found through `leadSessionId` in `~/.workbuddy/teams/<team>/config.json`). Only each step's subject, status and
+  update time are read; the description field is skipped without being decoded. A running chat's row then shows
+  "Generating the design · 3/7". Nothing is read for a chat whose process has exited, and a chat with no task list
+  shows no progress line at all rather than a made-up 0/0.
+- **Change summaries** read `~/.workbuddy/changes-index/<conversationId>.json` for the same
+  chats, and show "changed 3 files · +127 −40" with the list of file names behind a tap. A recorded path is the full
+  path on this computer and contains your user name, so **only each file's own name is kept** and the folder is
+  discarded before anything leaves this computer. Diff text is not read, not stored and never sent.
+
+Both are per-chat facts about your own work, so both switches start off. `~/.workbuddy/models.json` is never opened: it
+holds API keys in plain text, and no part of PhoneBox reads it — not even the model names in it.
+
 ## Connections made by default
 
 Each of these servers sees your IP address, like any web request. PhoneBox sends none of them an identifier for you
