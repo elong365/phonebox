@@ -179,11 +179,18 @@ public static class WorkBuddyTasks
         {
             if (TeamCache.TryGetValue(home, out var hit) && hit.Stamp == stamp) return hit.Map;
             var map = ReadTeams(root, out var settled);
-            // a read that hit a locked or half-written config is not a refresh: caching the incomplete map would keep
-            // that chat without its tasks until the file's own size or time changed, which releasing a lock never
-            // does. The old map stands in for this call and the next one tries again.
-            if (!settled) return TeamCache.TryGetValue(home, out var known) ? known.Map : map;
-            TeamCache[home] = (stamp, map);
+            // A config that was locked or half-written leaves its team out of this read. The folder's own stamp does
+            // not move when a lock clears, so a cache entry written now would keep the chat without its tasks until
+            // something unrelated touched those files. An unsettled read is therefore not cached at all: the teams it
+            // did read are returned for this call (a newly added team must show up even while a neighbour is broken),
+            // the previous entry supplies the ones it missed, and the next call reads again and can settle.
+            if (settled)
+            {
+                TeamCache[home] = (stamp, map);
+                return map;
+            }
+            if (TeamCache.TryGetValue(home, out var known))
+                foreach (var (lead, team) in known.Map) map.TryAdd(lead, team);
             return map;
         }
     }

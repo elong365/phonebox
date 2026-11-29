@@ -175,6 +175,35 @@ public sealed class WorkBuddyTasksTests : IDisposable
     }
 
     [Fact]
+    public void ATeamAddedBesideABrokenOneStillAppears()
+    {
+        // the warm-cache path: a map is already cached from a settled read, then a second team is added next to a
+        // config that is caught mid-write. The read cannot settle, so it is not cached — but the team it did read must
+        // still answer, or adding a team while a neighbour is broken would hide it until that neighbour is fixed.
+        var first = TaskDir("first");
+        File.WriteAllText(Path.Combine(first, "1.json"), """
+            {"subject":"Sum the quarter","status":"completed","id":"1"}
+            """);
+        Team("first", "1a1b1c1d-team");
+        Assert.NotNull(WorkBuddyTasks.For("1a1b1c1d-team", _home)); // seeds the cache with "first"
+
+        var second = TaskDir("second");
+        File.WriteAllText(Path.Combine(second, "1.json"), """
+            {"subject":"Draft the summary","status":"in_progress","id":"1"}
+            """);
+        Team("second", "2b2b2b2b-team");
+        var broken = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "teams", "broken")).FullName;
+        File.WriteAllText(Path.Combine(broken, "config.json"), "{half");
+
+        // the team added during an unsettled read answers for this call
+        var progress = WorkBuddyTasks.For("2b2b2b2b-team", _home);
+        Assert.NotNull(progress);
+        Assert.Equal("Draft the summary", progress!.Value.Current);
+        // and the team the cache already knew about is still answered, not lost with the failed read
+        Assert.NotNull(WorkBuddyTasks.For("1a1b1c1d-team", _home));
+    }
+
+    [Fact]
     public void TheChatsOwnFolderWinsOverATeamOfTheSameName()
     {
         // a team folder is shared by every chat that ran in that team, so the chat's own list
