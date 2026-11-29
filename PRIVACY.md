@@ -228,8 +228,9 @@ they answer the same question about the same chat:
 
 - **Task progress** reads the step files WorkBuddy writes to
   `~/.workbuddy/tasks/<sessionId>/<n>.json`, and for a chat that runs as a team the list filed under the team's name
-  (found through `leadSessionId` in `~/.workbuddy/teams/<team>/config.json`). Only each step's subject, status and
-  update time are read; the description field is skipped without being decoded. A running chat's row then shows
+  (found through `leadSessionId` in `~/.workbuddy/teams/<team>/config.json`). The whole file is read into memory and
+  parsed, so a description field is decoded along with the rest; nothing but each step's subject, status and update
+  time is kept, and the parsed document is discarded, never stored or sent. A running chat's row then shows
   "Generating the design · 3/7". Nothing is read for a chat whose process has exited, and a chat with no task list
   shows no progress line at all rather than a made-up 0/0.
 - **Change summaries** read `~/.workbuddy/changes-index/<conversationId>.json` for the same
