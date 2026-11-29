@@ -1835,6 +1835,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "an AI session is working": "دورة الذكاء الاصطناعي تعمل",
       "an AI session needs me": "دورة الذكاء الاصطناعي تحتاجني",
       "a WorkBuddy chat is": "دردشة WorkBuddy هي",
+      "failed (or: completed|busy|unknown)": "فشل (أو: completed|busy|unknown)",
       "an app is in front": "تطبيق في المقدمة",
       "an app is running": "تطبيق يعمل",
       "any (or: claude|codex)": "أي (أو: كلود|مدونة)",

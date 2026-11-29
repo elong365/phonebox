@@ -1794,6 +1794,8 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "always (use the days and hours below)": "mereu (folosește zilele și orele de mai jos)",
       "an AI quota is above": "o cotă AI e peste",
       "an AI session is working": "o sesiune AI lucrează",
+      "a WorkBuddy chat is": "o conversație WorkBuddy este",
+      "failed (or: completed|busy|unknown)": "eșuat (sau: completed|busy|unknown)",
       "an AI session needs me": "o sesiune AI are nevoie de mine",
       "an app is in front": "o aplicație e în față",
       "an app is running": "o aplicație rulează",

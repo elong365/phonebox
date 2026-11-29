@@ -1800,6 +1800,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "an AI session is working": "AI 세션이 작동 중입니다.",
       "an AI session needs me": "AI 세션이 저를 필요로 합니다",
       "a WorkBuddy chat is": "WorkBuddy 채팅이",
+      "failed (or: completed|busy|unknown)": "실패 (또는: completed|busy|unknown)",
       "an app is in front": "앱이 앞에 있습니다",
       "an app is running": "앱이 실행 중입니다.",
       "any (or: claude|codex)": "어떤 것도 (or: 클라우드|코덱스)",

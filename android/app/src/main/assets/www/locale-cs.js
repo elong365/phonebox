@@ -1800,6 +1800,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "an AI session is working": "AI relace je funkční",
       "an AI session needs me": "AI session mě potřebuje",
       "a WorkBuddy chat is": "konverzace WorkBuddy je",
+      "failed (or: completed|busy|unknown)": "neúspěšná (nebo: completed|busy|unknown)",
       "an app is in front": "Aplikace je v přední části",
       "an app is running": "je spuštěna aplikace",
       "any (or: claude|codex)": "jakýkoliv (nebo: claude|codex)",

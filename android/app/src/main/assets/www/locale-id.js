@@ -1800,6 +1800,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "an AI session is working": "sesi AI sedang bekerja",
       "an AI session needs me": "Sesi AI membutuhkanku",
       "a WorkBuddy chat is": "obrolan WorkBuddy sedang",
+      "failed (or: completed|busy|unknown)": "gagal (atau: completed|busy|unknown)",
       "an app is in front": "sebuah aplikasi berada di depan",
       "an app is running": "sebuah aplikasi sedang berjalan",
       "any (or: claude|codex)": "apapun (atau: claude|codex)",
