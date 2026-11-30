@@ -941,6 +941,12 @@ nav a.on::before { color: var(--accent); }
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="pi.sessions" aria-labelledby="piSessionsLabel"><span></span></label> <span id="piSessionsLabel" data-i18n="s.pi.sessions">Show Pi sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="pi.shareSessionTitles"> <span data-i18n="s.pi.shareSessionTitles">Show Pi session titles on the phone (Pi writes a title for each session)</span></label>
       </div>
+      <div class="card">
+        <h3 data-i18n="s.gentleShell.title">Gentle Shell sessions</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.gentleShell.hint">Show recent Gentle Shell sessions on the AI sessions widget (off by default). Gentle Shell keeps its own agent folder (~/.gentle-shell/agent), so its sessions are listed as their own entry next to Pi's. Only session metadata and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent. (One entry when Pi is pointed at that same folder.)</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="gentleShell.sessions" aria-labelledby="gentleShellSessionsLabel"><span></span></label> <span id="gentleShellSessionsLabel" data-i18n="s.gentleShell.sessions">Show Gentle Shell sessions</span></div>
+        <label class="check"><input type="checkbox" data-bind="gentleShell.shareSessionTitles"> <span data-i18n="s.gentleShell.shareSessionTitles">Show Gentle Shell session titles on the phone (Gentle Shell writes a title for each session)</span></label>
+      </div>
 
       <div class="card">
         <h3 data-i18n="s.antigravity.title">Antigravity sessions</h3>
@@ -982,6 +988,8 @@ nav a.on::before { color: var(--accent); }
         <label class="check"><input type="checkbox" data-bind="claude.onlyWhenAway"> <span data-i18n="s.claude.onlyWhenAway">Only when I am away from the PC (no keyboard or mouse for a minute)</span></label>
         <label class="check"><input type="checkbox" data-bind="claude.shareConversation"> <span data-i18n="s.claude.shareConversation">Show the conversation on the phone (tap a Claude Code session to see its recent messages and steps; these are your prompts and Claude's replies, sent only to your phone)</span></label>
         <label class="check"><input type="checkbox" data-bind="claude.replyOnStop"> <span data-i18n="s.claude.replyOnStop">Reply from the phone when Claude Code finishes a turn. A reply is an instruction Claude Code acts on, running tools under the permission mode of the session, as if you typed it in the terminal. The session waits until you answer, tap Done or the time runs out.</span></label>
+        <label class="check"><input type="checkbox" data-bind="claude.answerQuestions"> <span data-i18n="s.claude.answerQuestions">Answer Claude Code's questions on the phone: a question with one set of choices shows them as buttons, and your pick goes back to Claude Code. Other questions are answered on the PC.</span></label>
+        <label class="check" id="claudeTypedAnswers" hidden><input type="checkbox" data-bind="claude.typedAnswers"> <span data-i18n="s.claude.typedAnswers">Also type your own answer on the phone. A typed answer is text Claude Code acts on, running tools under the permission mode of the session, as if you typed it in the terminal.</span></label>
         <div class="row" style="margin:14px 0 8px"><b style="min-width:92px" data-i18n="s.approvals.cursor">Cursor</b><button class="btn" id="cursorHookBtn" data-i18n="s.claude.installHook">Install hook</button><span class="hint" id="cursorHookState"></span></div>
         <p class="hint" style="margin:-2px 0 12px" data-i18n="s.cursor.approvalsHint">Cursor's hook runs before every shell command and MCP tool call of its agent, also the ones it would run by itself. While a phone is connected, each one waits for Allow or Deny there; without a phone, or with no answer, Cursor goes on as usual. With "Also watch Cursor in WSL" on, the hook is installed in the running distros too (projects opened over Remote - WSL run their hooks there).</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="cursor.phoneApprovals" aria-labelledby="cursorAskOnPhoneLabel"><span></span></label> <span id="cursorAskOnPhoneLabel" data-i18n="s.cursor.askOnPhone">Ask on the phone for Cursor</span></div>
@@ -1141,10 +1149,17 @@ nav a.on::before { color: var(--accent); }
 <script src="../panel/locale-zh-Hant.js"></script>
 <script src="../panel/locale-workbuddy.js"></script>
 <script src="../panel/locale-zz-night.js"></script>
+<script src="../panel/locale-zz-prayer.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/appearance.js"></script>
 <script>
 'use strict';
+// Declared before any other top-level statement runs: when the saved stage is "live", setStage() below calls
+// applyEditorScreen(), which reads t(), and the preview-ready listener reads these frames, so a declaration further
+// down the file would be in its temporal dead zone and the whole settings script would stop.
+const t = (k, v) => (window.PhoneBoxI18n ? window.PhoneBoxI18n.t(k, v) : k);
+const tc = (s) => (window.PhoneBoxI18n?.tc ? window.PhoneBoxI18n.tc(s) : s);
+let appearancePreviewFrame = null, appearancePreviewReady = false, appearancePreviewObserver = null;
 const $ = (id) => document.getElementById(id);
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -3649,6 +3664,10 @@ function renderCharge() {
   for (const [id, key] of [['chargeOnSel', 'onShortcut'], ['chargeOffSel', 'offShortcut']])
     $(id).replaceChildren(h('option', { value: '' }, t('s.r.pickShortcut')), ...(cfg.shortcuts || []).map((s) => h('option', { value: s.id, selected: s.id === cfg.charge[key] }, plain(`${s.icon || ''} ${s.label}`) || s.id)));
 }
+// typed answers are offered only while the phone answers Claude Code's questions at all (the agent checks both too)
+function renderClaudeAnswers() {
+  $('claudeTypedAnswers').hidden = !cfg.claude?.answerQuestions;
+}
 // the code switch and the test button only mean something while the notification switch is on
 function renderBridge() {
   const on = !!(cfg.bridge && cfg.bridge.notifications);
@@ -4060,7 +4079,11 @@ function renderControlSettings() {
     const b=e.currentTarget;b.disabled=true;try{await fn();}catch(error){toast(error.message,true);}finally{b.disabled=false;}
   }},text);
   root.replaceChildren(h('h3',{},'Control Deck'),h('p',{class:'hint'},t('s.cd.lead')));
-  root.append(field(t('s.cd.audio'),c,'allowListening','checkbox'),field(t('s.cd.power'),c,'allowPower','checkbox'),field(t('s.cd.radioLogos'),c,'allowOnlineRadioLogos','checkbox'),
+  // Linux has its own listening switch (linuxListening): an old Windows-era "allowListening: true" is not taken as consent
+  const listen = osName === 'linux'
+    ? [field(t('s.cd.audio'),c,'linuxListening','checkbox'),h('p',{class:'hint'},t('s.cd.linuxListeningHint'))]
+    : [field(t('s.cd.audio'),c,'allowListening','checkbox')];
+  root.append(...listen,field(t('s.cd.power'),c,'allowPower','checkbox'),field(t('s.cd.radioLogos'),c,'allowOnlineRadioLogos','checkbox'),
     field(t('s.cd.linuxLevels'),c,'linuxLevels','checkbox'),h('p',{class:'hint'},t('s.cd.linuxLevelsHint')));
   const spotify=h('details',{},h('summary',{},t('s.cd.spotifyConn')));
   const auth=h('p',{class:'hint'},t('s.cd.spotifyAuthHint'));
@@ -4335,7 +4358,6 @@ function renderControlSettings() {
   }),hardware);
 }
 
-let appearancePreviewFrame = null, appearancePreviewReady = false, appearancePreviewObserver = null;
 
 function appearanceEditor(owner, parents, label, widget = false) {
   const root = h('details', { 'aria-label': label, class: 'appearance-editor', style: { marginTop: '12px' } });
@@ -4429,8 +4451,6 @@ function renderAppearanceSettings() {
   syncPreviewDeviceSelectors();
 }
 
-const t = (k, v) => (window.PhoneBoxI18n ? window.PhoneBoxI18n.t(k, v) : k);
-const tc = (s) => (window.PhoneBoxI18n?.tc ? window.PhoneBoxI18n.tc(s) : s);
 function renderLhmSetup() {
   const port = cfg?.libreHardwareMonitorPort;
   if (Number.isInteger(port) && port >= 1 && port <= 65535) $('lhmSetup').textContent = t('s.lhm.setup', { port });
@@ -4535,6 +4555,7 @@ function bindForm() {
       if (p === 'charge.method') renderCharge();
       if (p === 'lan.enabled') renderLanStatus();
       if (p === 'bridge.notifications') renderBridge();
+      if (p === 'claude.answerQuestions') renderClaudeAnswers();
       if (p === 'photos.source' || p === 'photos.immichUrl' || p === 'photos.immichKey') renderPhotoSource();
       changed();
     };
@@ -4543,6 +4564,7 @@ function bindForm() {
   renderMqtt();
   renderClaudeDirs();
   renderBridge();
+  renderClaudeAnswers();
   renderPhotoSource();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
@@ -4606,7 +4628,9 @@ async function loadInfo() {
     const pill = $('phone');
     pill.className = 'pill' + (i.connected ? ' on' : '');
     pill.querySelector('span').textContent = i.connected ? t('s.conn.connected') + (i.via ? ' · ' + i.via : '') : t('s.conn.notConnected');
+    const osBefore = osName;
     osName = i.os || 'windows';
+    if (osName !== osBefore && $('controlSettings')?.childElementCount) renderControlSettings(); // the listening switch is per system
     $('lhmHelp').hidden = osName !== 'windows';
     const lhm = i.sensors?.lhm;
     const lhmStatus = $('lhmStatus');

@@ -19,6 +19,7 @@ import './widgets/camera.js';
 import './widgets/spectrum.js';
 import './widgets/steam-library.js';
 import './widgets/lyrics.js';
+import './widgets/prayer-times.js';
 
 // PhoneBox desk panel. Pages are grids of widgets, designed in the agent's settings page.
 // A phone is 12 × 6. A tablet keeps the 12 columns and adds rows, so the page holds more widgets.
@@ -62,7 +63,7 @@ export const ROWS = 6;
 export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
-const BRIDGE = ['battery', 'buzz', 'haptic', 'is24Hour', 'pcs', 'selectPc', 'forgetPc', 'setBrightness', 'setHomeScreen', 'setOrientation',
+const BRIDGE = ['battery', 'buzz', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setBrightness', 'setHomeScreen', 'setOrientation',
   'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
   .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
@@ -259,6 +260,7 @@ export function en(text) {
 const ICONS = {
   x: 'M18 6 6 18M6 6l12 12',
   hourglass: 'M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2',
+  wifi: 'M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0',
   wifiOff: 'M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01M2 2l20 20',
   warn: 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01',
   check: 'M20 6 9 17l-5-5',
@@ -1602,8 +1604,9 @@ export function renderApproval() {
     const countdown = Math.max(0, Math.min(60, cfg.opencode?.alwaysCountdownSec ?? 10));
     if (countdown > 0 && a.kind !== 'question' && a.always) startAlwaysCountdown(countdown); else stopAlwaysCountdown();
   }
-  // A question from Claude is answered at the PC (the terminal shows it); the phone only tells you it is waiting.
-  // OpenCode questions carry their answers, so the phone can send the pick — or a typed answer when allowed.
+  // A question that carries its answers (OpenCode's, or Claude Code's with "Answer Claude Code's questions on the phone"
+  // on) lets the phone send the pick — or a typed answer when allowed. Any other question is answered at the PC; the phone
+  // only tells you it is waiting.
   const asking = a.kind === 'question';
   const options = asking && Array.isArray(a.options) ? a.options : [];
   $('apAllow').hidden = $('apDeny').hidden = asking;
@@ -1664,7 +1667,7 @@ export function renderApproval() {
   tickApproval();
 }
 
-// Agent questions (OpenCode forms): one button per answer. Built only when the card changes, so the five-second list
+// Agent questions (OpenCode forms, Claude Code questions): one button per answer. Built only when the card changes, so the five-second list
 // poll never rebuilds the buttons mid-tap or disturbs the typed answer.
 function renderChoices(a) {
   const wrap = $('apChoices');
@@ -1723,7 +1726,9 @@ export function tickApproval() {
     const s = Math.max(0, Math.ceil(ms / 1000));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   };
-  $('apTime').textContent = a.kind === 'question' ? (a.reply ? '' : t('panel.answerInTerminal'))
+  // a question that offers its choices here is answered here (an answer at the PC removes the card): no terminal line
+  const choices = Array.isArray(a.options) && a.options.length > 0;
+  $('apTime').textContent = a.kind === 'question' ? (a.reply || choices ? '' : t('panel.answerInTerminal'))
     : left > 0 ? t('panel.askedInTerminalIn', { time: mmss(left) })
     : t('panel.askingInTerminal');
   if (left <= 0 && !lockedCard()) {
@@ -1914,7 +1919,7 @@ export function handleEvent(e) {
 export const WIDGET_ICONS = { camera: '📹', dictate: '🎙️', spectrum: '📶', 'app-console': '🎛️', discord: '💬', 'discord-bar': '🔊', steam: '👥', 'steam-activity': '🔔', rules: '⚡', chargecare: '🔋', nextup: '⏭️', moon: '🌙', wordclock: '🔤', clock: '🕒', weather: '⛅', forecast: '🌦️', media: '🎵', lyrics: '🎤', stat: '📈', gauge: '⏲️', chart: '📊', meters: '💾', gpu: '🎮', quotas: '✳️', sessions: '🤖', 'llama-swap': '🦙',
   github: '🐙', processes: '⚙️', shortcuts: '🎛️', button: '🔘', worldclock: '🌍', calendar: '📅', pomodoro: '🍅', focushistory: '📈', countdown: '⏳', note: '📝', command: '💻',
   push: '📡', mqtt: '🛰️', inbox: '📬', label: '🔤', analog: '🕰️', progress: '📆', stopwatch: '⏱️', timer: '⏲️', counter: '🔢', breathe: '🫁', quote: '💬',
-  checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', hackernews: '📰', hadash: '🏡', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶' };
+  checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', 'prayer-times': '🕌', hackernews: '📰', hadash: '🏡', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶' };
 
 // ================================================================= pages
 export const pager = $('pager');
@@ -2666,6 +2671,10 @@ export function openOverview() {
   const ob = $('ovBridge');
   ob.hidden = PREVIEW || !bridge?.openBridge || cfg.bridge?.supported !== true;
   ob.replaceChildren(icon('smartphone', 'm'), t('s.bridge.title'));
+  // the computer's address on this Wi-Fi: typed, or searched for (only inside the Android app)
+  const oc = $('ovConn');
+  oc.hidden = PREVIEW || !bridge?.connectionSettings;
+  oc.replaceChildren(icon('wifi', 'm'), t('status.wiFi'));
   // several paired computers: switch between them here (a USB cable always wins)
   const pcs = pairedPcs();
   $('ovPcs').replaceChildren(...(pcs.length > 1 ? pcs.map((pc) => {
@@ -2695,6 +2704,7 @@ $('ovAod').addEventListener('click', (e) => { e.stopPropagation(); haptic(); set
 $('nAodExit').addEventListener('click', (e) => { e.stopPropagation(); setAod(false); });
 document.body.classList.toggle('aod', aodOn);
 $('ovBridge').addEventListener('click', (e) => { e.stopPropagation(); haptic(); closeOverview(); bridge?.openBridge?.(); });
+$('ovConn').addEventListener('click', (e) => { e.stopPropagation(); haptic(); closeOverview(); bridge?.connectionSettings?.(); });
 
 let dotsHoldTimer = 0, dotsHoldStart = null, heldDots = false;
 // ---- the page bar: the dots shown as buttons with each page's icon and name (Settings › Display › Page navigation)

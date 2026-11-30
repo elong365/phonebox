@@ -44,6 +44,9 @@ public sealed class AgentConfig
     public BatteriesConfig Batteries { get; set; } = new();
     /// <summary>Pi agent sessions on the AI sessions widget (off by default).</summary>
     public PiConfig Pi { get; set; } = new();
+    /// <summary>Gentle Shell sessions on the AI sessions widget (off by default). Gentle Shell is Pi with its own
+    /// agent folder, so its sessions are read the same way as Pi's and shown as their own entry.</summary>
+    public GentleShellConfig GentleShell { get; set; } = new();
     /// <summary>Antigravity chats on the AI sessions widget (off by default).</summary>
     public AntigravityConfig Antigravity { get; set; } = new();
     /// <summary>Usage stats of the local llama-swap LLM router; off until its address is entered.</summary>
@@ -397,6 +400,15 @@ public sealed class ClaudeConfig
     /// next instruction (through the Stop hook). It lets the phone tell Claude what to do, so it stays off until you
     /// turn it on, and the session waits for the card until it is answered or its time runs out.</summary>
     public bool ReplyOnStop { get; set; }
+    /// <summary>Answer a Claude Code question (AskUserQuestion) on the phone: one question with one set of choices (not
+    /// multi-select) shows its choices as buttons, and the pick goes back to Claude Code. Any other question stays a text
+    /// card, answered on the computer. Off until you turn it on.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool AnswerQuestions { get; set; }
+    /// <summary>With <see cref="AnswerQuestions"/> on, also offer a field for a typed answer. A typed answer is free text
+    /// Claude Code acts on, like a reply (<see cref="ReplyOnStop"/>), so it stays off until you turn it on.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool TypedAnswers { get; set; }
     /// <summary>Show each Claude Code chat's title on the phone. The title is the name you gave the chat or the one
     /// Claude Code wrote, which it often draws from your first prompt, so it stays off until you turn it on.</summary>
     public bool ShareSessionTitles { get; set; }
@@ -459,6 +471,17 @@ public sealed class PiConfig
     public bool Sessions { get; set; }
     /// <summary>Show each Pi session's title on the phone. The title is the name Pi wrote for the session, so it
     /// stays off the phone until you turn it on, like Antigravity's.</summary>
+    public bool ShareSessionTitles { get; set; }
+}
+
+public sealed class GentleShellConfig
+{
+    /// <summary>Show recent Gentle Shell sessions on the AI sessions widget (off by default, like Pi's).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool Sessions { get; set; }
+    /// <summary>Show each Gentle Shell session's title on the phone, written by Gentle Shell itself, so it stays off
+    /// the phone until you turn it on, like Pi's.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShareSessionTitles { get; set; }
 }
 
@@ -1057,6 +1080,7 @@ public sealed partial class ConfigStore(string path)
         c.Cursor ??= new();
         c.Batteries ??= new();
         c.Pi ??= new();
+        c.GentleShell ??= new();
         c.Antigravity ??= new();
         c.OpenCode ??= new();
         c.Bridge ??= new(); // a hand-edited "bridge": null must not break /api/config or the clipboard poll

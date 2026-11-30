@@ -87,6 +87,19 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
         };
     }
 
+    /// <summary>
+    /// The default output and its monitor source, on PipeWire only (null on PulseAudio itself, without a default output,
+    /// or when no source is listed as its "Monitor of Sink": the name is never guessed, so a microphone is never taken).
+    /// </summary>
+    public (string Sink, string Monitor)? DefaultMonitor()
+    {
+        var info = pactl(["info"]);
+        if (!OnPipeWire(info) || Defaults(info).Sink is not { Length: > 0 } sink || pactl(["list", "sources"]) is not { } sources) return null;
+        foreach (var source in Parse(sources))
+            if (source.Field("Monitor of Sink") == sink && source.Field("Name") is { Length: > 0 } name) return (sink, name);
+        return null;
+    }
+
     private static string? Run(string path, IReadOnlyList<string> args)
     {
         try
@@ -220,8 +233,11 @@ internal sealed partial class PulseDeckAudio(Func<IReadOnlyList<string>, string?
             // streams a module made on its own (loopbacks of a virtual mixer, combine-sink) have no client: plumbing, not
             // applications. "Owner Module" can't tell: PulseAudio gives client streams its native-protocol module there.
             if (i.Field("Client") == "n/a") continue;
-            var volumes = Volumes(i.Field("Volume"));
             var binary = i.Property("application.process.binary");
+            // speech-dispatcher's dummy module (no speech synthesizer set up) holds a stream open for as long as the
+            // daemon runs and never plays anything: not an application anyone turns up or down
+            if (binary == "sd_dummy") continue;
+            var volumes = Volumes(i.Field("Volume"));
             var name = StreamName(i.Property("application.name"), binary, i.Property("media.name"));
             _ = int.TryParse(i.Property("application.process.id"), NumberStyles.None, CultureInfo.InvariantCulture, out var pid);
             sessions.Add(new(i.Index, name, pid, sinkNames.GetValueOrDefault(i.Field("Sink") ?? "", ""),

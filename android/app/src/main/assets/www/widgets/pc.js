@@ -1452,11 +1452,12 @@ W['steam-activity'] = {
           h('span', 'st-info', h('b', 'st-name', e.name || t('w.steam.user')), h('small', 'st-sub', label)),
           time);
       });
-      box.replaceChildren(h('div', 'st-head', h('div', 'w-title', t('w.steam.activity.title')),
+      // replaceChildren, unlike h(), writes a null child as the text "null": leave out the error rows that don't apply
+      box.replaceChildren(...[h('div', 'st-head', h('div', 'w-title', t('w.steam.activity.title')),
         h('span', 'st-count', events.length)),
       failed || s.error ? h('div', 'st-error', t('w.steam.stale')) : null,
       s.error ? h('div', 'st-error', s.error) : null,
-      events.length ? h('div', 'st-list st-activity-list', ...rows) : h('div', 'empty', t('w.steam.activity.empty')));
+      events.length ? h('div', 'st-list st-activity-list', ...rows) : h('div', 'empty', t('w.steam.activity.empty'))].filter(Boolean));
     };
     const poll = every(30000, async () => { await load(); render(); });
     return { update: () => { poll(); render(); } };
@@ -1630,7 +1631,7 @@ W.docker = {
   },
 };
 
-// The computer's installed applications (macOS): search, tap one to open it (or bring it forward) on the computer.
+// The computer's installed applications (macOS, Linux): search, tap one to open it (or bring it forward) on the computer.
 // The phone only sends the app's id; the agent opens apps from its own scan.
 W.apps = {
   needs: ['tick'],
@@ -1699,12 +1700,12 @@ W.apps = {
       const all = data?.apps || [];
       const items = all.filter((a) => !q || a.name.toLowerCase().includes(q))
         .sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name));
-      const key = JSON.stringify([items.map((a) => a.id), busy, armed, data?.supported, data?.canOpen]);
+      const key = JSON.stringify([items.map((a) => [a.id, a.name]), busy, armed, data?.supported, data?.canOpen]);
       if (!force && key === lastKey) return;
       lastKey = key;
       head.querySelector('.ap-count').textContent = all.length ? ` ${q ? items.length + '/' : ''}${all.length}` : '';
       if (!data) { grid.replaceChildren(h('div', 'empty', tp('Loading…'))); return; }
-      if (!data.supported) { grid.replaceChildren(h('div', 'empty', tp('The apps list is available on macOS for now'))); return; }
+      if (!data.supported) { grid.replaceChildren(h('div', 'empty', tp('The apps list is available on macOS and Linux for now'))); return; }
       if (!items.length) { grid.replaceChildren(h('div', 'empty', q ? tpv('No apps match "{q}"', { q: search.value.trim() }) : tp('No apps found'))); return; }
       grid.replaceChildren(...items.map(tile));
     };

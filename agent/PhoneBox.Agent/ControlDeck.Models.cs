@@ -12,6 +12,13 @@ public sealed class ControlDeckConfig
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool LinuxLevels { get; set; }
+    /// <summary>
+    /// "Allow PC audio listening" on Linux, its own key, off by default: <see cref="AllowListening"/> was only a Windows
+    /// switch before Linux could listen, so a config that turned it on then must not start real capture now without
+    /// being asked again. Windows and macOS ignore this. A hand-edited null reads as off.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool LinuxListening { get; set; }
     public List<DeckAction> Actions { get; set; } = [];
     public List<DeckProfile> Profiles { get; set; } = [];
     public string? SpotifyToken { get; set; }
@@ -92,6 +99,9 @@ internal interface IDeckNative : IDisposable
     /// <summary>Levels are no longer allowed (the Linux opt-in was turned off): on-demand meters stop at once.</summary>
     void DropLevels() { }
     IReadOnlyList<DeckMonitor> Monitors();
+    /// <summary>The monitors; with <paramref name="brightness"/> false their brightness is not asked for (it reads as
+    /// null), for a backend where that read talks to the monitor itself (DDC/CI on Windows).</summary>
+    IReadOnlyList<DeckMonitor> Monitors(bool brightness) => Monitors();
     bool Brightness(string id, int value);
     IReadOnlyList<DeckItem> PowerPlans();
     Task<bool> PlatformAction(string kind, string target, string? argument, int value, CancellationToken ct);
