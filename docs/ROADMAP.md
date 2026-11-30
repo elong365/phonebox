@@ -143,6 +143,32 @@ people who proposed or prototyped something are credited in the [changelog](../C
   marking ([#771](https://github.com/ersinkoc/phonebox/pull/771)) are in; next, off by default, notifications and a rule
   trigger when a WorkBuddy chat fails or finishes (a fresh pull request from current `main`, after
   [#703](https://github.com/ersinkoc/phonebox/pull/703)).
+- **Reliable WorkBuddy finish detection**: with WorkBuddy 5.11.3 the agent reads each chat's own files, and a file
+  without an explicit completion state is shown as busy or unknown — the finish and failed toasts and the rule
+  trigger only fire when WorkBuddy itself writes a `finished` or `failed` marker, so a row that is still running
+  does not toast "finished". When WorkBuddy gains such a marker, the toast and rule can fire from it without a
+  second source of truth ([#700](https://github.com/ersinkoc/phonebox/issues/700)).
+
+- **Popup pages** ([#941](https://github.com/ersinkoc/phonebox/issues/941), with
+  [#942](https://github.com/ersinkoc/phonebox/issues/942)): a page shown over the current one, opened by a tap on a
+  widget (a per-widget option, off by default, only on widgets without a tap action) or by a rule's existing `goto`
+  with *While active*; out of the dots, the page bar and the overview. Layout only: nothing new is sent to the agent.
+- **Rules: more conditions** ([#943](https://github.com/ersinkoc/phonebox/issues/943)): `not`, all / any of several
+  conditions and a hold after the condition ends, then new conditions one by one (window and media title matched on
+  the computer only and never sent to the phone, the phone's battery from the app's own report, Discord voice state
+  while connected). No "open an app" action: the `shortcut` action covers it.
+- **Rules: screen off while the computer is idle** ([#944](https://github.com/ersinkoc/phonebox/issues/944)): an
+  option on the `night` action, off by default, over adb on the phone chosen in **Phone to use** only; it wakes only a
+  phone it put to sleep itself and never touches a secure lock screen.
+- **Now Playing: skip buttons** ([#945](https://github.com/ersinkoc/phonebox/issues/945)): −30 / −10 / +10 / +30
+  through the existing seek, an option off by default, after
+  [#939](https://github.com/ersinkoc/phonebox/pull/939).
+- **Discord: per-person volume and voice settings** ([#946](https://github.com/ersinkoc/phonebox/issues/946)): behind
+  the widget's Control option, only ids the agent read itself, read only while shown; builds on the soundboard
+  ([#930](https://github.com/ersinkoc/phonebox/pull/930)).
+- **All apps on Windows, favourites and a screen to open on** ([#947](https://github.com/ersinkoc/phonebox/issues/947)):
+  three pull requests: All apps on Windows (opened by the agent's own id), a star that edits the widget's `pinned`
+  list, then a per-widget option to move the started app's window to a chosen screen.
 
 - **Popup pages** ([#941](https://github.com/ersinkoc/phonebox/issues/941), with
   [#942](https://github.com/ersinkoc/phonebox/issues/942)): a page shown over the current one, opened by a tap on a

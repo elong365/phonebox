@@ -417,6 +417,9 @@ public static class WorkBuddyTasks
 /// rather than cleaned up: a "fixed up" id would silently read a different chat's file. NUL matters most: it is a
 /// valid JSON string, but Path.Combine carries it into the path and FileInfo throws ArgumentException, which used
 /// to end /api/stream on every reconnect. "." reads the tasks folder itself as a step list, so it goes too.
+/// Windows strips trailing dots and spaces from a path before it is opened, so an id like "fixture." or "fixture "
+/// would name a different chat's folder (and "..." or ". " would read the tasks folder itself the way "." does);
+/// those go too, on every platform, so the answer is not the Windows rule carried by a Linux quirk.
 /// </summary>
 internal static class WorkBuddyIds
 {
@@ -426,6 +429,9 @@ internal static class WorkBuddyIds
         // GetInvalidFileNameChars covers each platform's own forbiddens (on Windows: NUL, the control characters,
         // and / \ : * ? " < > |); the explicit set keeps the answer the same on every platform the agent runs on.
         if (id.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\0']) >= 0) return false;
+        // a trailing dot or space is a Windows quirk that turns into a different name there and a valid one elsewhere;
+        // refusing it everywhere keeps the path the caller intended
+        if (id[^1] is '.' or ' ') return false;
         return id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
     }
 }

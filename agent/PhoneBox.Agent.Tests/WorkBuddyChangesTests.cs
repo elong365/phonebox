@@ -136,7 +136,9 @@ public sealed class WorkBuddyChangesTests : IDisposable
     }
 
     /// <summary>The id becomes part of a path. An id that could climb out of changes-index is refused outright: a
-    /// "cleaned up" id would quietly read a record that belongs to something else.</summary>
+    /// "cleaned up" id would quietly read a record that belongs to something else. A trailing dot or space is the
+    /// Windows quirk that makes an id name a different file (or strip to the parent) there and stay valid elsewhere;
+    /// refused everywhere, so the answer is the same on every platform the agent runs on.</summary>
     [Theory]
     [InlineData("../../etc/passwd")]
     [InlineData("..")]
@@ -145,6 +147,11 @@ public sealed class WorkBuddyChangesTests : IDisposable
     [InlineData(@"a\b")]
     [InlineData("C:secret")]
     [InlineData("a\u0000b")]
+    [InlineData("fixture.")]
+    [InlineData("fixture ")]
+    [InlineData("fixture. .")]
+    [InlineData("...")]
+    [InlineData(". ")]
     public void AnIdThatCouldLeaveTheFolderIsRefused(string sessionId)
     {
         Assert.Null(WorkBuddyChanges.Latest(sessionId, _home, titles: true));
@@ -348,29 +355,43 @@ public sealed class WorkBuddyChangesTests : IDisposable
         Assert.Equal(50, change.Names.Count);
     }
 
-    /// <summary>One unusable id in the session list must not cost the other chats their change summaries.</summary>
+    /// <summary>One row in the session list whose own record file is briefly unreadable must not cost the other
+    /// chats their change summaries. The bad row's id passes <see cref="WorkBuddyIds.Usable"/>; only its read fails,
+    /// so the defensive catch inside the reader is what keeps the frame alive.</summary>
     [Fact]
     public void OneBadRowCannotFailTheWholeChangesFrame()
     {
         Record("conv-1", $$"""
             {"version":2,"changes":[{{Entry("a", 1000, FileEntry("/home/me/report.md", "create", 31, 9))}}]}
             """);
+        // the broken row has a usable id and a real record on disk; the read itself is what fails while the frame
+        // is built, so the catch around File.ReadAllBytes inside Read is what has to keep the row out of the frame
+        Record("broken", $$"""
+            {"version":2,"changes":[{{Entry("a", 2000, FileEntry("/home/me/broken.md", "create", 31, 9))}}]}
+            """);
         var cfg = new ConfigStore(ConfigFile(titles: true));
         var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
         {
             Sessions =
             [
-                new("workbuddy:a\u0000b", "workbuddy", "bad", "project", "idle", null, 0, 0),
+                new("workbuddy:broken", "workbuddy", "bad", "project", "idle", null, 0, 0),
                 new("workbuddy:conv-1", "workbuddy", "project", "project", "idle", null, 0, 0),
             ]
         };
 
-        var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance),
-            cfg.Get().WorkBuddy, homeDir: _home);
-        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-        var frame = doc.RootElement.GetProperty("changes");
-        Assert.False(frame.TryGetProperty("workbuddy:a\u0000b", out _));
-        Assert.Equal(31, frame.GetProperty("workbuddy:conv-1").GetProperty("additions").GetInt64());
+        var brokenPath = Path.Combine(_home, ".workbuddy", "changes-index", "broken.json");
+        FileStream held;
+        try { held = new FileStream(brokenPath, FileMode.Open, FileAccess.Read, FileShare.None); }
+        catch (IOException) { return; }   // this filesystem does not enforce exclusive opens: nothing to observe
+        using (held)
+        {
+            var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance),
+                cfg.Get().WorkBuddy, homeDir: _home);
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            var frame = doc.RootElement.GetProperty("changes");
+            Assert.False(frame.TryGetProperty("workbuddy:broken", out _));
+            Assert.Equal(31, frame.GetProperty("workbuddy:conv-1").GetProperty("additions").GetInt64());
+        }
     }
 
     /// <summary>Exercise the internal parser directly, as the file reader does.</summary>

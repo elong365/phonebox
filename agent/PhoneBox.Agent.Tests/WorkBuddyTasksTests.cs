@@ -364,7 +364,10 @@ public sealed class WorkBuddyTasksTests : IDisposable
 
     /// <summary>The session id comes from a status file and becomes a folder name: an id that could climb out of
     /// ~/.workbuddy/tasks is refused, not cleaned up, because a "fixed up" id would list another folder's tasks as
-    /// this chat's own.</summary>
+    /// this chat's own. Windows strips trailing dots and spaces from a path before it is opened, so an id like
+    /// "fixture." or "fixture " would name the fixture folder on Windows and be its own folder elsewhere; "..." or
+    /// ". " would read ~/.workbuddy/tasks itself the way "." does. Refused everywhere, with a test, so the answer
+    /// is the same on every platform the agent runs on.</summary>
     [Theory]
     [InlineData("..")]
     [InlineData(".")]
@@ -373,6 +376,11 @@ public sealed class WorkBuddyTasksTests : IDisposable
     [InlineData(@"a\b")]
     [InlineData("C:secret")]
     [InlineData("a\u0000b")]
+    [InlineData("fixture.")]
+    [InlineData("fixture ")]
+    [InlineData("fixture. .")]
+    [InlineData("...")]
+    [InlineData(". ")]
     public void ASessionIdThatCouldLeaveTheTasksFolderIsRefused(string sessionId)
     {
         var dir = TaskDir("fixture");
@@ -385,8 +393,10 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.Null(WorkBuddyTasks.For(sessionId, _home));
     }
 
-    /// <summary>A status file may carry an id that cannot name a folder. The frame must lose that row's progress,
-    /// not every row's: /api/work and the live stream answer for the other chats even with one bad id.</summary>
+    /// <summary>A status file may carry an id whose task file is briefly unreadable (a half-written or locked step).
+    /// The frame must lose that row's progress, not every row's: /api/work and the live stream answer for the other
+    /// chats even with one bad row. The bad row's id passes <see cref="WorkBuddyIds.Usable"/>; only its read fails,
+    /// so the defensive catch inside the reader is what keeps the frame alive.</summary>
     [Fact]
     public void OneBadRowCannotFailTheWholeProgressFrame()
     {
@@ -394,20 +404,32 @@ public sealed class WorkBuddyTasksTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "1.json"), """
             {"subject":"Read the spreadsheet","status":"completed","id":"1"}
             """);
-        var cfg = new ConfigStore(ConfigFile(showProgress: true));
-        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+        // the broken row has a usable id and a list on disk; the read itself is what fails while the frame is built
+        var brokenDir = TaskDir("broken");
+        var brokenFile = Path.Combine(brokenDir, "1.json");
+        File.WriteAllText(brokenFile, """
+            {"subject":"Sum the quarter","status":"in_progress","id":"1"}
+            """);
+        FileStream held;
+        try { held = new FileStream(brokenFile, FileMode.Open, FileAccess.Read, FileShare.None); }
+        catch (IOException) { return; }   // this filesystem does not enforce exclusive opens: nothing to observe
+        using (held)
         {
-            Sessions =
-            [
-                new("workbuddy:a\u0000b", "workbuddy", "bad", "project", "busy", null, 0, 0),
-                WorkRow(),
-            ]
-        };
+            var cfg = new ConfigStore(ConfigFile(showProgress: true));
+            var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+            {
+                Sessions =
+                [
+                    new("workbuddy:broken", "workbuddy", "broken", "project", "busy", null, 0, 0),
+                    WorkRow(),
+                ]
+            };
 
-        var frame = WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home);
-        var progress = ProgressOf(frame);
-        Assert.False(progress.TryGetProperty("workbuddy:a\u0000b", out _));
-        Assert.Equal(1, progress.GetProperty("workbuddy:fixture").GetProperty("total").GetInt32());
+            var frame = WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home);
+            var progress = ProgressOf(frame);
+            Assert.False(progress.TryGetProperty("workbuddy:broken", out _));
+            Assert.Equal(1, progress.GetProperty("workbuddy:fixture").GetProperty("total").GetInt32());
+        }
     }
 
     [Fact]

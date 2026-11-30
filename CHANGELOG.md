@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **WorkBuddy on the phone** (Settings › General › WorkBuddy, off by default): share task progress (`3/7`)
+  and last-turn change counts (`3 files · +127 −40`) in AI sessions. A small status light appears in the widget
+  header when WorkBuddy sessions and progress sharing are enabled. The separate **Show step and file names
+  (they are read from your chat)** switch shares those names; without it only the counts go out. `models.json`
+  is never opened. The finish and failed toasts only fire when the WorkBuddy file has an explicit completion
+  state; with WorkBuddy 5.11.3 the rows are busy or unknown, which the panel says honestly, and reliable finish
+  detection has its own line on the roadmap (#853, [elong365](https://github.com/elong365)).
 - Settings: **Connect Spotify** no longer looks like it does nothing. Saving rebuilt the section, which closed the
   Spotify part and put the sign-in link at the top of the Control Deck card, out of view; now the part stays open and
   the link appears under its buttons. The redirect address is shown from the start, with click to copy, since
