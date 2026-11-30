@@ -367,10 +367,12 @@ public sealed class WorkBuddyTasksTests : IDisposable
     /// this chat's own.</summary>
     [Theory]
     [InlineData("..")]
+    [InlineData(".")]
     [InlineData("../tasks/fixture")]
     [InlineData("a/b")]
     [InlineData(@"a\b")]
     [InlineData("C:secret")]
+    [InlineData("a\u0000b")]
     public void ASessionIdThatCouldLeaveTheTasksFolderIsRefused(string sessionId)
     {
         var dir = TaskDir("fixture");
@@ -381,6 +383,31 @@ public sealed class WorkBuddyTasksTests : IDisposable
         // the folder is there and readable: what keeps it off this id is the shape of the id alone
         Assert.NotNull(WorkBuddyTasks.For("fixture", _home));
         Assert.Null(WorkBuddyTasks.For(sessionId, _home));
+    }
+
+    /// <summary>A status file may carry an id that cannot name a folder. The frame must lose that row's progress,
+    /// not every row's: /api/work and the live stream answer for the other chats even with one bad id.</summary>
+    [Fact]
+    public void OneBadRowCannotFailTheWholeProgressFrame()
+    {
+        var dir = TaskDir("fixture");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+        var cfg = new ConfigStore(ConfigFile(showProgress: true));
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+        {
+            Sessions =
+            [
+                new("workbuddy:a\u0000b", "workbuddy", "bad", "project", "busy", null, 0, 0),
+                WorkRow(),
+            ]
+        };
+
+        var frame = WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home);
+        var progress = ProgressOf(frame);
+        Assert.False(progress.TryGetProperty("workbuddy:a\u0000b", out _));
+        Assert.Equal(1, progress.GetProperty("workbuddy:fixture").GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -442,6 +469,30 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Directory.SetLastWriteTimeUtc(root, DateTime.UtcNow.AddSeconds(30));
         Assert.NotNull(WorkBuddyTasks.For("000-lead", _home));
         Assert.Null(WorkBuddyTasks.For("249-lead", _home));
+    }
+
+    /// <summary>A config larger than any team's is skipped unread rather than parsed on every frame: it cannot name
+    /// a team the phone should see, and a readable neighbour must still answer.</summary>
+    [Fact]
+    public void ATeamConfigOverTheSizeCapIsSkipped()
+    {
+        var dir = TaskDir("huge");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Sum the quarter","status":"completed","id":"1"}
+            """);
+        var team = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "teams", "huge")).FullName;
+        File.WriteAllText(Path.Combine(team, "config.json"),
+            "{\"name\":\"huge\",\"leadSessionId\":\"huge-lead\",\"note\":\"" + new string('x', 70 * 1024) + "\"}");
+        Team("good", "good-lead");
+        var goodDir = TaskDir("good");
+        File.WriteAllText(Path.Combine(goodDir, "1.json"), """
+            {"subject":"Good step","status":"completed","id":"1"}
+            """);
+
+        Assert.Null(WorkBuddyTasks.For("huge-lead", _home));
+        var progress = WorkBuddyTasks.For("good-lead", _home);
+        Assert.NotNull(progress);
+        Assert.Equal(1, progress!.Value.Total);
     }
 
     /// <summary>The subject is cached beside the counts, so the second switch costs a field rather than a re-parse of

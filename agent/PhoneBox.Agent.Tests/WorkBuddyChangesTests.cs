@@ -140,9 +140,11 @@ public sealed class WorkBuddyChangesTests : IDisposable
     [Theory]
     [InlineData("../../etc/passwd")]
     [InlineData("..")]
+    [InlineData(".")]
     [InlineData("a/b")]
     [InlineData(@"a\b")]
     [InlineData("C:secret")]
+    [InlineData("a\u0000b")]
     public void AnIdThatCouldLeaveTheFolderIsRefused(string sessionId)
     {
         Assert.Null(WorkBuddyChanges.Latest(sessionId, _home, titles: true));
@@ -203,9 +205,9 @@ public sealed class WorkBuddyChangesTests : IDisposable
         var change = WorkBuddyChanges.Latest("big", _home, titles: true);
         Assert.NotNull(change);
         Assert.Equal(60, change!.Files);
-        Assert.Equal(60, change.Names.Count);
+        Assert.Equal(50, change.Names.Count);
         Assert.Equal("file0.ts", change.Names[0].Name);
-        Assert.Equal("file59.ts", change.Names[59].Name);
+        Assert.Equal("file49.ts", change.Names[49].Name);
     }
 
     /// <summary>The second switch: the names are sentences from the chat, so they are dropped while the counts — the
@@ -311,6 +313,64 @@ public sealed class WorkBuddyChangesTests : IDisposable
         // and a deleted record stops answering: the cache entry must not outlive the file
         File.Delete(path);
         Assert.Null(WorkBuddyChanges.Latest("conv-1", _home, titles: true));
+    }
+
+    /// <summary>A list that names more files than the panel can show still reports the real count and the real
+    /// totals: only the names that travel in the frame are cut, so a long turn cannot flood every 2-second frame.</summary>
+    [Fact]
+    public void TheNamesAreCappedButTheCountsStayReal()
+    {
+        var files = string.Join(",", Enumerable.Range(0, 80)
+            .Select(i => FileEntry($@"D:\proj\file{i}.ts", "modify", 2, 1)));
+        Record("many", $$"""{"version":2,"changes":[{{Entry("a", 1000, files)}}]}""");
+
+        var change = WorkBuddyChanges.Latest("many", _home, titles: true)!;
+        Assert.Equal(80, change.Files);          // the full listed count, not the capped name count
+        Assert.Equal(31, change.Additions);     // the explicit total from the record wins
+        Assert.Equal(80, change.Deletions);
+        Assert.Equal(50, change.Names.Count);    // capped for the frame
+        Assert.Equal("file0.ts", change.Names[0].Name);
+        Assert.Equal("file49.ts", change.Names[49].Name);
+    }
+
+    /// <summary>An entry with no counts of its own is summed from every file listed, not only the capped names.</summary>
+    [Fact]
+    public void ARecordWithoutCountsSumsEveryListedFile()
+    {
+        var files = string.Join(",", Enumerable.Range(0, 80)
+            .Select(i => FileEntry($@"D:\proj\file{i}.ts", "modify", 2, 1)));
+        Record("many", $$"""{"version":2,"changes":[{"files":[{{files}}],"createdAt":1}]}""");
+
+        var change = WorkBuddyChanges.Latest("many", _home, titles: true)!;
+        Assert.Equal(80, change.Files);
+        Assert.Equal(160, change.Additions);
+        Assert.Equal(80, change.Deletions);
+        Assert.Equal(50, change.Names.Count);
+    }
+
+    /// <summary>One unusable id in the session list must not cost the other chats their change summaries.</summary>
+    [Fact]
+    public void OneBadRowCannotFailTheWholeChangesFrame()
+    {
+        Record("conv-1", $$"""
+            {"version":2,"changes":[{{Entry("a", 1000, FileEntry("/home/me/report.md", "create", 31, 9))}}]}
+            """);
+        var cfg = new ConfigStore(ConfigFile(titles: true));
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+        {
+            Sessions =
+            [
+                new("workbuddy:a\u0000b", "workbuddy", "bad", "project", "idle", null, 0, 0),
+                new("workbuddy:conv-1", "workbuddy", "project", "project", "idle", null, 0, 0),
+            ]
+        };
+
+        var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance),
+            cfg.Get().WorkBuddy, homeDir: _home);
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var frame = doc.RootElement.GetProperty("changes");
+        Assert.False(frame.TryGetProperty("workbuddy:a\u0000b", out _));
+        Assert.Equal(31, frame.GetProperty("workbuddy:conv-1").GetProperty("additions").GetInt64());
     }
 
     /// <summary>Exercise the internal parser directly, as the file reader does.</summary>

@@ -890,7 +890,14 @@ public static class WorkFeed
         {
             if (row.Tool != "workbuddy") continue;
             if (!row.Id.StartsWith(WorkBuddySessionPrefix, StringComparison.Ordinal)) continue;
-            if (WorkBuddyChanges.Latest(row.Id[WorkBuddySessionPrefix.Length..], homeDir, titles) is { } change) changes[row.Id] = change;
+            // one bad row must not fail the frame: a status file can carry an id that becomes an unusable path,
+            // and a reader that throws here would take down /api/work and every live stream for this phone.
+            try
+            {
+                if (WorkBuddyChanges.Latest(row.Id[WorkBuddySessionPrefix.Length..], homeDir, titles) is { } change)
+                    changes[row.Id] = change;
+            }
+            catch (Exception) { /* skip this row; every other chat still gets its summary */ }
         }
         return changes;
     }
@@ -911,7 +918,13 @@ public static class WorkFeed
             if (row.Tool != "workbuddy") continue;
             // the row's id is the prefix the agent itself put there: stripping it is how the folder is named
             if (!row.Id.StartsWith(WorkBuddySessionPrefix, StringComparison.Ordinal)) continue;
-            if (WorkBuddyTasks.For(row.Id[WorkBuddySessionPrefix.Length..], homeDir, titles) is { } steps) progress[row.Id] = steps;
+            // one bad row must not fail the frame: see Changes above
+            try
+            {
+                if (WorkBuddyTasks.For(row.Id[WorkBuddySessionPrefix.Length..], homeDir, titles) is { } steps)
+                    progress[row.Id] = steps;
+            }
+            catch (Exception) { /* skip this row; every other chat still gets its progress */ }
         }
         return progress;
     }

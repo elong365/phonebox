@@ -23,6 +23,9 @@ public static class WorkBuddyChanges
     // one seen — far above any record the counts live in, and low enough that a pathological file costs a stat, not a
     // parse on every frame.
     private const long MaxRecordBytes = 4 * 1024 * 1024;
+    // A record can list thousands of names, and every one of them rides along in every work frame while the panel
+    // only ever shows eight behind the tap. The counts stay exact — only the list sent to the phone is capped.
+    private const int MaxNames = 50;
     // A home holds one record per chat it ever ran; a thousand chat folders is not one machine's history, it is a
     // runaway. The oldest entry is dropped rather than the whole map: emptying the cache would make the very next
     // frame re-parse every record it had, which is worse than never having cached them.
@@ -42,9 +45,10 @@ public static class WorkBuddyChanges
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return null;
-        // the id becomes part of a path: anything that could climb out of the folder is refused rather than
-        // sanitised, because a "fixed up" id would silently read someone else's record
-        if (sessionId.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || sessionId.Contains("..")) return null;
+        // the id becomes part of a path: anything that could climb out of the folder — or that the file system
+        // refuses in a name, NUL included — is refused rather than sanitised, because a "fixed up" id would
+        // silently read someone else's record and an uncaught ArgumentException would end the live stream
+        if (!WorkBuddyIds.Usable(sessionId)) return null;
         var path = Path.Combine(home, ".workbuddy", "changes-index", sessionId + ".json");
         var summary = Read(path);
         if (summary is null) return null;
@@ -83,10 +87,11 @@ public static class WorkBuddyChanges
             if (Cache.TryGetValue(path, out var hit) && hit.Ticks == ticks && hit.Length == length) return hit.Value;
             WorkChangeSummary? parsed;
             try { parsed = Parse(File.ReadAllBytes(path)); }
-            // a record being rewritten, or one an older version wrote in another shape: the row shows no summary. The
-            // stamp is deliberately not cached here — the next frame should try again rather than hold "nothing" until
-            // something touches the file.
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+            // a record being rewritten (IOException) or one this user cannot open: the row shows no summary. The stamp
+            // is deliberately not cached here — a lock can clear without the file moving, so the next frame tries
+            // again. Malformed JSON is different: Parse catches JsonException and answers "no summary", which IS
+            // cached with the stamp below — the same bytes fail the same way until something writes the file.
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
             // a read that raced a write would otherwise stick: the caller sees this parse, and the next call with a
             // moved stamp reads again. Only a settled read is remembered.
             var settled = new FileInfo(path);
@@ -142,26 +147,35 @@ public static class WorkBuddyChanges
             {
                 if (entry.ValueKind != JsonValueKind.Object) continue;
                 var at = Number(entry, "createdAt");
-                // the folder each file lives in names this computer's user, so only its own name is kept
+                // the folder each file lives in names this computer's user, so only its own name is kept. All of the
+                // files are walked for the exact counts; only the names that can be shown are kept for the phone.
                 var names = new List<WorkChangeFile>();
+                long listedAdditions = 0, listedDeletions = 0;
+                var listedFiles = 0;
                 if (entry.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var file in files.EnumerateArray())
                     {
                         if (file.ValueKind != JsonValueKind.Object) continue;
                         if (NameOf(Str(file, "filePath")) is not { Length: > 0 } name) continue;
-                        names.Add(new WorkChangeFile(name, Str(file, "action"), Number(file, "additions"), Number(file, "deletions")));
+                        listedFiles++;
+                        var add = Number(file, "additions");
+                        var del = Number(file, "deletions");
+                        listedAdditions += add;
+                        listedDeletions += del;
+                        if (names.Count < MaxNames) names.Add(new WorkChangeFile(name, Str(file, "action"), add, del));
                     }
                 }
-                // a count the tool wrote wins over the few names this kept: a long turn lists more files than a card
-                // shows. Zero is not a count, though: an entry that predates the field is summed from its files, so
-                // an older record still reads "changed 2 files · +12 −3" instead of nothing.
+                // a count the tool wrote wins over the names this kept: a long turn lists more files than a card
+                // shows. Zero is not a count, though: an entry that predates the field is summed from every file it
+                // listed — not just the capped names — so an older record still reads "changed 2 files · +12 −3"
+                // instead of nothing, and Files stays the real number even when the list is cut to MaxNames.
                 var fileCount = (int)Math.Min(int.MaxValue, Number(entry, "fileCount"));
                 var additions = Number(entry, "additions");
                 var deletions = Number(entry, "deletions");
-                if (fileCount <= 0 || additions <= 0) additions = names.Sum(f => f.Additions);
-                if (fileCount <= 0 || deletions <= 0) deletions = names.Sum(f => f.Deletions);
-                var summary = new WorkChangeSummary(fileCount > 0 ? Math.Max(fileCount, names.Count) : names.Count,
+                if (fileCount <= 0 || additions <= 0) additions = listedAdditions;
+                if (fileCount <= 0 || deletions <= 0) deletions = listedDeletions;
+                var summary = new WorkChangeSummary(fileCount > 0 ? Math.Max(fileCount, listedFiles) : listedFiles,
                     additions, deletions, at, names);
                 // the newest entry is chosen whether or not it touched anything: skipping an empty one here would
                 // hand the row an older turn's counts, which reads as "this turn changed 2 files" when it changed none

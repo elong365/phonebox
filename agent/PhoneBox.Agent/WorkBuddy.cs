@@ -134,7 +134,7 @@ public static class WorkBuddyTasks
         // the id comes from a status file and becomes a path segment here: an id that could climb out of
         // ~/.workbuddy/tasks is refused rather than cleaned up, because a "fixed up" id would list someone else's
         // tasks as this chat's. The team name used below needs no check: it is a folder name an enumeration returned.
-        if (sessionId.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 || sessionId.Contains("..")) return null;
+        if (!WorkBuddyIds.Usable(sessionId)) return null;
 
         if (ListOf(home, sessionId) is not { } progress) return null;
         // The subject is kept in the cache beside the counts so that flipping the switch costs no re-parse; it is
@@ -409,4 +409,23 @@ public static class WorkBuddyTasks
     /// <summary>A millisecond stamp; a list written before this field existed counts as the oldest there is.</summary>
     private static long Num(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var n) ? n : 0;
+}
+
+/// <summary>
+/// One rule for the id a status file supplies before it becomes a path segment anywhere under ~/.workbuddy. An id
+/// that is a separator, a traversal, a drive, or any character the file system refuses in a name is turned away
+/// rather than cleaned up: a "fixed up" id would silently read a different chat's file. NUL matters most: it is a
+/// valid JSON string, but Path.Combine carries it into the path and FileInfo throws ArgumentException, which used
+/// to end /api/stream on every reconnect. "." reads the tasks folder itself as a step list, so it goes too.
+/// </summary>
+internal static class WorkBuddyIds
+{
+    internal static bool Usable(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || id is "." or "..") return false;
+        // GetInvalidFileNameChars covers each platform's own forbiddens (on Windows: NUL, the control characters,
+        // and / \ : * ? " < > |); the explicit set keeps the answer the same on every platform the agent runs on.
+        if (id.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\0']) >= 0) return false;
+        return id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    }
 }
