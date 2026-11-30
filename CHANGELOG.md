@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **WorkBuddy on the phone** (Settings › General › WorkBuddy, off by default): share task progress (`3/7`)
+  and last-turn change counts (`3 files · +127 −40`) in AI sessions. A small status light appears in the widget
+  header when WorkBuddy sessions and progress sharing are enabled. The separate **Show step and file names
+  (they are read from your chat)** switch shares those names; without it only the counts go out. `models.json`
+  is never opened (#853, [elong365](https://github.com/elong365)).
+
 ## 0.10.2 — 2026-11-30
 
 - **Prayer times** widget (Time category): computes the five daily Islamic prayer times offline in the panel with a
@@ -425,11 +431,6 @@
   proportions, and `setup.sh` offers `rsvg-convert` whenever it is missing, since ImageMagick's policy may refuse SVG
   (#841, [mikicolmena](https://github.com/mikicolmena)).
 
-- **WorkBuddy on the phone** (Settings › General › WorkBuddy, off by default): a WorkBuddy chat's row now says how far
-  its task list has got (`3/7`) and what its last turn changed (`3 files · +127 −40`), and a small light in the
-  widget's header shows whether anything needs you. The task subjects and file names are text from the chat, so they
-  reach the phone only with **Show the step and file names**; without it the counts alone go out. Nothing is read while the
-  first switch is off, and `models.json` is never opened (#853, [elong365](https://github.com/elong365)).
 
 ## 0.9.32 — 2026-11-27
 
