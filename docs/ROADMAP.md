@@ -12,8 +12,17 @@ people who proposed or prototyped something are credited in the [changelog](../C
 - **Plugin system:** community widgets ([#40](https://github.com/ersinkoc/phonebox/issues/40); reference
   [#46](https://github.com/ersinkoc/phonebox/pull/46)).
 
+- **Choosing the phone, made clearer** ([#951](https://github.com/ersinkoc/phonebox/issues/951)): device names next to
+  the serials in **Phone to use** and **Ignored USB devices** (the name set on the phone, else its model), one entry
+  for a phone that adb lists twice (its address and its mDNS name), the app version per phone in the Phones card, a
+  warning when **Phone to use** names a phone that is not there, and a decision on whether app updates should reach
+  the other phones that have the app, not only the chosen one.
+
 ## Contributions in progress
 
+- **Now Playing without a length** ([#932](https://github.com/ersinkoc/phonebox/issues/932)): no "0:00 / 0:00" when a
+  player reports no length (Firefox's MPRIS player); on Linux, among the playing players, one with a length is
+  preferred after the rule that keeps the shown player.
 - **Several Claude Code accounts** ([#538](https://github.com/ersinkoc/phonebox/issues/538)): an opt-in list of extra
   Claude Code folders (`claude.extraCredentialDirs`, `{ label, dir }`), each with its own quota card as
   `claude@<label>`, read-only tokens and no fallback to another account. In three pull requests: the setting and the
@@ -48,7 +57,7 @@ people who proposed or prototyped something are credited in the [changelog](../C
 - **Slack mentions and direct messages** (PR [#901](https://github.com/ersinkoc/phonebox/pull/901)): a read-only widget
   through the user's own Slack app and token, which stays on the computer; off by default. Message text only with a
   widget option, off by default and enforced by the agent; links as their host only. In three pull requests: the
-  list, then the toast option, then a refresh button.
+  list, then the toast option, then a refresh button ([#949](https://github.com/ersinkoc/phonebox/issues/949)).
 - **Minimum size for Custom HTML widgets** ([#916](https://github.com/ersinkoc/phonebox/issues/916)): "Minimum width"
   and "Minimum height" options (grid cells, default the type's 1×1) that the layout editor and the config
   normalization use like a built-in widget's own minimum.
@@ -135,6 +144,27 @@ people who proposed or prototyped something are credited in the [changelog](../C
   trigger when a WorkBuddy chat fails or finishes (a fresh pull request from current `main`, after
   [#703](https://github.com/ersinkoc/phonebox/pull/703)).
 
+- **Popup pages** ([#941](https://github.com/ersinkoc/phonebox/issues/941), with
+  [#942](https://github.com/ersinkoc/phonebox/issues/942)): a page shown over the current one, opened by a tap on a
+  widget (a per-widget option, off by default, only on widgets without a tap action) or by a rule's existing `goto`
+  with *While active*; out of the dots, the page bar and the overview. Layout only: nothing new is sent to the agent.
+- **Rules: more conditions** ([#943](https://github.com/ersinkoc/phonebox/issues/943)): `not`, all / any of several
+  conditions and a hold after the condition ends, then new conditions one by one (window and media title matched on
+  the computer only and never sent to the phone, the phone's battery from the app's own report, Discord voice state
+  while connected). No "open an app" action: the `shortcut` action covers it.
+- **Rules: screen off while the computer is idle** ([#944](https://github.com/ersinkoc/phonebox/issues/944)): an
+  option on the `night` action, off by default, over adb on the phone chosen in **Phone to use** only; it wakes only a
+  phone it put to sleep itself and never touches a secure lock screen.
+- **Now Playing: skip buttons** ([#945](https://github.com/ersinkoc/phonebox/issues/945)): −30 / −10 / +10 / +30
+  through the existing seek, an option off by default, after
+  [#939](https://github.com/ersinkoc/phonebox/pull/939).
+- **Discord: per-person volume and voice settings** ([#946](https://github.com/ersinkoc/phonebox/issues/946)): behind
+  the widget's Control option, only ids the agent read itself, read only while shown; builds on the soundboard
+  ([#930](https://github.com/ersinkoc/phonebox/pull/930)).
+- **All apps on Windows, favourites and a screen to open on** ([#947](https://github.com/ersinkoc/phonebox/issues/947)):
+  three pull requests: All apps on Windows (opened by the agent's own id), a star that edits the widget's `pinned`
+  list, then a per-widget option to move the started app's window to a chosen screen.
+
 ## Open for a contributor
 
 Agreed in principle, not being built in-house. Say so on the issue before starting.
@@ -142,9 +172,6 @@ Agreed in principle, not being built in-house. Say so on the issue before starti
 - **Claude Code subagents in AI sessions** ([#928](https://github.com/ersinkoc/phonebox/issues/928)): under their
   session, from the subagent transcripts Claude Code writes next to it: type, elapsed time and state (running, just
   finished, or unknown after a long time); the task description only while session titles are shown. A widget option.
-- **Spotify setup that shows what it needs** ([#914](https://github.com/ersinkoc/phonebox/issues/914)): the redirect
-  address shown from the start with a Copy button, Connect's result next to its button with the section kept open, and
-  a status that reads "Not connected yet" in Settings.
 - **The audio spectrum for Custom HTML widgets** ([#917](https://github.com/ersinkoc/phonebox/issues/917)): band levels
   only, about 15 a second, through `window.phonebox`, for a widget with "Receive the audio spectrum" on (off by
   default); it counts toward the capture like Spectrum bars, only while on screen.

@@ -2,11 +2,36 @@
 
 ## Unreleased
 
-- **WorkBuddy on the phone** (Settings › General › WorkBuddy, off by default): share task progress (`3/7`)
-  and last-turn change counts (`3 files · +127 −40`) in AI sessions. A small status light appears in the widget
-  header when WorkBuddy sessions and progress sharing are enabled. The separate **Show step and file names
-  (they are read from your chat)** switch shares those names; without it only the counts go out. `models.json`
-  is never opened (#853, [elong365](https://github.com/elong365)).
+- Settings: **Connect Spotify** no longer looks like it does nothing. Saving rebuilt the section, which closed the
+  Spotify part and put the sign-in link at the top of the Control Deck card, out of view; now the part stays open and
+  the link appears under its buttons. The redirect address is shown from the start, with click to copy, since
+  Spotify asks for it when the app is created, and **Check Spotify connection** says "Not connected" instead of
+  sending you to the desktop settings you are already in (#914, #933, reports by [Ruu-D](https://github.com/Ruu-D)
+  and [herbet1020](https://github.com/herbet1020)).
+- Phone app updates: an update now only replaces the app on a phone that has it. A phone on adb without the app,
+  such as a second phone or an Android TV with network debugging on, was given a first install when it was the one
+  chosen in **Phone to use**; now it is skipped, the log names each phone the update skips and why, and the
+  update says so when no phone with the app is connected. **Install the phone app** stays the only way to install it
+  (#951, report by [harafuhub](https://github.com/harafuhub)).
+- Now Playing: seeking with the arrow keys or Page Up / Page Down while a song plays works again. The panel sent a
+  position with a fraction, which the agent refused, so the song stayed where it was; every seek from the bar is now
+  sent in whole milliseconds (#939, [IzhanGV](https://github.com/IzhanGV)).
+- Panel: swiping past the last page to the first one (or back from the first to the last) no longer cuts straight
+  to it: the page slides out and the other one slides in, in the swipe's direction, as a page turn does. With reduced
+  motion it stays a plain jump (#956, report by [Lincoln-Murray](https://github.com/Lincoln-Murray)).
+- Pages: a widget can be on one screen only. In a page's custom upright layout, **Leave off landscape** and **Leave
+  off upright** hide a widget on that screen and the list below the canvas puts it back; a widget on both keeps one
+  set of options. The page stays open when the phone rotates. Older phone apps show a widget left off landscape on
+  both screens, and a widget left off upright only on landscape (#897, #905, [OtosanX](https://github.com/OtosanX)).
+- **Pi and Gentle Shell permission prompts** (Settings › General › AI coding agent permission prompts › Pi, off by
+  default): every `bash`, `write` and `edit` call of the agent — a read-only command like `pwd` included — now waits
+  for **Allow** or **Deny** on the phone, like the other coding agents. *Install hook* writes a small Pi extension
+  into Pi's and Gentle Shell's extensions folders (`~/.pi/agent/extensions` and
+  `~/.gentle-shell/agent/extensions`) and *Remove hook* deletes it; a folder that is not there is never created, and
+  with neither folder present *Install hook* reports an error naming both instead of claiming success. With no phone,
+  no answer before the card's seconds run out, or PhoneBox closed, the call goes ahead as usual, so an unreachable
+  phone can never wedge the agent, and reading or any other tool is never sent. Each agent has its own switch and its
+  own label on the card (#904, [Pacoaldev](https://github.com/Pacoaldev)).
 
 ## 0.10.2 — 2026-11-30
 
@@ -430,7 +455,6 @@
   the launcher file of its own scan, and opening still needs an All apps widget on a page. SVG icons keep their
   proportions, and `setup.sh` offers `rsvg-convert` whenever it is missing, since ImageMagick's policy may refuse SVG
   (#841, [mikicolmena](https://github.com/mikicolmena)).
-
 
 ## 0.9.32 — 2026-11-27
 

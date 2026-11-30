@@ -359,8 +359,18 @@ Double-click the tray icon on Windows (or open <http://127.0.0.1:8765>):
   the corner to resize) and set their options. The widget palette is grouped by category and searchable.
   **Landscape** and **Upright** switch the canvas between the two ways the phone can be held. Upright, a page is
   packed automatically from its landscape layout, as the panel does it; move or resize a widget there and the page
-  gets an upright layout of its own (6 × 12), which a phone or tablet held upright uses as it is. Widgets left off
-  it are listed under the canvas, and **Back to automatic** drops it.
+  gets an upright layout of its own (6 × 12), which a phone or tablet held upright uses as it is. In a custom
+  layout, adding or duplicating a widget gives it an upright position when there is room. The widget is also
+  added to landscape, including when editing upright. **Leave off landscape** and **Leave off upright** hide a
+  widget on that screen. Use the list below the canvas to put it back. **Remove**
+  deletes the widget from both layouts. A widget placed on both shares its options, appearance,
+  and shortcut references. **Back to automatic** replaces a custom upright arrangement.
+  **Clear** and **Replace with template** apply to both layouts.
+  Leaving the last widget off the custom upright layout returns the page to automatic packing. When creating a custom layout,
+  widgets that do not fit are listed below the canvas and remain available to place by hand.
+  **General → Display → Orientation** controls whether the phone stays in landscape or portrait, or switches layouts as
+  its display rotates. Each phone follows its own screen, keeping the current page when it rotates.
+  Older PhoneBox apps ignore the new visibility setting and can show an orientation-only widget on both screens.
   **Live preview** swaps the canvas for the real panel with your unsaved changes and live data.
 - **Rules**: automations, see [Rules](#rules).
 - **Shortcuts**: add, edit, reorder and test keys (label, emoji, colour). A key runs a program, presses a key
@@ -586,6 +596,24 @@ If the phone does not answer, WorkBuddy keeps its own approval flow.
 
 **Show WorkBuddy sessions** is a separate switch. It reads the live process status files under `~/.workbuddy/sessions`
 and displays the workspace name and activity. No chat titles or conversation text are read from those files.
+
+Pi and Gentle Shell ask through a Pi extension, not another session source: they share one session format and one
+reader, so a machine with both shows one entry each, and the approval options sit in the same permission-prompt card
+under **Pi**. Press *Install hook* and PhoneBox writes `phonebox-approvals.ts` into the extensions folder of each
+agent folder that exists — `~/.pi/agent/extensions` (or `PI_CODING_AGENT_DIR/extensions`) and
+`~/.gentle-shell/agent/extensions` — and *Remove hook* deletes it. A folder that is not there is never created. When
+`PI_CODING_AGENT_DIR` points at Gentle Shell's own folder there is one folder only: it is listed once, as Gentle
+Shell's, and its prompts settle by Gentle Shell's switch. With neither folder on this computer, *Install hook* reports
+an error naming both folders instead of claiming success; *Remove hook* needs no folder and simply has nothing to
+delete. Every `bash` call reaches the phone, a read-only command such as `pwd` included, and so does every file `write`
+and every `edit`; reading and the rest run without asking. The card shows the tool and the command or file, with
+**Allow** and **Deny**. Deny blocks the call and tells Pi why. Everything else — Allow, no
+phone, no answer before the card's time runs out, or PhoneBox not running — leaves the call alone, so an unreachable
+phone can never wedge the agent. Turn on **Ask on the phone for Pi** and **Ask on the phone for Gentle Shell** separately:
+each switch only decides whether that agent's prompts are offered to the phone. Restart the agent, or run `/reload` in
+Pi, after installing. The card waits for Claude's answer time as it is now, but never longer than it was when the
+extension was installed: to wait longer, save the new time, press *Remove hook* and then *Install hook*, and restart
+the agent or run `/reload` again.
 
 Cursor has no permission-prompt hook; its `beforeShellExecution` and `beforeMCPExecution` hooks run before **every**
 shell command and MCP tool call of the agent, also the ones Cursor would run by itself. So Cursor prompts are off until

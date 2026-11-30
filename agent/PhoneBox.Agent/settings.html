@@ -1012,6 +1012,11 @@ nav a.on::before { color: var(--accent); }
         <label class="check"><input type="checkbox" data-bind="opencode.shareSessionTitles"> <span data-i18n="s.opencode.shareSessionTitles">Show OpenCode session titles on the phone (OpenCode draws them from the conversation)</span></label>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="opencode.watchWsl"><span></span></label> <span data-i18n="s.opencode.watchWsl">Also watch OpenCode in WSL</span></div>
         <div class="field" style="max-width:260px"><label data-i18n="s.opencode.countdown">Seconds before Allow always can be pressed (0 = at once)</label><input type="number" min="0" max="60" data-bind="opencode.alwaysCountdownSec" data-type="int"></div>
+
+        <div class="row" style="margin:14px 0 8px"><b style="min-width:92px">Pi</b><button class="btn" id="piHookBtn" data-i18n="s.claude.installHook">Install hook</button><span class="hint" id="piHookState"></span></div>
+        <p class="hint" style="margin:-2px 0 12px" data-i18n="s.pi.approvalsHint">Every bash, write and edit tool call reaches the phone, a read-only command like pwd included. With no phone, no answer, or PhoneBox closed, the call goes ahead as usual. Install hook writes a small Pi extension into each agent folder it finds; Remove hook deletes it.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="pi.phoneApprovals" aria-labelledby="piAskOnPhoneLabel"><span></span></label> <span id="piAskOnPhoneLabel" data-i18n="s.pi.askOnPhone">Ask on the phone for Pi</span></div>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="gentleShell.phoneApprovals" aria-labelledby="gentleShellAskOnPhoneLabel"><span></span></label> <span id="gentleShellAskOnPhoneLabel" data-i18n="s.gentleShell.askOnPhone">Ask on the phone for Gentle Shell</span></div>
       </div>
 
       <div class="card">
@@ -1393,6 +1398,7 @@ const PRESETS = [
 let cfg = null;        // settings being edited
 let saved = '';        // last saved JSON (dirty check)
 let cfgVersion = null; // version of the settings file this page loaded; a save over a newer one is refused
+let spotifyOpen = false; // the Spotify connection section stays open across the re-render a save does
 let selKey = 0;
 
 // ---------------------------------------------------------------- helpers
@@ -1412,6 +1418,8 @@ function setPath(o, p, v) {
   a[ks.at(-1)] = v;
 }
 function changed() {
+  const page = cfg.pages?.[selPage];
+  if (page) fitLandscapeFallbacks(page);
   const dirty = JSON.stringify(cfg) !== saved;
   $('save').disabled = !dirty;
   $('revert').disabled = !dirty;
@@ -1439,14 +1447,14 @@ const editorScreen = () => EDITOR_SCREENS[editorScreenId === 'upright' || tablet
 const uprightOn = () => editorScreen().upright === true;
 // The cells a widget takes on the screen being edited: its own x/y/w/h, or its place on the page's upright layout
 // (null when it is left off that layout).
-const place = (w) => (uprightOn() ? w.upright || null : w);
+const place = (w) => uprightOn() ? w.upright || null : gridLib.landscapePlace(w);
 
 // The panel's grid rules (grid.js, served next to the panel), loaded before the first render: the editor's
 // automatic Upright view is the panel's own packing, not a copy of it.
 let gridLib = null;
 // A page has its own upright layout when it says so and at least one known widget has a place on it, as on the panel. Otherwise the panel
 // packs it automatically (main.js buildLayout), so the editor shows that too.
-const ownUpright = (page) => page?.upright === true && (page.widgets || []).some((w) => catalog.widgets.some((cw) => cw.type === w.type) && gridLib.uprightPlace(w));
+const ownUpright = (page) => gridLib.hasUprightLayout(page, (w) => catalog.widgets.some((cw) => cw.type === w.type));
 // The upright screen the editor stands for: the preview phone (or an 800 × 1280 tablet) held upright.
 function uprightScreen() {
   const v = previewViewport(EDITOR_SCREENS.upright), opts = { tabletRows: tabletRowsOn() };
@@ -1487,7 +1495,7 @@ function dropUpright(page) {
   delete page.upright;
   for (const w of page.widgets || []) delete w.upright;
 }
-/** After a widget left the upright layout or the page: with no widget on it, the page goes back to automatic. */
+/** With no widget on its own upright layout, the page goes back to automatic. */
 function tidyUpright(page) {
   if (page.upright === true && !ownUpright(page)) dropUpright(page);
 }
@@ -1664,27 +1672,49 @@ function freeSpot(page, ww, hh, minW, minH, cols = gridCols(), rows = gridRows()
           if (!overlaps(page, null, x, y, w2, h2, at)) return { x, y, w: w2, h: h2 };
   return null;
 }
+/** Give older panels usable landscape coordinates for widgets they do not know to leave off. */
+function fitLandscapeFallbacks(page) {
+  const hidden = page.widgets.filter((w) => w.landscapeHidden === true);
+  if (!hidden.length) return;
+  const cols = catalog.cols || 12, rows = catalog.rows || 6;
+  const maxRows = tabletRowsOn() ? catalog.maxRows || 18 : rows;
+  const occupied = { widgets: page.widgets.filter((w) => w.landscapeHidden !== true) };
+  const position = (w) => w;
+  for (const w of hidden) {
+    if (w.x + w.w <= cols && w.y + w.h <= maxRows && !overlaps(occupied, w, w.x, w.y, w.w, w.h, position)) {
+      occupied.widgets.push(w);
+      continue;
+    }
+    const spot = (w.h <= rows ? freeSpot(occupied, w.w, w.h, w.w, w.h, cols, rows, position) : null)
+      || (maxRows > rows && w.h <= maxRows ? freeSpot(occupied, w.w, w.h, w.w, w.h, cols, maxRows, position) : null);
+    if (spot) {
+      Object.assign(w, spot);
+      occupied.widgets.push(w);
+    } else {
+      w.x = 0;
+      w.y = 0;
+    }
+  }
+}
 /** A free spot on the page's own upright layout for a widget of this landscape size (as wide as fits, area kept). */
 function uprightSpot(page, ww, hh, minW, minH, at = (o) => gridLib.uprightPlace(o)) {
   const cols = EDITOR_SCREENS.upright.cols, rows = EDITOR_SCREENS.upright.rows, size = gridLib.portraitSize({ w: ww, h: hh }, cols);
   return freeSpot(page, size.w, size.h, minW, minH, cols, rows, at);
 }
-/**
- * A spot for a new or copied widget on both layouts: the landscape page (the screen being edited, or the landscape
- * page while upright is) and, on a page with its own upright layout, that one too (left off it when it is full). On
- * an automatic upright layout the packing places it by itself.
- */
+/** Add to landscape, then to a custom upright layout if it has room. Automatic upright packs it itself. */
 function newWidgetSpot(page, ww, hh, minW, minH) {
   let spot;
   if (!uprightOn()) spot = freeSpot(page, ww, hh, minW, minH);
   else {
-    // the landscape rows every screen shows first; rows below them only when a tablet shows them (More rows on a
-    // tablet), since a phone in landscape never would
-    const land = (o) => o, cols = catalog.cols || 12;
-    spot = freeSpot(page, ww, hh, minW, minH, cols, catalog.rows || 6, land)
-      || (tabletRowsOn() ? freeSpot(page, ww, hh, minW, minH, cols, catalog.maxRows || 18, land) : null);
+    const landscape = gridLib.landscapePlace, cols = catalog.cols || 12;
+    // Prefer the landscape rows a phone can show before trying extra tablet rows.
+    spot = freeSpot(page, ww, hh, minW, minH, cols, catalog.rows || 6, landscape)
+      || (tabletRowsOn() ? freeSpot(page, ww, hh, minW, minH, cols, catalog.maxRows || 18, landscape) : null);
   }
-  if (spot && ownUpright(page)) spot.upright = uprightSpot(page, ww, hh, minW, minH);
+  if (spot && ownUpright(page)) {
+    const upright = uprightSpot(page, ww, hh, minW, minH);
+    if (upright) spot.upright = upright;
+  }
   return spot;
 }
 
@@ -1698,6 +1728,7 @@ function fitPages(pages) {
     p.widgets = (Array.isArray(p.widgets) ? p.widgets : []).filter((w) => w && typeof w === 'object' && !Array.isArray(w) && typeof w.type === 'string');
     for (const w of p.widgets) {
       if (typeof w.id !== 'string') w.id = '';
+      if (w.landscapeHidden !== true) delete w.landscapeHidden;
       const d = widgetDef(w.type);
       const cols = catalog.cols || 12, rows = catalog.maxRows || 18;
       w.w = gridNum(w.w, Math.min(d.minW, cols), cols, d.w);
@@ -1711,8 +1742,9 @@ function fitPages(pages) {
         u.x = gridNum(u.x, 0, uc - u.w, 0); u.y = gridNum(u.y, 0, ur - u.h, 0);
       }
     }
-    // like the panel, a page whose widgets have no upright place is arranged automatically upright
-    if (p.upright !== true || !p.widgets.some((w) => w.upright)) delete p.upright;
+    const placed = p.widgets.some((w) => w.upright);
+    if (p.upright !== true || !placed) delete p.upright;
+    fitLandscapeFallbacks(p);
   }
   return list;
 }
@@ -1907,6 +1939,7 @@ function applyEditorScreen() {
     for (const b of seg.children) {
       b.hidden = !tabletRowsOn() && (b.dataset.screen === 'tablet' || b.dataset.screen === 'wide');
       b.classList.toggle('on', b.dataset.screen === shown);
+      b.setAttribute('aria-pressed', String(b.dataset.screen === shown));
       // without the tablet screens the choice is just landscape or upright
       if (b.dataset.screen === 'phone') {
         b.dataset.i18n = tabletRowsOn() ? 's.pages.screen.phone' : 's.pages.screen.landscape';
@@ -1947,7 +1980,7 @@ function renderCanvas(plan = null) {
   canvas.classList.toggle('auto', upright && !own);
   p.widgets.forEach((w, i) => {
     const at = pos ? pos.get(w) : place(w);
-    if (!at) { if (upright) left.push(i); return; }
+    if (!at) { left.push(i); return; }
     if (at.x >= cols || at.y >= rows) { hidden++; return; }
     const ww = Math.min(at.w, cols - at.x), hh = Math.min(at.h, rows - at.y);
     const d = widgetDef(w.type);
@@ -1994,14 +2027,18 @@ function renderCanvas(plan = null) {
   // screen does not have. A tap puts one in the first free spot of the page's own layout, starting it if needed.
   const off = $('uprightOff');
   off.hidden = !left.length;
-  off.replaceChildren(...(left.length ? [h('span', { class: 'hint' }, t('s.pages.uprightLeftOff')), ...left.map((i) => {
+  off.replaceChildren(...(left.length ? [h('span', { class: 'hint' }, t(upright ? 's.pages.uprightLeftOff' : 's.pages.landscapeLeftOff')), ...left.map((i) => {
     const w = p.widgets[i], d = widgetDef(w.type);
     return h('button', { class: 'btn sm', onclick: () => {
-      const start = ownUpright(p) ? null : uprightPlan(p);
-      const spot = uprightSpot(p, w.w, w.h, d.minW, d.minH, start ? (o) => start.get(o) || null : undefined);
+      const start = upright && !ownUpright(p) ? uprightPlan(p) : null;
+      const spot = upright
+        ? uprightSpot(p, w.w, w.h, d.minW, d.minH, start ? (o) => start.get(o) || null : undefined)
+        : freeSpot(p, w.w, w.h, d.minW, d.minH);
       if (!spot) { toast(t('s.js.noFreeSpace'), true); return; }
       if (start) applyUpright(p, start);
-      w.upright = spot; selWidget = i; changed(); renderCanvas(); renderInspector();
+      if (upright) w.upright = spot;
+      else { Object.assign(w, spot); delete w.landscapeHidden; }
+      tidyUpright(p); selWidget = i; changed(); renderCanvas(); renderInspector();
     } }, rich(`${d.icon} ${d.name}`));
   })] : []));
 }
@@ -2093,10 +2130,10 @@ function addWidget(d) {
   const p = curPage();
   const spot = newWidgetSpot(p, d.w, d.h, d.minW, d.minH);
   if (!spot) { toast(t('s.js.noFreeSpace'), true); return; }
-  if (!spot.upright) delete spot.upright;
   p.widgets.push({ id: '', type: d.type, ...spot, options: defaultOptions(d.type) });
+  tidyUpright(p);
   selWidget = p.widgets.length - 1;
-  renderCanvas(); renderInspector(); renderTabsOnly(); changed();
+  changed(); renderCanvas(); renderInspector(); renderTabsOnly();
   $('pageTabs').querySelectorAll('.pt-n')[selPage].textContent = p.widgets.length;
 }
 
@@ -2128,21 +2165,27 @@ function renderInspector() {
     h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '8px' } },
       h('h3', { style: { margin: 0 } }, rich(`${d.icon} ${d.name}`)),
       h('div', { class: 'row', style: { gap: '6px' } },
-        ...(uprightOn() && at ? [h('button', { class: 'btn sm', title: t('s.js.leaveOffUprightHint'), onclick: () => {
-          const start = autoPlan();
-          if (start) applyUpright(p, start);
-          delete w.upright;
-          tidyUpright(p); // the last widget off: the page is arranged automatically again
-          renderCanvas(); renderInspector(); changed();
-        } }, t('s.js.leaveOffUpright'))] : []),
+        ...(at ? [h('button', { class: 'btn sm', title: uprightOn() && gridLib.landscapePlace(w) ? t('s.js.leaveOffUprightHint') : undefined, onclick: () => {
+          if (uprightOn()) {
+            const start = autoPlan();
+            if (start) applyUpright(p, start);
+            delete w.upright;
+          } else w.landscapeHidden = true;
+          tidyUpright(p);
+          selWidget = -1;
+          changed(); renderCanvas(); renderInspector();
+        } }, t(uprightOn() ? 's.js.leaveOffUpright' : 's.js.leaveOffLandscape'))] : []),
         h('button', { class: 'btn sm', onclick: () => {
           const spot = newWidgetSpot(p, w.w, w.h, d.minW, d.minH);
           if (!spot) { toast(t('s.js.noFreeSpaceCopy'), true); return; }
           const copy = { ...JSON.parse(JSON.stringify(w)), id: '', ...spot };
           if (!spot.upright) delete copy.upright;
-          p.widgets.push(copy); selWidget = p.widgets.length - 1; renderCanvas(); renderInspector(); changed();
+          delete copy.landscapeHidden;
+          p.widgets.push(copy); tidyUpright(p); selWidget = p.widgets.length - 1; changed(); renderCanvas(); renderInspector();
         } }, t('s.js.dup')),
-        h('button', { class: 'btn sm danger', onclick: () => { p.widgets.splice(selWidget, 1); tidyUpright(p); selWidget = -1; renderCanvas(); renderInspector(); changed(); } }, t('s.js.remove')))),
+        h('button', { class: 'btn sm danger', onclick: () => {
+          p.widgets.splice(selWidget, 1); tidyUpright(p); selWidget = -1; changed(); renderCanvas(); renderInspector();
+        } }, t('s.js.remove')))),
     h('p', { class: 'hint', style: { margin: '0 0 12px' } }, d.desc),
     ...d.options.filter((o) => optionShown(w, d, o)).flatMap((o) => [...(o.section ? [h('h4', { class: 'opt-section' }, o.section)] : []), optionField(w, o)]),
     appearanceEditor(w, () => [cfg.display?.appearance, p.appearance], t('s.js.widgetAppearance'), true),
@@ -4085,14 +4128,30 @@ function renderControlSettings() {
     : [field(t('s.cd.audio'),c,'allowListening','checkbox')];
   root.append(...listen,field(t('s.cd.power'),c,'allowPower','checkbox'),field(t('s.cd.radioLogos'),c,'allowOnlineRadioLogos','checkbox'),
     field(t('s.cd.linuxLevels'),c,'linuxLevels','checkbox'),h('p',{class:'hint'},t('s.cd.linuxLevelsHint')));
-  const spotify=h('details',{},h('summary',{},t('s.cd.spotifyConn')));
+  // Spotify wants the redirect address when the app is created, before there is a Client ID: shown from the start (#914)
+  const spotify=h('details',{id:'spotifyConn',ontoggle:()=>{spotifyOpen=spotify.open;}},h('summary',{},t('s.cd.spotifyConn')));
+  spotify.open=spotifyOpen;
+  const redirect=`http://127.0.0.1:${location.port || '8765'}/api/controls/spotify/callback`;
   const auth=h('p',{class:'hint'},t('s.cd.spotifyAuthHint'));
   spotify.append(field(t('s.cd.clientId'),c,'spotifyClientId'),field(t('s.cd.deviceId'),c,'spotifyDevice'),auth,
+    h('p',{class:'hint'},t('s.cd.registerRedirect')+' ',h('code',{class:'cmdline',id:'spotifyRedirect',title:t('s.wh.clickToCopy'),
+      onclick:async(e)=>{
+        // "Copied" only when it was; otherwise the address is selected, ready for Ctrl+C
+        const code=e.currentTarget; // null once the await below has let the event finish
+        try{if(!navigator.clipboard)throw new Error();await navigator.clipboard.writeText(redirect);toast(t('s.wh.copied'));}
+        catch(_){const range=document.createRange();range.selectNodeContents(code);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);}
+      }},redirect)),
     btn(t('s.cd.connect'),async()=>{
+      // saving rebuilds this section: it stays open, and the sign-in link goes under these buttons, not out of view (#933)
+      spotifyOpen=true;
       if(!await save())return; const j=await request('spotify/connect','GET');
-      const live=$('controlSettings');const result=h('p',{},t('s.cd.registerRedirect')+j.redirectUri,h('br'),h('a',{href:j.url,target:'_blank',rel:'noopener'},t('s.cd.continueSpotify')));live.prepend(result);
-    }),btn(t('s.cd.checkConn'),async()=>{const j=await request('spotify/state','GET');auth.textContent=j.connected?t('s.cd.connected'):j.error || t('s.cd.notConnected');}),
-    btn(t('s.cd.disconnect'),async()=>{await request('spotify/disconnect');auth.textContent=t('s.cd.disconnected');}));
+      const slot=$('spotifyResult');
+      if(slot)slot.replaceChildren(h('a',{href:j.url,target:'_blank',rel:'noopener'},t('s.cd.continueSpotify')));
+    }),btn(t('s.cd.checkConn'),async()=>{const j=await request('spotify/state','GET');
+      // "Connect Spotify in desktop settings" is the phone's wording; here it just means not connected yet
+      $('spotifyResult').textContent=j.connected?t('s.cd.connected'):(!j.error || j.error === 'Connect Spotify in desktop settings')?t('s.cd.notConnected'):j.error;}),
+    btn(t('s.cd.disconnect'),async()=>{await request('spotify/disconnect');$('spotifyResult').textContent=t('s.cd.disconnected');}),
+    h('p',{class:'hint',id:'spotifyResult','aria-live':'polite'}));
   root.append(spotify);
   // Plex: the server address and token stay on this computer; the token goes to the server only, never to the player
   const plexStatus=h('p',{class:'hint'});
@@ -4677,18 +4736,19 @@ async function loadInfo() {
     $('restartBtn').hidden = !lan.restartNeeded;
     renderUpdate(await (await fetch('/api/update')).json());
     renderWebhooks(lan);
-    const [claudeHook, codexHook, cursorHook, workbuddyHook] = await Promise.all([
+    const [claudeHook, codexHook, cursorHook, workbuddyHook, piHook] = await Promise.all([
       fetch('/api/claude/hook').then((r) => r.json()),
       fetch('/api/codex/hook').then((r) => r.json()),
       fetch('/api/cursor/hook').then((r) => r.json()),
       fetch('/api/workbuddy/hook').then((r) => r.json()),
+      fetch('/api/pi/hook').then((r) => r.json()),
     ]);
     // Cursor's hook can sit in several places (Windows and each running WSL distro): list the ones that have it
     cursorHook.path = (cursorHook.paths || []).filter((p) => p.installed).map((p) => p.path).join(', ');
     renderClaudeHookTargets(claudeHook.paths || []);
     // with other accounts, "Installed in" names the files that have it, like Cursor's
     if ((claudeHook.paths || []).length > 1) claudeHook.path = claudeHook.paths.filter((p) => p.installed).map((p) => p.path).join(', ');
-    for (const [name, hk] of [['claude', claudeHook], ['codex', codexHook], ['cursor', cursorHook], ['workbuddy', workbuddyHook]]) {
+    for (const [name, hk] of [['claude', claudeHook], ['codex', codexHook], ['cursor', cursorHook], ['workbuddy', workbuddyHook], ['pi', piHook]]) {
       $(`${name}HookState`).textContent = hk.installed ? t('s.claude.installedIn', { path: hk.path }) : t('s.claude.notInstalled');
       const btn = $(`${name}HookBtn`);
       btn.dataset.i18n = hk.installed ? 's.claude.removeHook' : 's.claude.installHook';
@@ -4719,6 +4779,9 @@ function fillDefaults() {
   cfg.steam ??= { enabled: false };
   cfg.stocks ??= [];
   cfg.workBuddy = { sessions: false, phoneApprovals: false, onlyWhenAway: false, timeoutSec: 90, showProgress: false, shareSessionTitles: false, ...cfg.workBuddy };
+  // Pi and Gentle Shell ask through the same hook; the switches are what tells the two prompts apart
+  cfg.pi = { sessions: false, shareSessionTitles: false, phoneApprovals: false, ...cfg.pi };
+  cfg.gentleShell = { sessions: false, shareSessionTitles: false, phoneApprovals: false, ...cfg.gentleShell };
 }
 
 async function load() {
@@ -4868,7 +4931,7 @@ $('restartBtn').onclick = async () => {
   };
   setTimeout(wait, 1500);
 };
-for (const name of ['codex', 'claude', 'cursor', 'workbuddy']) $(`${name}HookBtn`).onclick = async () => {
+for (const name of ['codex', 'claude', 'cursor', 'workbuddy', 'pi']) $(`${name}HookBtn`).onclick = async () => {
   // the agent installs with the saved settings (the seconds to answer, Cursor's "Also watch Cursor in WSL"): an
   // unsaved change would be silently left out
   if (JSON.stringify(cfg) !== saved) { toast(t('s.js.saveFirst'), true); return; }
@@ -4876,7 +4939,7 @@ for (const name of ['codex', 'claude', 'cursor', 'workbuddy']) $(`${name}HookBtn
   const r = await fetch(`/api/${name}/hook`, { method: remove ? 'DELETE' : 'POST' });
   const j = await r.json().catch(() => ({}));
   const successKey = remove ? 's.approvals.hookRemoved' : name === 'codex' ? 's.approvals.codexHookInstalled' : 's.approvals.hookInstalled';
-  r.ok ? toast(t(successKey, { agent: { codex: 'Codex', cursor: 'Cursor', workbuddy: 'WorkBuddy' }[name] || 'Claude Code' }))
+  r.ok ? toast(t(successKey, { agent: { codex: 'Codex', cursor: 'Cursor', workbuddy: 'WorkBuddy', pi: 'Pi' }[name] || 'Claude Code' }))
     : toast(j.error || t('s.approvals.hookError'), true);
   loadInfo();
 };

@@ -125,7 +125,7 @@ public sealed class AgentConfig
             p.Id, p.Title, p.Icon, p.Enabled, p.IdleSec, p.Appearance, p.PhotoBg, p.Upright,
             widgets = (p.Widgets ?? []).Select(w => new
             {
-                w.Id, w.Type, w.X, w.Y, w.W, w.H, w.Appearance, w.Upright,
+                w.Id, w.Type, w.X, w.Y, w.W, w.H, w.Appearance, w.Upright, w.LandscapeHidden,
                 // command widgets: only what the panel shows; the scripts (command, commandUnix, …) stay on this computer
                 options = StackWidgets.PublicOptions(w),
             }),
@@ -472,6 +472,11 @@ public sealed class PiConfig
     /// <summary>Show each Pi session's title on the phone. The title is the name Pi wrote for the session, so it
     /// stays off the phone until you turn it on, like Antigravity's.</summary>
     public bool ShareSessionTitles { get; set; }
+    /// <summary>Show the Pi tool calls that change something on this computer on the phone, with Allow / Deny (needs
+    /// the Pi hook, see Settings › General). No answer leaves the call alone, so this only ever adds a way to stop one
+    /// (off by default).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool PhoneApprovals { get; set; }
 }
 
 public sealed class GentleShellConfig
@@ -483,6 +488,10 @@ public sealed class GentleShellConfig
     /// the phone until you turn it on, like Pi's.</summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShareSessionTitles { get; set; }
+    /// <summary>Show the Gentle Shell tool calls that change something on this computer on the phone, with Allow / Deny
+    /// (the same hook as Pi's, installed into Gentle Shell's own agent folder; off by default).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool PhoneApprovals { get; set; }
 }
 
 public sealed class AntigravityConfig
@@ -621,13 +630,16 @@ public sealed class WidgetConfig
     public Dictionary<string, JsonElement>? Options { get; set; }
     /// <summary>Its place on the page's own upright layout (<see cref="PageConfig.Upright"/>); null = left off it.</summary>
     public GridPlace? Upright { get; set; }
+    /// <summary>Leave this widget off landscape while keeping its upright place and options.</summary>
+    [JsonConverter(typeof(OptionalTrueJsonConverter))]
+    public bool? LandscapeHidden { get; set; }
 
     public JsonElement? Opt(string key) => Options is not null && Options.TryGetValue(key, out var v) ? v : null;
     public string? Str(string key) => Opt(key) is { ValueKind: JsonValueKind.String } v ? v.GetString() : null;
     public int? Int(string key) => Opt(key) is { ValueKind: JsonValueKind.Number } v && v.TryGetDouble(out var d) ? (int)d : null;
     public bool? Bool(string key) => Opt(key) is { } v ? v.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null } : null;
     public void Set(string key, object? value) => (Options ??= [])[key] = JsonSerializer.SerializeToElement(value);
-    public WidgetConfig Clone() => new() { Id = Id, Type = Type, X = X, Y = Y, W = W, H = H, Appearance = Appearance?.Clone(), Options = Options?.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()), Upright = Upright?.Clone() };
+    public WidgetConfig Clone() => new() { Id = Id, Type = Type, X = X, Y = Y, W = W, H = H, Appearance = Appearance?.Clone(), Options = Options?.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()), Upright = Upright?.Clone(), LandscapeHidden = LandscapeHidden };
 }
 
 /// <summary>A widget's cells on a grid: column, row, width and height.</summary>
@@ -1325,6 +1337,7 @@ public sealed partial class ConfigStore(string path)
             foreach (var w in supportedWidgets)
             {
                 w.Appearance?.Normalize(widget: true);
+                if (w.LandscapeHidden != true) w.LandscapeHidden = null;
                 var (minW, minH) = Catalog.MinSize(w.Type);
                 w.W = Math.Clamp(w.W, Math.Min(minW, Catalog.Cols), Catalog.Cols);
                 w.H = Math.Clamp(w.H, Math.Min(minH, Catalog.MaxRows), Catalog.MaxRows);
@@ -1688,4 +1701,21 @@ internal sealed class OptInBoolJsonConverter : JsonConverter<bool>
 
     public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options) =>
         writer.WriteBooleanValue(value);
+}
+
+/// <summary>Keep optional layout flags out of legacy layouts unless they are explicitly enabled.</summary>
+internal sealed class OptionalTrueJsonConverter : JsonConverter<bool?>
+{
+    public override bool? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.True) return true;
+        reader.Skip();
+        return null;
+    }
+
+    public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options)
+    {
+        if (value == true) writer.WriteBooleanValue(true);
+        else writer.WriteNullValue();
+    }
 }
