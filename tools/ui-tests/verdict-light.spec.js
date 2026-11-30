@@ -1,19 +1,19 @@
 const { test, expect } = require('@playwright/test');
 
 // C6: the WorkBuddy light. It sits in the AI sessions widget's own header, follows only WorkBuddy's rows, and exists
-// only behind WorkBuddy's own "show progress" switch. Its colour must never animate, and it must show nothing at all
+// only when WorkBuddy sessions and progress are shared. Its colour must never animate, and it must show nothing at all
 // before a work frame has arrived (a green dot would claim "all clear" about a computer it cannot see).
-async function load(page, { showProgress = true } = {}) {
-  await page.addInitScript((show) => {
+async function load(page, { sessions = true, showProgress = true } = {}) {
+  await page.addInitScript((workBuddy) => {
     const config = JSON.stringify({
       night: { enabled: false }, rules: [], shortcuts: [], display: { language: 'en' },
-      workBuddy: { sessions: true, phoneApprovals: false, onlyWhenAway: false, showProgress: show },
+      workBuddy,
       pages: [{ id: 'one', title: 'One', widgets: [{ id: 's', type: 'sessions', x: 0, y: 0, w: 7, h: 6, options: {} }] }],
     });
     localStorage.clear();
     localStorage.setItem('cfg', config);
     localStorage.setItem('pb-demo-config', config);
-  }, showProgress);
+  }, { sessions, showProgress, phoneApprovals: false, onlyWhenAway: false });
   await page.goto('/panel/');
   await expect(page.locator('.w-sessions')).toBeVisible();
 }
@@ -91,6 +91,27 @@ test('the light is absent while the show-progress switch is off', async ({ page 
   await setRows(page, [{ status: 'failed' }]);
   await expect(page.locator('.w-sessions')).toBeVisible();
   await expect(page.locator('.w-sessions .wb-light')).toHaveCount(0);
+});
+
+test('turning session sharing off removes the light without a page reload', async ({ page }) => {
+  await load(page, { sessions: false });
+  const light = page.locator('.w-sessions .wb-light');
+  await setRows(page, [{ status: 'busy' }]);
+  await expect(light).toHaveCount(0);
+
+  const shareSessions = (sessions) => page.evaluate(async (enabled) => {
+    const config = JSON.parse(localStorage.getItem('pb-demo-config'));
+    config.workBuddy.sessions = enabled;
+    localStorage.setItem('pb-demo-config', JSON.stringify(config));
+    await (await import('/panel/main.js')).loadConfig();
+  }, sessions);
+
+  await shareSessions(true);
+  await setRows(page, [{ status: 'busy' }]);
+  await expect(light).toHaveAttribute('data-light', 'amber');
+  await shareSessions(false);
+  await expect(page.locator('.w-sessions')).toBeVisible();
+  await expect(light).toHaveCount(0);
 });
 
 // A WorkBuddy chat sitting on a question still reads `busy` in its row, so the row alone can never say "this needs a

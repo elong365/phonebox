@@ -674,13 +674,11 @@ W.codexbar = W.quotas;
 W.sessions = {
   needs: ['work', 'tick'],
   create(box) {
-    // The WorkBuddy light lives in this widget's own header, between the title and the headline, and only while
-    // Settings › WorkBuddy › "Show each chat's task progress…" is on: the same switch that lets a row carry its task
-    // list, which is what the light summarises. Off means the element is not in the DOM at all — a grey dot would say
-    // "nothing to report", and the truth there is "this is turned off".
+    // The WorkBuddy light lives in this widget's own header and only exists while WorkBuddy sessions and task
+    // progress are both shared. A grey dot would say "nothing to report", not "this is turned off".
     // Nothing is judged before the first work frame, so the dot is hidden until one arrives: a green dot on a phone
     // that cannot see the computer would claim "all clear" about work it knows nothing about.
-    const light = cfg.workBuddy?.showProgress === true ? h('span', 'wb-light') : null;
+    const light = cfg.workBuddy?.sessions === true && cfg.workBuddy.showProgress === true ? h('span', 'wb-light') : null;
     if (light) light.hidden = true;
     // The last colour written, not the dataset's: the first paint must name itself to a screen reader even when it is
     // green, which is also the colour a fresh span would carry — a comparison against the DOM would skip that write.

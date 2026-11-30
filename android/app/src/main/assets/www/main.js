@@ -1213,12 +1213,21 @@ export function paceInfo(l) {
 export const S_ORDER = { waiting: 0, failed: 1, busy: 2, shell: 3, completed: 4, stopped: 4, idle: 5, unknown: 6 };
 export const prevStatus = new Map();
 export let workLoaded = false;
+let workBuddyBusyAt = new Map();
+const validAgentTime = (ms) => Number.isFinite(ms) && ms > 0;
 
 /** Vibrates and shows a toast when a session finishes or starts waiting for input; the finish toast can be turned off. */
 export function notifyTransitions(sessions, changes = null) {
   let finished = 0;
+  const nextBusyAt = new Map();
   for (const s of sessions) {
     const before = prevStatus.get(s.id);
+    if (s.tool === 'workbuddy' && s.id && s.status === 'busy') {
+      // Keep the first busy frame's agent time, even if it is missing: later heartbeats can advance `since`.
+      const at = workBuddyBusyAt.has(s.id) ? workBuddyBusyAt.get(s.id)
+        : validAgentTime(s.turnStartedAt) ? s.turnStartedAt : s.since;
+      nextBusyAt.set(s.id, at);
+    }
     if (workLoaded && before && before !== s.status) {
       if (s.status === 'waiting') {
         buzz('0,90,90,90,90,160');
@@ -1242,7 +1251,9 @@ export function notifyTransitions(sessions, changes = null) {
         // into one toast: toast() draws into a single element, so a second call would replace the first outright and
         // the session's name would never be seen — and the summary would show even with the finish toast turned off.
         if (cfg.display?.finishToast !== false) {
-          const c = s.id ? changes?.[s.id] : null;
+          const busyAt = workBuddyBusyAt.get(s.id);
+          const change = s.id ? changes?.[s.id] : null;
+          const c = validAgentTime(busyAt) && validAgentTime(change?.at) && change.at >= busyAt ? change : null;
           const detail = c ? tpv('changed {n} files · +{add} −{del}', { n: c.files, add: c.additions, del: c.deletions }) : '';
           const done = t('panel.sessionFinished', { name: s.name });
           const line = detail ? done + ' · ' + detail : done;
@@ -1256,6 +1267,7 @@ export function notifyTransitions(sessions, changes = null) {
     }
     prevStatus.set(s.id, s.status);
   }
+  workBuddyBusyAt = nextBusyAt;
   if (finished > 0 && cfg.display?.finishSound) chime(cfg.display.finishSoundVolume ?? 70, true);
   workLoaded = true;
 }
@@ -1927,10 +1939,9 @@ export function buildLayout() {
   document.documentElement.style.setProperty('--pb-rows', String(designed.rows));
   const h12 = hour12();
   // the active language belongs in the key: the widgets render their texts once, when they are created; so does the
-  // Home Assistant address, which the dashboard widget reads once, and WorkBuddy's show-progress switch, which decides
-  // whether the sessions widget builds its light at all — without it here, turning the switch on in the settings page
-  // would leave the light missing until the phone reloaded.
-  const key = JSON.stringify([next, cfg.shortcuts, cfg.homeAssistant, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, cfg.workBuddy?.showProgress, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
+  // Home Assistant address, which the dashboard widget reads once, and the two WorkBuddy switches that decide
+  // whether the sessions widget builds its light.
+  const key = JSON.stringify([next, cfg.shortcuts, cfg.homeAssistant, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, cfg.workBuddy?.sessions, cfg.workBuddy?.showProgress, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
   if (key === layoutKey) return;
   layoutKey = key;
   lastHour12 = h12;

@@ -13,18 +13,21 @@ async function load(page, language = 'en') {
   await page.evaluate(() => import('/panel/main.js'));
 }
 
+const CHANGE_AT = 1_700_000_000_000;
+
 // Moves one made-up WorkBuddy chat from busy to completed carrying the given change summary, as the work poll would.
-const finish = (page, change) => page.evaluate(async (c) => {
+const finish = (page, change, busy = [{ since: CHANGE_AT - 1 }], end = {}) => page.evaluate(async ({ c, busyRows, terminal }) => {
   const { notifyTransitions } = await import('/panel/main.js');
+  window.onAppPause(true);
   document.getElementById('toast').className = 'toast';
-  const row = { id: 'workbuddy:tap-test', tool: 'workbuddy', name: 'Night build', status: 'busy', recent: true };
-  notifyTransitions([row], null);
-  notifyTransitions([{ ...row, status: 'completed' }], { 'workbuddy:tap-test': c });
+  const row = { id: 'workbuddy:tap-test', tool: 'workbuddy', name: 'Night build', recent: true };
+  for (const b of busyRows) notifyTransitions([{ ...row, status: 'busy', ...b }]);
+  notifyTransitions([{ ...row, status: 'completed', ...terminal }], { [row.id]: c });
   const t = document.getElementById('toast');
   return { on: t.classList.contains('on'), tap: t.classList.contains('tap'), text: t.textContent };
-}, change);
+}, { c: change, busyRows: busy, terminal: end });
 
-const summary = (files, additions, deletions, names) => ({ files, additions, deletions, at: 1_700_000_000_000, names });
+const summary = (files, additions, deletions, names) => ({ files, additions, deletions, at: CHANGE_AT, names });
 
 const three = summary(3, 127, 40, [
   { name: 'main.js', action: 'modify', additions: 96, deletions: 31 },
@@ -58,6 +61,36 @@ test('a finish toast carrying a change summary offers a tap, and tapping it list
   await expect(page.locator('#toast .tmsg')).toContainText('changed 3 files · +127 −40');
   // the toast is still up while it is open, and the chevron has turned
   await expect(page.locator('#toast')).toHaveClass(/\bopen\b/);
+});
+
+test('an earlier turn’s summary is not reused when the same chat finishes again', async ({ page }) => {
+  await load(page);
+  const first = await finish(page, three, [{ since: CHANGE_AT }]);
+  expect(first.tap).toBe(true);
+  const second = await finish(page, three, [{ since: CHANGE_AT + 1 }], { status: 'stopped' });
+  expect(second).toEqual({ on: true, tap: false, text: 'Night build finished' });
+});
+
+test('later busy heartbeats do not move the change cutoff', async ({ page }) => {
+  await load(page);
+  const r = await finish(page, three, [{ since: CHANGE_AT - 1 }, { since: CHANGE_AT + 1 }]);
+  expect(r.tap).toBe(true);
+  expect(r.text).toContain('changed 3 files');
+});
+
+test('a valid turn start takes precedence over the first busy row’s since', async ({ page }) => {
+  await load(page);
+  const r = await finish(page, three, [{ since: CHANGE_AT + 1, turnStartedAt: CHANGE_AT }]);
+  expect(r.tap).toBe(true);
+});
+
+test('missing times leave a plain finish toast', async ({ page }) => {
+  await load(page);
+  const noBusyTime = await finish(page, three, [{ since: 0 }, { since: CHANGE_AT - 1 }], { since: CHANGE_AT });
+  expect(noBusyTime).toEqual({ on: true, tap: false, text: 'Night build finished' });
+  const { at, ...noAt } = three;
+  const noChangeTime = await finish(page, noAt);
+  expect(noChangeTime).toEqual({ on: true, tap: false, text: 'Night build finished' });
 });
 
 test('the file list shows names only, never the folder a path would name', async ({ page }) => {
