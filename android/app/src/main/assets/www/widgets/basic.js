@@ -848,6 +848,19 @@ W.sessions = {
         .map(([label, value]) => h('div', 'session-cell', h('span', null, tp(label)), h('strong', null, value)))));
       if (s.tool === 'codex' || s.tool === 'grok' || (s.tool === 'antigravity' && s.totalTokens != null) || ((s.tool === 'pi' || s.tool === 'gentle-shell') && s.totalTokens != null)) panel.append(h('p', 'session-note', tp('Token totals are for this local session, not your account allowance.')));
       if (s.tool === 'workbuddy') stopConversation = workbuddyCheck(panel, s);
+      // WorkBuddy step list: each step's name and status, shown when titles are shared
+      const prog = D.work?.progress?.[s.id];
+      if (prog && prog.steps && prog.steps.length > 0) {
+        panel.append(h('div', 'session-section', tp('Steps')));
+        const list = h('div', 'session-steps');
+        for (const step of prog.steps) {
+          const mark = step.status === 'completed' ? '✓' : step.status === 'in_progress' ? '◌' : '○';
+          const cls = 'step-row step-' + step.status;
+          const sub = step.subject || '—';
+          list.append(h('div', cls, h('span', 'step-mark', mark), h('span', 'step-subject', sub)));
+        }
+        panel.append(list);
+      }
       if (s.tool === 'claude') stopConversation = conversationSection(panel, s);
       backdrop.append(panel);
       document.body.append(backdrop);
