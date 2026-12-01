@@ -363,6 +363,8 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.Equal(1, entry.GetProperty("done").GetInt32());
         Assert.Equal(2, entry.GetProperty("total").GetInt32());
         Assert.Equal("Sum the quarter", entry.GetProperty("current").GetString());
+        // the steps list is carried when titles are on
+        Assert.True(entry.TryGetProperty("steps", out var steps) && steps.ValueKind == JsonValueKind.Array);
     }
 
     /// <summary>The two switches, end to end as the phone reads them: progress on and titles off must still deliver
@@ -384,6 +386,8 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.Equal(1, entry.GetProperty("done").GetInt32());
         Assert.Equal(2, entry.GetProperty("total").GetInt32());
         Assert.Equal(JsonValueKind.Null, entry.GetProperty("current").ValueKind);
+        // steps must be an empty array when titles are off
+        Assert.True(entry.TryGetProperty("steps", out var steps) && steps.ValueKind == JsonValueKind.Array && steps.GetArrayLength() == 0);
         // the subject reached nothing else in the frame either
         Assert.DoesNotContain("Sum the quarter", JsonSerializer.Serialize(WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home)));
     }
@@ -635,6 +639,44 @@ public sealed class WorkBuddyTasksTests : IDisposable
             {"name":"zzz","leadSessionId":"zzz-lead"}
             """);
         Assert.NotNull(WorkBuddyTasks.For("zzz-lead", _home));
+    }
+
+    [Fact]
+    public void TheStepsListCarriesEveryStepsSubjectAndStatus()
+    {
+        var dir = TaskDir("steps");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+        File.WriteAllText(Path.Combine(dir, "2.json"), """
+            {"subject":"Sum the quarter","status":"in_progress","id":"2"}
+            """);
+        File.WriteAllText(Path.Combine(dir, "3.json"), """
+            {"subject":"Write the summary","status":"pending","id":"3"}
+            """);
+
+        var progress = WorkBuddyTasks.For("steps", _home, titles: true);
+        Assert.NotNull(progress);
+        Assert.Equal(3, progress!.Value.Steps.Count);
+        Assert.Equal("Read the spreadsheet", progress.Value.Steps[0].Subject);
+        Assert.Equal("completed", progress.Value.Steps[0].Status);
+        Assert.Equal("Sum the quarter", progress.Value.Steps[1].Subject);
+        Assert.Equal("in_progress", progress.Value.Steps[1].Status);
+        Assert.Equal("Write the summary", progress.Value.Steps[2].Subject);
+        Assert.Equal("pending", progress.Value.Steps[2].Status);
+    }
+
+    [Fact]
+    public void StepsListIsEmptyWhenTitlesAreOff()
+    {
+        var dir = TaskDir("steps-off");
+        File.WriteAllText(Path.Combine(dir, "1.json"), """
+            {"subject":"Read the spreadsheet","status":"completed","id":"1"}
+            """);
+
+        var progress = WorkBuddyTasks.For("steps-off", _home, titles: false);
+        Assert.NotNull(progress);
+        Assert.Empty(progress!.Value.Steps);
     }
 
     private string TaskDir(string sessionId) =>
