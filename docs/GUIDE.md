@@ -354,6 +354,15 @@ Double-click the tray icon on Windows (or open <http://127.0.0.1:8765>):
 
 <p align="center"><img src="screenshots/settings-editor.png" width="900" alt="The layout editor"></p>
 
+The index on the left lists every setting once, grouped into **Layout**, **Widgets & data**, **Connections**, **Device**,
+**AI agents** and **System**. Opening one shows only that setting, under its area and name, so the list stays on screen
+instead of one page of every card in the section. **Filter settings** narrows the list by name and by the values it shows,
+so typing `off` keeps every entry that says Off. An entry with one value to report states it on the right while it is
+closed, so you can see what is on and what was never set without opening anything. **All sections** at the bottom of the
+list still opens Webhooks, the whole General section and Advanced; a link such as
+`http://127.0.0.1:8765/settings/#s/device/night` opens one setting directly, and `#general` keeps working as before.
+Save stays one action for every change made anywhere on the page.
+
 - **Pages**: add pages from templates, reorder, show/hide, export and import them as files, choose how long each page
   may stay before the panel goes home; arrange widgets on a phone-sized canvas (drag to move, drag
   the corner to resize) and set their options. The widget palette is grouped by category and searchable.
@@ -583,6 +592,26 @@ With other Claude Code accounts set up (the folders under **Other Claude Code ac
 hook* also write the `settings.json` of each of those folders that exists, with the same backup. The settings list
 those files under the button before you press it, and a folder that doesn't exist is skipped, never created. Remove
 the hook before you delete an account: *Remove hook* only reaches the folders still in the list.
+
+Claude Code inside WSL reads its hooks from the distro's own `~/.claude/settings.json`. With **Also watch Claude Code in
+WSL** on, *Install hook* writes the same hooks there too (with `curl` instead of `curl.exe`), in each running distro
+where Claude Code has been used (its home has a `~/.claude` folder); the settings list those files under the button
+before you press it. PhoneBox remembers the distros it installed to, so *Remove hook* still takes the hooks off there
+after WSL watching is turned off (once the distro runs: a stopped distro is never started for it). With WSL watching
+off and no hook installed in a distro, the settings page does not look into WSL at all. The hooks reach the agent on
+`127.0.0.1`, which works when WSL shares the loopback with Windows (`networkingMode=mirrored` in `.wslconfig`);
+otherwise they fail and Claude Code asks in the terminal as usual (the settings say so under the button); `curl`
+must be installed in the distro. Start the distro before you press *Install hook*. If the hook is already installed
+on Windows when you turn WSL watching on, the button shows *Remove hook*: press it, then *Install hook*, so the
+distro gets the hooks too.
+
+Writing into a distro goes through `\\wsl.localhost`, which leaves a replaced file readable by every user in the
+distro, so PhoneBox sets `settings.json` and its `.phonebox.bak` back to `600` right after, with `chmod` run in the
+distro through `wsl.exe`. If that fails, the distro stays listed with the hook and *Remove hook* tries again. A
+`settings.json` that is a symlink (dotfiles managed with stow or home-manager) can't be followed from Windows:
+PhoneBox leaves it, and the file it points to, alone and says so, and the hooks then have to be added inside the
+distro. *Remove hook* rewrites only a file that has PhoneBox's hooks; any other file, an empty one too, stays exactly
+as it is.
 
 WorkBuddy has its own controls under **Settings › General › AI coding agent permission prompts**.
 Turn on **Ask on the phone** in the WorkBuddy section. Enable **Allow WorkBuddy approvals on the phone**

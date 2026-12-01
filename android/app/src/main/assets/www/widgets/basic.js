@@ -54,8 +54,8 @@ W.clock = {
 
 W.weather = {
   needs: ['weather'],
-  create(box) {
-    const wx = wxBlock();
+  create(box, { o }) {
+    const wx = wxBlock({ humidity: o.humidity === true });
     box.append(wx);
     return { update: () => wx.update() };
   },
@@ -109,8 +109,9 @@ W.forecast = {
 
 W.media = {
   needs: ['state', 'fast', 'media'], // 'media': the agent reads the players every second while this is on screen
-  create(box) {
+  create(box, { o }) {
     box.innerHTML = mediaHtml();
+    box.classList.toggle('media-centered', o.align === 'center');
     const q = (s) => box.querySelector(s);
     const img = q('.art'), vol = q('.volr');
     const sourceIcon = q('.m-source-icon');
