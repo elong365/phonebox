@@ -158,10 +158,10 @@ people who proposed or prototyped something are credited in the [changelog](../C
   trigger when a WorkBuddy chat fails or finishes (a fresh pull request from current `main`, after
   [#703](https://github.com/ersinkoc/phonebox/pull/703)).
 - **Reliable WorkBuddy finish detection**: with WorkBuddy 5.11.3 the agent reads each chat's own files, and a file
-  without an explicit completion state is shown as busy or unknown — the finish and failed toasts and the rule
-  trigger only fire when WorkBuddy itself writes a `finished` or `failed` marker, so a row that is still running
-  does not toast "finished". When WorkBuddy gains such a marker, the toast and rule can fire from it without a
-  second source of truth ([#700](https://github.com/ersinkoc/phonebox/issues/700)).
+  without an explicit completion state is shown as busy or unknown — the finish and failed
+  toasts only fire when WorkBuddy itself writes a `finished` or `failed` marker, so a row that is still running
+  does not toast "finished". When WorkBuddy gains such a marker, the toast can fire from it without a
+  second source of truth ([#700](https://github.com/ersinkoc/phonebox/pull/700)).
 
 - **Popup pages** ([#941](https://github.com/ersinkoc/phonebox/issues/941), with
   [#942](https://github.com/ersinkoc/phonebox/issues/942)): a page shown over the current one, opened by a tap on a

@@ -382,7 +382,8 @@ public sealed class WorkBuddyChangesTests : IDisposable
         var brokenPath = Path.Combine(_home, ".workbuddy", "changes-index", "broken.json");
         FileStream held;
         try { held = new FileStream(brokenPath, FileMode.Open, FileAccess.Read, FileShare.None); }
-        catch (IOException) { return; }   // this filesystem does not enforce exclusive opens: nothing to observe
+        // without exclusive opens no read fails, so the row never breaks and there is nothing to observe
+        catch (IOException) { return; }
         using (held)
         {
             var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance),

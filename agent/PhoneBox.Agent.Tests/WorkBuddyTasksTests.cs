@@ -412,7 +412,8 @@ public sealed class WorkBuddyTasksTests : IDisposable
             """);
         FileStream held;
         try { held = new FileStream(brokenFile, FileMode.Open, FileAccess.Read, FileShare.None); }
-        catch (IOException) { return; }   // this filesystem does not enforce exclusive opens: nothing to observe
+        // without exclusive opens no read fails, so the row never breaks and there is nothing to observe
+        catch (IOException) { return; }
         using (held)
         {
             var cfg = new ConfigStore(ConfigFile(showProgress: true));
