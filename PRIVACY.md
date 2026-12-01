@@ -297,7 +297,7 @@ What each of the two folders is read for:
   chats, and show "changed 3 files · +127 −40" with the list of file names behind a tap. A recorded path is the full
   path on this computer and contains your user name, so **only each file's own name is kept** and the folder is
   discarded before anything leaves this computer — and those names are sent only while the titles switch is on. Diff
-  text is not read, not stored and never sent. A record is parsed once and then answered from memory until its own
+  text is parsed but never kept or sent. A record is parsed once and then answered from memory until its own
   write time moves, and a record over 4 MB is skipped unread.
 
 Both are per-chat facts about your own work, so both switches start off. `~/.workbuddy/models.json` is never opened: it
