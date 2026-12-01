@@ -4,6 +4,7 @@
 import { designGrid, gridForViewport, hasUprightLayout, landscapePlace, placeWidget, portraitLayout, uprightPlace, UPRIGHT_COLS, UPRIGHT_ROWS, widgetsOnGrid } from './grid.js';
 import { W } from './registry.js';
 import './appearance.js';
+import { batteryReminder } from './battery-reminder.js';
 import { cached } from './widgets/helpers.js';
 import './widgets/basic.js';
 import './widgets/stack.js';
@@ -65,7 +66,7 @@ export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
 const BRIDGE = ['battery', 'buzz', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setBrightness', 'setHomeScreen', 'setOrientation',
-  'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest'];
+  'setPinned', 'setVolumeKeys', 'setStandby', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest', 'nextAlarm', 'openAlarms'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
   .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
 // Live preview inside the agent's layout editor: the layout comes from the editor (unsaved), not from the agent.
@@ -109,6 +110,7 @@ export let lastUserTouch = 0;     // last real touch or key (rules wait a while 
 export let wakeUntil = 0;
 export let rulesPaused = null;    // unix ms until which the agent's rules are paused
 export let nightOn = null;
+let refreshBatteryReminder;
 // AOD (#859): the night screen turned on by hand from the overview and kept until it is turned off, with a weather line.
 // Only on the phone: kept in the WebView's storage, and a storage that can't be read means off.
 export let aodOn = !PREVIEW && store.get('aod', false) === true;
@@ -1923,7 +1925,7 @@ export function handleEvent(e) {
 
 export const WIDGET_ICONS = { camera: '📹', dictate: '🎙️', spectrum: '📶', 'app-console': '🎛️', discord: '💬', 'discord-bar': '🔊', steam: '👥', 'steam-activity': '🔔', slack: '💼', rules: '⚡', chargecare: '🔋', nextup: '⏭️', moon: '🌙', wordclock: '🔤', clock: '🕒', weather: '⛅', forecast: '🌦️', media: '🎵', lyrics: '🎤', stat: '📈', gauge: '⏲️', chart: '📊', meters: '💾', gpu: '🎮', quotas: '✳️', sessions: '🤖', 'llama-swap': '🦙',
   github: '🐙', processes: '⚙️', shortcuts: '🎛️', button: '🔘', worldclock: '🌍', calendar: '📅', pomodoro: '🍅', focushistory: '📈', countdown: '⏳', note: '📝', command: '💻',
-  push: '📡', mqtt: '🛰️', inbox: '📬', label: '🔤', analog: '🕰️', progress: '📆', stopwatch: '⏱️', timer: '⏲️', counter: '🔢', breathe: '🫁', quote: '💬',
+  push: '📡', mqtt: '🛰️', inbox: '📬', label: '🔤', analog: '🕰️', progress: '📆', stopwatch: '⏱️', timer: '⏲️', alarm: '⏰', counter: '🔢', breathe: '🫁', quote: '💬',
   checklist: '✅', battery: '🔋', topprocs: '🔥', quotaring: '🎯', volume: '🔊', sun: '🌅', air: '🍃', 'prayer-times': '🕌', hackernews: '📰', hadash: '🏡', feeds: '🗞️', photos: '🖼️', exchange: '💱', crypto: '🪙', image: '🖼️', pcswitch: '🖥️', pagebuttons: '🧭', 'plex-queue': '🎛️', 'plex-playlists': '🎶' };
 
 // ================================================================= pages
@@ -1932,6 +1934,8 @@ export let pages = [];       // enabled pages
 export let mounted = [];     // { pi, def, inst, ctx, dirty }
 export let layoutKey = '';
 export let curPage = 0;
+// true until the panel first leaves the page it opened on (see buildLayout)
+let openedOnHome = true;
 let lastHour12 = null;
 
 export const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
@@ -2027,7 +2031,12 @@ export function buildLayout() {
     sec.dataset.id = p.id;
     pager.appendChild(sec);
   });
-  const idx = Math.max(0, pages.findIndex((p) => p.id === prevId));
+  // a new layout keeps the page that was showing; the first one (the app just opened), or one without that page, starts
+  // on the home page (this device's own, else the one for all devices), the page the idle return and Back key go to.
+  // Until the panel leaves the page it opened on, a new layout goes to the home page too: the first one is built from
+  // the cached settings, and the agent's may name another home page
+  const kept = openedOnHome ? -1 : pages.findIndex((p) => p.id === prevId);
+  const idx = kept >= 0 ? kept : homeIndex();
   if (pagePaused && (pages.length < 2 || (pausedPageId && pages[idx]?.id !== pausedPageId))) {
     pagePaused = false;
     pausedPageId = null;
@@ -2355,10 +2364,19 @@ export function updateDots() {
 }
 
 export let snapTimer = 0;
+// The page goPage() takes the pager to, for a moment (a smooth scroll lands a little later). Any other page change is a
+// swipe, and counts as a touch for the idle timer (#1015): a swipe that starts on a Custom HTML widget scrolls the pager
+// natively while its pointer and touch events stay inside the widget's frame, so the panel's own listeners never see it.
+let goingTo = null; // { page, until }
+/** A touch inside a Custom HTML widget's frame (#1015), which the panel's own listeners never see. Like the frame's
+ *  phonebox.goto(), it only restarts the idle timer, so a widget's page can do no more with it than it already could. */
+export function noteFrameTouch() { lastTouch = Date.now(); }
 /** The width of one page: the pager's, which a docked side page bar makes narrower than the window. */
 const pageWidth = () => pager.clientWidth || window.innerWidth;
 export function goPage(i, instant = false) {
   i = Math.max(0, Math.min(pages.length - 1, i));
+  // only a move to another page: staying put (a resize, the current page's tile) must leave no mark behind
+  goingTo = i !== curPage ? { page: i, until: Date.now() + 1500 } : null;
   if (curPage >= 0 && i !== curPage && pagePaused) setPagePaused(false, { feedback: false, resume: false });
   if (!instant) { pager.scrollTo({ left: i * pageWidth(), behavior: 'smooth' }); return; }
   // scroll-snap-stop: always would stop a programmatic jump at the next page, so snapping is paused for the jump.
@@ -2649,6 +2667,11 @@ export function onScroll() {
   if (p === curPage) return;
   const prev = curPage;
   curPage = p;
+  // a smooth goPage() over several pages passes the ones between: they are still its move, until it lands or runs out
+  const going = !!goingTo && Date.now() < goingTo.until;
+  if (!going || goingTo.page === p) goingTo = null;
+  if (!going && prev >= 0) lastTouch = Date.now(); // a swipe (#1015); the panel's own switches leave the idle timer alone
+  if (prev >= 0) openedOnHome = false;
   if (prev >= 0 && pagePaused) setPagePaused(false, { feedback: false, resume: false });
   updateDots();
   flashTitle();
@@ -3163,6 +3186,7 @@ export function setNight(on) {
   if (on === nightOn) return;
   nightOn = on;
   document.body.classList.toggle('night', on);
+  refreshBatteryReminder?.();
   applyBrightness(true);
 }
 
@@ -3296,6 +3320,7 @@ export function undim() {
   if (!dimmed) return;
   dimmed = false;
   document.body.classList.remove('dimmed');
+  refreshBatteryReminder?.();
 }
 
 // The dark layer keeps catching this touch until the finger lifts, so the widget under it is not pressed.
@@ -3333,6 +3358,7 @@ export function applyBurnIn() {
   if (dim !== dimmed) {
     dimmed = dim;
     document.body.classList.toggle('dimmed', dim);
+    refreshBatteryReminder?.();
   }
 }
 
@@ -3430,12 +3456,14 @@ export async function loadConfig() {
     const r = await api('/config');
     if (request < appliedConfigRequest || request < writeBarrier) return;
     const before = JSON.stringify(cfg);
+    const previousCharge = cfg.charge;
     const first = cfgVersion === null;
     cfg = { ...DEFAULT_CFG, ...r.config };
     cfgVersion = r.version;
     appliedConfigRequest = request;
     if (first || JSON.stringify(cfg) !== before) {
       store.set('cfg', cfg);
+      if (JSON.stringify(previousCharge) !== JSON.stringify(cfg.charge)) refreshBatteryReminder?.();
       if (JSON.stringify(cfg) !== before) {
         nightBeforeBuild();
         buildLayout();
@@ -3626,7 +3654,7 @@ export let lastStateAt = 0;
 window.onAgentStream = (event, data) => {
   // the stream can send events before its first state (Program.cs sends the backlog first): an event that is only
   // new to this run would dispatch now and again when the replay delivers it — hold them until the state decides
-  if (event === 'open') { streamOn = true; evPre = []; return; }
+  if (event === 'open') { streamOn = true; evPre = []; pollFails = 0; return; } // the agent answers: a later outage starts a fresh back-off
   if (event === 'close') { streamOn = false; return; }
   let d;
   try { d = JSON.parse(data); } catch (_) { return; }
@@ -3663,6 +3691,11 @@ function wokeUp() {
   if (anyNeeds('work') && !streaming()) loadWork();
 }
 
+// Failed polls in a row. While the agent can't be reached, the poll waits 2, 4, 8 and then 10 s between attempts instead
+// of 1 s (#1035): each attempt costs the app a connection, and 10 s is still a quick return once the computer is back.
+let pollFails = 0;
+export const pollWait = (fails) => (fails > 0 ? Math.min(10_000, 1000 * 2 ** fails) : 1000);
+
 export async function poll() {
   // a pending replay must go through even while the stream is live: the stream only sends events newer than
   // its own connect, so the poll is the only way to get the ones the restarted agent queued before it
@@ -3671,13 +3704,14 @@ export async function poll() {
     const replay = evReplay, gen = evGen;
     try {
       const s = await api('/state' + (replay ? '?ev=0' : evSeq != null ? '?ev=' + evSeq : ''));
+      pollFails = 0;
       // disarm only when this replay's own answer applied: a stale answer or a restart armed meanwhile keeps it
       // on, and so does an answer that ends before the seqs pushed out of the full buffer — the next pass gets them
       if (applyState(s, replay ? gen : null) && replay && gen === evGen) { evReplay = s.evSeq != null && s.evSeq < evDrop; evDrop = 0; if (!evReplay) evDrain(); }
     }
-    catch (_) { if (!streaming()) setOnline(false); }
-  }
-  setTimeout(poll, 1000);
+    catch (_) { if (!streaming()) { setOnline(false); pollFails++; } }
+  } else pollFails = 0; // the live stream answers
+  setTimeout(poll, pollWait(pollFails));
 }
 
 // The status pulses (session dots, OBS LED, on-air sign, dictation mic, radio equalizer) are stepped here, not by CSS animations:
@@ -3762,6 +3796,24 @@ window.addEventListener('resize', () => {
 });
 setInterval(reportBattery, 30_000);
 setTimeout(reportBattery, 5000);
+
+if (!PREVIEW && bridge?.battery) {
+  const updateReminder = batteryReminder({
+    store, t,
+    canPresent: () => !nightOn && !dimmed && !idle() &&
+      $('approval').hidden && !document.querySelector('.session-backdrop'),
+  });
+  refreshBatteryReminder = () => {
+    const charge = cfg.charge;
+    let battery = null;
+    if (!idle() && charge?.reminders === true && charge.enabled !== true) {
+      // A USB-only panel can still read its own battery after disconnecting from the agent.
+      try { battery = JSON.parse(bridge.battery()); } catch (_) {}
+    }
+    updateReminder(charge, online ? transport() : 'none', battery);
+  };
+  setInterval(refreshBatteryReminder, 10_000);
+}
 
 // index.html's boot watchdog waits for this: reaching the end of the module means the panel got through its first
 // render, so a throw anywhere above shows up as a message there instead of a black screen.
