@@ -993,6 +993,11 @@ W.sessions = {
           // names them instead of contradicting the list with "no open sessions"
           || (sessions.length ? tpv('{n} sessions', { n: sessions.length }) : t('w.noOpenSessions'));
         const sorted = [...sessions].sort((a, b) => (S_ORDER[a.status] ?? 9) - (S_ORDER[b.status] ?? 9) || b.since - a.since);
+        // How far a session row itself draws a chat's step list: the agent's switch (a "compact"
+        // or "full" row needs its per-step data). An older agent sends no field, which reads as
+        // off here — the row stays as it was, and the steps keep living in the details panel.
+        const detail = D.work?.workbuddy?.progressDetail === 'compact' ? 'compact'
+          : D.work?.workbuddy?.progressDetail === 'full' ? 'full' : 'off';
         const rows = sorted.length ? sorted.map((s) => {
           // a stale row is one the agent itself judged not recent (WorkBuddy's flag, judged on the
           // computer's clock — the phone never compares its own clock to the computer's): it dims
@@ -1003,14 +1008,24 @@ W.sessions = {
           // How far a WorkBuddy chat's own task list has got, keyed by the row's id. The agent sends an entry only
           // for a chat that has a list, so a row without one draws nothing rather than an empty "0/0" — a chat with
           // no plan is the ordinary case, not a state worth a line.
-          const progressOf = (s) => D.work?.progress?.[s.id] || null;
+          const prog = s.tool === 'workbuddy' ? (D.work?.progress?.[s.id] || null) : null;
           const row = h('button', 'sess ' + s.status + (stale ? ' stale' : ''),
             h('span', 'st'), h('span', 'tl ' + s.tool, toolIcon(s.tool)),
             h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [
               folderOf(s),
               [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s),
-              progressOf(s) ? tpv('{done}/{total} steps', { done: progressOf(s).done, total: progressOf(s).total }) + (progressOf(s).current ? ' · ' + progressOf(s).current : '') : '',
+              prog ? tpv('{done}/{total} steps', { done: prog.done, total: prog.total }) + (detail === 'off' && prog.current ? ' · ' + prog.current : '') : '',
             ].filter(Boolean).join(' · '))),
+            // compact: a per-step segment bar under the meta line. Segments of steps whose
+            // subject is not shared draw as plain blocks — a bar with no words still says "3 of 7".
+            prog && detail === 'compact' && prog.total > 0 ? h('span', 'sess-steps sess-steps-bar',
+              prog.steps?.length ? prog.steps.map((st) => h('i', 'step-seg ' + st.status)) : Array.from({ length: Math.min(prog.total, 50) }, () => h('i', 'step-seg'))) : null,
+            // full: every step's name and status expanded under the row, newest order kept
+            // (the list arrives file-order, which is the list's own order)
+            prog && detail === 'full' && prog.steps?.length ? h('span', 'sess-steps sess-steps-list',
+              prog.steps.map((st) => h('span', 'sess-step ' + st.status,
+                h('span', 'sess-step-mark', st.status === 'completed' ? '✓' : st.status === 'in_progress' ? '◌' : '○'),
+                h('span', 'sess-step-subject', st.subject || '—')))) : null,
             h('span', 'ds', shortDur(Date.now() - s.since)),
             stale ? h('span', 'stale-badge', tp('stale')) : null);
           row.type = 'button';
