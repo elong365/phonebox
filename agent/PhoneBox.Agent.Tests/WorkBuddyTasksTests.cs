@@ -367,6 +367,26 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.True(entry.TryGetProperty("steps", out var steps) && steps.ValueKind == JsonValueKind.Array);
     }
 
+    /// <summary>The row-detail switch travels to the phone as a lower-case string, and a hand-edited
+    /// value that is not one of the three names reads as off rather than failing the whole file.</summary>
+    [Theory]
+    [InlineData("off", "off")]
+    [InlineData("compact", "compact")]
+    [InlineData("full", "full")]
+    [InlineData("OFF", "off")]          // hand-edited case: read, not refused
+    [InlineData("3", "off")]            // a number is not a name: off, not a failed parse
+    [InlineData("\"", "off")]           // a string that is not a name: off, not a failed parse
+    public void ThePublicConfigCarriesTheRowDetailSwitchAndUnknownValuesReadAsOff(string written, string expected)
+    {
+        var path = Path.Combine(_home, "config-detail.json");
+        // built by concatenation: a raw interpolated literal cannot hold this many braces without escaping them
+        File.WriteAllText(path, "{\"workbuddy\":{\"sessions\":true,\"showProgress\":true,\"shareSessionTitles\":true,\"progressDetail\":\"" + written.Replace("\"", "\\\"") + "\"}}");
+        var cfg = new ConfigStore(path);
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(cfg.Get(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var wb = doc.RootElement.GetProperty("workBuddy");
+        Assert.Equal(expected, wb.GetProperty("progressDetail").GetString());
+    }
+
     /// <summary>The two switches, end to end as the phone reads them: progress on and titles off must still deliver
     /// the numbers the row draws "3/7" from, and must deliver no subject.</summary>
     [Fact]
