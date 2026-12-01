@@ -672,6 +672,24 @@ public sealed class WorkBuddyTasksTests : IDisposable
         Assert.Empty(progress!.Value.Steps);
     }
 
+    /// <summary>Step files are numbered, so "10" must come after "2": compared as text a long
+    /// list draws out of order, and past the file cap the wrong steps are the ones kept.</summary>
+    [Fact]
+    public void TheStepsListIsInNumericOrder()
+    {
+        var dir = TaskDir("numeric");
+        for (var i = 1; i <= 12; i++)
+            File.WriteAllText(Path.Combine(dir, $"{i}.json"),
+                $$"""{"subject":"Step {{i}}","status":"{{(i <= 10 ? "completed" : "pending")}}","id":"{{i}}"}""");
+
+        var progress = WorkBuddyTasks.For("numeric", _home, titles: true);
+        Assert.NotNull(progress);
+        // text order would list 1, 10, 11, 12, 2, … and cap the list at the wrong tail
+        Assert.Equal("Step 10", progress!.Value.Steps[9].Subject);
+        Assert.Equal("Step 11", progress.Value.Steps[10].Subject);
+        Assert.Equal("Step 12", progress.Value.Steps[11].Subject);
+    }
+
     private string TaskDir(string sessionId) =>
         Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "tasks", sessionId)).FullName;
 

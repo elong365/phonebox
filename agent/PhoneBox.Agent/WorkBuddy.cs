@@ -195,7 +195,44 @@ public static class WorkBuddyTasks
         }
         // Sorted before the cap is applied: GetFiles returns them in whatever order the file system hands them over,
         // so an unsorted truncation would count a different 200 on every frame and the row's "3/7" would jitter.
-        Array.Sort(files, static (a, b) => string.CompareOrdinal(a.Name, b.Name));
+        // Numeric order, not text order: the files are numbered "1", "2", …, and compared as text
+        // "10" comes before "2", so a long list would draw out of order and a folder past the
+        // file cap would keep the wrong steps.
+        Array.Sort(files, static (a, b) =>
+        {
+            var an = a.Name;
+            var bn = b.Name;
+            // a name holds one digit run each side of any other characters; numbers without a
+            // shared prefix compare by length first, so "10" sorts after "9"
+            var i = 0;
+            var j = 0;
+            while (i < an.Length && j < bn.Length)
+            {
+                var (ad, bd) = (char.IsDigit(an[i]), char.IsDigit(bn[j]));
+                if (ad && bd)
+                {
+                    var i0 = i;
+                    var j0 = j;
+                    while (i < an.Length && char.IsDigit(an[i])) i++;
+                    while (j < bn.Length && char.IsDigit(bn[j])) j++;
+                    // leading zeros are treated as text would: longer run is the larger number
+                    // ("007" vs "8"), unless the same length, where ordinal on the run decides
+                    var ai = i - i0;
+                    var bj = j - j0;
+                    if (ai != bj) return ai - bj;
+                    var c = string.CompareOrdinal(an, i0, bn, j0, ai);
+                    if (c != 0) return c;
+                }
+                else
+                {
+                    var c = string.CompareOrdinal(an[i].ToString(), bn[j].ToString());
+                    if (c != 0) return c;
+                    i++;
+                    j++;
+                }
+            }
+            return (an.Length - i) - (bn.Length - j);
+        });
         if (files.Length > MaxStepFiles) Array.Resize(ref files, MaxStepFiles);
 
         var stamp = StampOf(dir, files);
