@@ -204,7 +204,10 @@ people who proposed or prototyped something are credited in the [changelog](../C
   the default), Fade or Zoom for page changes no finger drags (dots, overview, keys, rules, idle return,
   `/api/goto`), off with `prefers-reduced-motion`; built on #1029, so an animated change never counts as a touch. The
   swipe dimming waits for a follow-up.
-
+- **An author guide for add-ons** ([#1057](https://github.com/ersinkoc/phonebox/issues/1057)): `docs/ADDONS.md` on
+  what an add-on can use today (push API, Pushed value and Custom HTML widgets, `PUT /api/settings`, MQTT), one checked
+  example, and what a README listing needs (license, platforms, what leaves the PC, settings it changes, removal
+  steps). A list of add-ons inside Settings waits for the plugin work in #40.
 
 ## Open for a contributor
 
@@ -214,6 +217,10 @@ Agreed in principle, not being built in-house. Say so on the issue before starti
   Output and a Microphone section from the devices the agent already reports, reusing the rows and the default-device
   switching of the existing audio widgets (switching stays Windows-only), with their existing options. The separate
   widgets stay. A browser test and strings in all 24 languages.
+
+- **TSX symbols in Stocks** ([#1061](https://github.com/ersinkoc/phonebox/issues/1061)): Tencent's feed has no
+  Toronto quotes, so a second, keyless source whose terms allow this use, asked only for `tsx:` symbols on the
+  watchlist, with the same 15 s cache and limits, a PRIVACY.md row, and parsing tests from a saved response.
 
 - **CPU details** ([#1013](https://github.com/ersinkoc/phonebox/issues/1013)): a widget like GPU details for the
   processor: load and per-core load, temperature, package power and the current clock, from the readers PhoneBox

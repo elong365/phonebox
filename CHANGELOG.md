@@ -2,11 +2,6 @@
 
 ## Unreleased
 
-- Antigravity, Linux: a signed-in `agy` is read again. Its sign-in lives in the Secret Service, which `agy` skips in a
-  session marked as remote over SSH, and the agent marked every run that way outside Windows, so the card said to sign
-  in. The agent now asks the Secret Service over D-Bus whether an unlocked item for `agy` is there (its presence only,
-  never the secret) and then runs `agy` as it is, as on Windows since #910 (#1049, report by
-  [h-amirabadi](https://github.com/h-amirabadi)).
 - **WorkBuddy on the phone** (Settings › General › WorkBuddy, off by default): share task progress (`3/7`)
   and last-turn change counts (`3 files · +127 −40`) in AI sessions. A small status light appears in the widget
   header when WorkBuddy sessions and progress sharing are enabled. The separate **Show step and file names
@@ -14,6 +9,25 @@
   is never opened. The finish and failed toasts only fire when the WorkBuddy file has an explicit completion
   state; with WorkBuddy 5.11.3 the rows are busy or unknown, which the panel says honestly, and reliable finish
   detection has its own line on the roadmap (#853, [elong365](https://github.com/elong365)).
+
+## 0.10.6 — 2026-12-02
+
+- Agent memory: reading Codex sessions no longer takes gigabytes. On its first look at a rollout written in the last
+  three hours (at every start, whether or not a sessions widget is shown), the agent held the whole file several times
+  over; a 44 MB rollout cost 356 MB. It now reads a block at a time and parses only the lines with a counter, so the same
+  file costs a few megabytes, and a single record over 4 MB (base instructions, tool output) is skipped unread. The agent
+  also uses the workstation garbage collector instead of the server one, which kept a heap for each core (#1048, report
+  by [BrannMojLop](https://github.com/BrannMojLop)).
+- Antigravity, Linux: a signed-in `agy` is read again. Its sign-in lives in the Secret Service, which `agy` skips in a
+  session marked as remote over SSH, and the agent marked every run that way outside Windows, so the card said to sign
+  in. The agent now asks the Secret Service over D-Bus whether an unlocked item for `agy` is there (its presence only,
+  never the secret) and then runs `agy` as it is, as on Windows since #910 (#1049, report by
+  [h-amirabadi](https://github.com/h-amirabadi)).
+- Now playing: a volume drag that ends on the value it began on no longer leaves the slider held. Until the app
+  restarted, the slider stopped following the computer's volume and no swipe wrapped from the last page to the first;
+  the drag now also ends when the finger lifts (#1054, [usr577](https://github.com/usr577)).
+- Battery care: a USB battery reminder also waits while the permission prompt or a session's details are open, and is
+  no longer dismissed unseen behind them (#1050, [OtosanX](https://github.com/OtosanX)).
 
 ## 0.10.5 — 2026-12-01
 
