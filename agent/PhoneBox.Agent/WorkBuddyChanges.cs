@@ -7,7 +7,7 @@ namespace PhoneBox.Agent;
 /// request, so a finished chat can say what it did instead of only that it finished. The conversation id is the
 /// session id the status files carry (checked against real files). A recorded file's path is the full path on this
 /// computer and names the user's home folder, so only the file's own name is read out: the rest never leaves here.
-/// The diffs are not read either — a count says what happened, the text of someone's work does not belong on a phone.
+/// Diff text is parsed but not kept or sent — a count says what happened, the text of someone's work does not belong on a phone.
 /// </summary>
 public static class WorkBuddyChanges
 {
@@ -18,7 +18,7 @@ public static class WorkBuddyChanges
     // segment anyway, and the path is what the cache has to invalidate on.
     private static readonly Dictionary<string, Cached> Cache = new(StringComparer.Ordinal);
 
-    // The records carry diff text and the tool's own summary sentence, both of which this never reads, but they still
+    // The records carry diff text and the tool's own summary sentence, both parsed but not kept or sent, but they still
     // have to be walked past to reach the counts: real records are up to 490 KB, and 4 MB is eight times the largest
     // one seen — far above any record the counts live in, and low enough that a pathological file costs a stat, not a
     // parse on every frame.

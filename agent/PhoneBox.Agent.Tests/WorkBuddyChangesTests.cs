@@ -382,7 +382,7 @@ public sealed class WorkBuddyChangesTests : IDisposable
         var brokenPath = Path.Combine(_home, ".workbuddy", "changes-index", "broken.json");
         FileStream held;
         try { held = new FileStream(brokenPath, FileMode.Open, FileAccess.Read, FileShare.None); }
-        // without exclusive opens no read fails, so the row never breaks and there is nothing to observe
+        // the file could not be held exclusively here (something else has it open), so the read cannot be made to fail: nothing to test
         catch (IOException) { return; }
         using (held)
         {

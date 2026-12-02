@@ -86,9 +86,9 @@ public readonly record struct WorkBuddyProgress(int Done, int Total, string? Cur
 
 /// <summary>
 /// WorkBuddy writes each chat's task list to ~/.workbuddy/tasks/&lt;sessionId&gt;/&lt;n&gt;.json, one task per file, so the
-/// phone can show how far the chat got without asking WorkBuddy for anything. Only the subject and the status are
-/// read: the description holds whatever the chat wrote into it — often long, sometimes private — and never leaves
-/// this computer.
+/// phone can show how far the chat got without asking WorkBuddy for anything. Each file is parsed as a whole, but
+/// only the subject and the status are kept or sent: the description holds whatever the chat wrote into it — often
+/// long, sometimes private — and is parsed but not kept or sent.
 /// </summary>
 public static class WorkBuddyTasks
 {

@@ -14,16 +14,17 @@ WorkBuddy in [PRIVACY.md](../PRIVACY.md) lists what the agent reads and what it 
 ## What it sends, and when
 
 Three things only: the task counts (`done`, `total`), the running step's subject when the second switch is on, and
-the change counts and names for the last finished turn. The description on a step is parsed but not kept or sent, the diff text and
+the change counts for the last finished turn — with the changed file names added only when that same second switch is
+on. The description on a step is parsed but not kept or sent, the diff text and
 the tool's own summary sentence are parsed but not kept or sent, and the recorded file's full path stays on the computer — only its
 own name leaves. The status row on the card turns from idle to busy while WorkBuddy is doing something the agent
 can see, and back when it stops.
 
 A row that is busy or unknown — for example, a chat whose status file does not say it has finished — does **not**
-show a finish or failed toast. The toast only fires when the WorkBuddy file has an explicit completion state WorkBuddy
-itself wrote. With WorkBuddy 5.11.3's files that state is not written, so the rows say honestly that they are busy or
-unknown, and reliable finish detection has its own line on the
-[roadmap](ROADMAP.md#contributions-in-progress). When WorkBuddy gains such a marker, the toast can fire from it without
+show a finish or failed toast. The toast only fires when the WorkBuddy file carries a `status` or `outcome` of
+`completed`, `stopped` or `failed`. With WorkBuddy 5.11.3's files those fields are not written, so the rows say
+honestly that they are busy or unknown, and reliable finish detection has its own line on the
+[roadmap](ROADMAP.md#contributions-in-progress). When WorkBuddy writes such a state, the toast can fire from it without
 a second source of truth.
 
 ## What it does not do
