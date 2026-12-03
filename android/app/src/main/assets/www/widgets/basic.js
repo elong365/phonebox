@@ -902,6 +902,33 @@ W.sessions = {
       const timer = setInterval(render, 1000);
       return () => clearInterval(timer);
     };
+    // WorkBuddy's usage: what the model calls cost, today and this month, plus the busiest
+    // models. Everything comes from the agent's own "work" frame (D.work.workbuddy.usage,
+    // sent only while Settings has it on — the agent reads the usage transcripts then, and
+    // sends nothing otherwise), so the card follows the same frames the check above follows
+    // and never phones home. A null block means the switch is off or the agent is older: it
+    // says nothing rather than "you used nothing" — that is a claim, not an absence.
+    // Values go in with textContent only.
+    const workbuddyUsage = (panel) => {
+      const box = h('div', 'session-conv wb-check wb-usage');
+      panel.append(box);
+      const render = () => {
+        const u = D.work?.workbuddy?.usage || null;
+        const kids = [h('div', 'conv-h', tp('WorkBuddy usage'))];
+        if (!u) { box.replaceChildren(...kids); return; }
+        const period = (label, p) => h('div', 'wb-check-row', h('span', null, label),
+          h('strong', null, p == null ? '—' : `${tokens(p.tokens)} · ${p.credit != null ? p.credit.toFixed(2) : '—'} · ${tpv('{n} calls', { n: p.calls ?? 0 })}`));
+        kids.push(period(tp('Today'), u.today), period(tp('This month'), u.month));
+        for (const m of u.models || []) {
+          kids.push(h('div', 'wb-check-row wb-usage-model', h('span', null, m.name || '—'),
+            h('strong', null, `${tokens(m.tokens)} · ${m.credit != null ? m.credit.toFixed(2) : '—'}`)));
+        }
+        box.replaceChildren(...kids);
+      };
+      render();
+      const timer = setInterval(render, 1000);
+      return () => clearInterval(timer);
+    };
     const openDetails = (s) => {
       haptic();
       const backdrop = h('div', 'session-backdrop');
@@ -912,8 +939,9 @@ W.sessions = {
       const close = h('button', 'session-close', icon('x'));
       close.setAttribute('aria-label', tp('Close session details'));
       let stopConversation = () => {};
+      let stopUsage = () => {}; // the usage block's frame follower, stopped with the panel
       const onKey = (e) => { if (e.key === 'Escape') dismiss(); };
-      const dismiss = () => { stopConversation(); backdrop.remove(); document.removeEventListener('keydown', onKey); };
+      const dismiss = () => { stopConversation(); stopUsage(); backdrop.remove(); document.removeEventListener('keydown', onKey); };
       close.addEventListener('click', dismiss);
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dismiss(); });
       panel.append(h('div', 'session-panel-head', h('span', null, toolIcon(s.tool) + ' ' + toolTitle(s.tool)), close), title);
@@ -937,7 +965,11 @@ W.sessions = {
       panel.append(h('div', 'session-grid', rows.filter(([, value]) => value != null)
         .map(([label, value]) => h('div', 'session-cell', h('span', null, tp(label)), h('strong', null, value)))));
       if (s.tool === 'codex' || s.tool === 'grok' || (s.tool === 'antigravity' && s.totalTokens != null) || ((s.tool === 'pi' || s.tool === 'gentle-shell') && s.totalTokens != null)) panel.append(h('p', 'session-note', tp('Token totals are for this local session, not your account allowance.')));
-      if (s.tool === 'workbuddy') stopConversation = workbuddyCheck(panel, s);
+      if (s.tool === 'workbuddy') {
+        stopConversation = workbuddyCheck(panel, s);
+        // the usage block under the check card, from the same frames the check follows
+        stopUsage = workbuddyUsage(panel);
+      }
       // WorkBuddy step list: each step's name and status, shown when titles are shared
       const prog = D.work?.progress?.[s.id];
       if (prog && prog.steps && prog.steps.length > 0) {

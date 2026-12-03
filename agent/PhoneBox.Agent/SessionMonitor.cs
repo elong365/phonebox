@@ -930,7 +930,12 @@ public static class WorkFeed
             github = gh.Snapshot(),
             workbuddy = workbuddy is null ? null : new { installed = hookInstalled, approvals = workbuddy.PhoneApprovals, sessions = workbuddy.Sessions,
                 // how far the session row itself draws a chat's steps; the panel reads it from this frame
-                progressDetail = workbuddy.ProgressDetail.ToString().ToLowerInvariant() },
+                progressDetail = workbuddy.ProgressDetail.ToString().ToLowerInvariant(),
+                // WorkBuddy's own token and credit totals, read only while showUsage is on: with it off
+                // ~/.workbuddy/model-usage-transcripts.json is not read at all, and the
+                // block is null rather than an empty object — an empty object would read
+                // as "you used nothing today", which is a claim, not an absence.
+                usage = workbuddy.ShowUsage ? WorkBuddyUsage.Latest(homeDir) : null },
             progress = Progress(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir,
                 steps: workbuddy is { ProgressDetail: not WorkBuddyProgressDetail.Off }),
             changes = Changes(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),
