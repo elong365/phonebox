@@ -148,14 +148,13 @@ public sealed class AgentConfig
         rules = Rules.Select(r => new { r.Id, r.Name, r.Enabled, r.When, r.Then }),
         charge = new { Charge.Enabled, Charge.Min, Charge.Max, Charge.Reminders, Charge.ReminderAutoDismiss },
         // OpenCode prompts: how long the Allow always button waits before it can be pressed (it saves a pattern)
-        opencode = new { OpenCode.AlwaysCountdownSec },
-        // the WorkBuddy switches as booleans: the phone's self-check card follows them, and ShowProgress is the
+        opencode = new { OpenCode.AlwaysCountdownSec },        // the WorkBuddy switches as booleans: the phone's self-check card follows them, and ShowProgress is the
         // one the settings page needs back to draw its own checkbox from the saved file (the settings file, the
         // timeouts and the paths all stay on this computer). ShareSessionTitles rides along for the same reason:
         // the settings page has a checkbox of its own for it, and a checkbox drawn from a stale value would lie.
         // ProgressDetail rides too: the row's own step rendering is the phone's choice to draw, but the phone can
         // only draw what it is told (an older agent that sends no field reads as off on the phone).
-        workBuddy = new { WorkBuddy.PhoneApprovals, WorkBuddy.Sessions, WorkBuddy.OnlyWhenAway, WorkBuddy.ShowProgress, WorkBuddy.ShareSessionTitles, ProgressDetail = WorkBuddy.ProgressDetail.ToString().ToLowerInvariant() },
+        workBuddy = new { WorkBuddy.PhoneApprovals, WorkBuddy.Sessions, WorkBuddy.OnlyWhenAway, WorkBuddy.ShowProgress, WorkBuddy.ShareSessionTitles, WorkBuddy.AlwaysCountdownSec, ProgressDetail = WorkBuddy.ProgressDetail.ToString().ToLowerInvariant() },
         // the bridge switches: the phone's Phone bridge screen follows them (nothing here is a secret). "supported" is what the
         // panel's Phone bridge button waits for: on Windows and Linux there is no bridge, and the screen could only say so.
         bridge = new { Bridge.Clipboard, Bridge.Notifications, Bridge.CopyCodes, supported = bridgeExists ?? BridgeConfig.PlatformHasBridge },
@@ -571,6 +570,9 @@ public sealed class WorkBuddyConfig
     public int TimeoutSec { get; set; } = 90;
     /// <summary>Only use the phone when the PC has been idle for a minute.</summary>
     public bool OnlyWhenAway { get; set; }
+    /// <summary>Seconds the Always allow button waits before it can be pressed (it is remembered for
+    /// the workspace); 0 arms it at once.</summary>
+    public int AlwaysCountdownSec { get; set; } = 10;
 }
 
 /// <summary>How far a session row itself draws a chat's step list: not at all (the details panel
@@ -1195,6 +1197,7 @@ public sealed partial class ConfigStore(string path)
         c.LlamaSwap.RefreshSeconds = Math.Clamp(c.LlamaSwap.RefreshSeconds, 10, 3600);
         c.OpenCode.TimeoutSec = Math.Clamp(c.OpenCode.TimeoutSec, 10, 3600);
         c.OpenCode.AlwaysCountdownSec = Math.Clamp(c.OpenCode.AlwaysCountdownSec, 0, 60);
+        c.WorkBuddy.AlwaysCountdownSec = Math.Clamp(c.WorkBuddy.AlwaysCountdownSec, 0, 60);
         if (string.IsNullOrWhiteSpace(c.Updates.Repo)) c.Updates.Repo = "ersinkoc/phonebox";
         c.Lan.Port = Math.Clamp(c.Lan.Port, 1024, 65535);
         if (string.IsNullOrWhiteSpace(c.Lan.Token)) c.Lan.Token = NewToken();

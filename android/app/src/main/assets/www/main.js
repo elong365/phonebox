@@ -93,6 +93,7 @@ export const DEFAULT_CFG = {
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
   display: { showSeconds: true, idleReturnSec: 90, vibrate: true, finishToast: true, finishSound: false, approvalSound: false, notifySound: false, finishSoundVolume: 70, volumeKeys: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, pageBar: 'dots', pageBarSide: 'bottom' },
   opencode: { alwaysCountdownSec: 10 },
+  workBuddy: { alwaysCountdownSec: 10 },
   pages: FALLBACK_PAGES,
   shortcuts: [],
 };
@@ -1649,9 +1650,11 @@ export function renderApproval() {
     $('apAllow').disabled = $('apDeny').disabled = $('apAlways').disabled = $('apSkip').disabled = $('apCustomSend').disabled = submitting.has(a.id);
     $('apCustomText').value = '';
     renderChoices(a);
-    // Allow always saves a pattern for the whole project: give the thumb ten seconds (as configured) before it can
-    // be pressed by accident.
-    const countdown = Math.max(0, Math.min(60, cfg.opencode?.alwaysCountdownSec ?? 10));
+    // Allow always saves for the whole project: give the thumb ten seconds (as configured) before
+    // it can be pressed by accident. OpenCode saves a pattern, WorkBuddy a workspace + tool — each
+    // reads its own agent's countdown.
+    const wbSource = /workbuddy/i.test(a.source || '');
+    const countdown = Math.max(0, Math.min(60, wbSource ? cfg.workBuddy?.alwaysCountdownSec ?? 10 : cfg.opencode?.alwaysCountdownSec ?? 10));
     if (countdown > 0 && a.kind !== 'question' && a.always) startAlwaysCountdown(countdown); else stopAlwaysCountdown();
   }
   // A question that carries its answers (OpenCode's, or Claude Code's with "Answer Claude Code's questions on the phone"
@@ -1678,9 +1681,9 @@ export function renderApproval() {
   $('apCustom').hidden = !(asking && a.custom);
   if (asking && a.custom) $('apCustomText').placeholder = t('panel.answerCustom');
   const source = a.source || 'AI agent';
-  const sourceKind = /opencode/i.test(source) ? 'opencode' : /codex/i.test(source) ? 'codex' : /claude/i.test(source) ? 'claude' : 'agent';
+  const sourceKind = /opencode/i.test(source) ? 'opencode' : /codex/i.test(source) ? 'codex' : /claude/i.test(source) ? 'claude' : /workbuddy/i.test(source) ? 'workbuddy' : 'agent';
   // the card wears the agent's own glyph: OpenCode's diamond (as on the sessions widget), Codex's circle, Claude's asterisk
-  $('apLogo').textContent = sourceKind === 'opencode' ? '◈' : sourceKind === 'codex' ? '◎' : sourceKind === 'claude' ? '✳' : '◆';
+  $('apLogo').textContent = sourceKind === 'opencode' ? '◈' : sourceKind === 'codex' ? '◎' : sourceKind === 'claude' ? '✳' : sourceKind === 'workbuddy' ? '❖' : '◆';
   $('apLogo').className = `ap-logo ${sourceKind}`;
   $('apSource').textContent = source;
   $('apProject').textContent = a.project || a.session || '';

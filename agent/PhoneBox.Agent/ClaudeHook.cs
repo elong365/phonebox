@@ -95,7 +95,7 @@ public static class ClaudeHook
             answerQuestions: true);
 
     internal static async Task<object?> HandleWorkBuddyAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
-        SessionMonitor sessions, CancellationToken aborted)
+        SessionMonitor sessions, CancellationToken aborted, string? homeDir = null)
     {
         var settings = cfg.Get();
         if (!WorkBuddyHook.Allowed(settings))
@@ -105,7 +105,7 @@ public static class ClaudeHook
         }
 
         var answer = await HandlePermissionAsync(input, cfg, approvals, sessions, aborted, "WorkBuddy", "workbuddy:",
-            allowQuestions: true, workBuddy: settings.WorkBuddy);
+            allowQuestions: true, workBuddy: settings.WorkBuddy, homeDir: homeDir);
         // A widget may be disabled while the phone is deciding.
         return answer is not null && WorkBuddyHook.Allowed(cfg.Get()) ? answer : null;
     }
@@ -113,7 +113,7 @@ public static class ClaudeHook
     /// <summary>Shared PermissionRequest protocol used by Claude Code, Codex and compatible agents.</summary>
     internal static async Task<object?> HandlePermissionAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
         SessionMonitor sessions, CancellationToken aborted, string source, string? sessionPrefix, bool allowQuestions,
-        WorkBuddyConfig? workBuddy = null, bool answerQuestions = false)
+        WorkBuddyConfig? workBuddy = null, bool answerQuestions = false, string? homeDir = null)
     {
         // Claude Code's and Codex's own switches (Ask on the phone, Only when I am away); Cursor checks its own
         var c = cfg.Get().Claude;
@@ -151,7 +151,7 @@ public static class ClaudeHook
                 };
             }
         }
-        var decision = await DecideAsync(input, cfg, approvals, sessions, aborted, source, sessionPrefix, allowQuestions, workBuddy?.TimeoutSec);
+        var decision = await DecideAsync(input, cfg, approvals, sessions, aborted, source, sessionPrefix, allowQuestions, workBuddy?.TimeoutSec, workBuddy, homeDir);
         if (decision is null) return null;
         return new
         {
@@ -165,6 +165,14 @@ public static class ClaudeHook
             },
         };
     }
+
+    /// <summary>
+    /// The WorkBuddy "Always allow" the phone may take: true unless the card is a question or the
+    /// agent judged the request high risk — a question is answered, not allowed, and a high-risk
+    /// write always asks again (the phone's cautious-approval model). Checked here, on the agent:
+    /// the phone only ever presents what this decides.
+    /// </summary>
+    internal static bool OffersAlways(string kind, bool highRisk) => kind == "permission" && !highRisk;
 
     /// <summary>
     /// Fail-closed whitelist: only the known read-only tools pass; everything
@@ -187,9 +195,46 @@ public static class ClaudeHook
     /// </summary>
     internal static async Task<string?> DecideAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
         SessionMonitor sessions, CancellationToken aborted, string source, string? sessionPrefix, bool allowQuestions, int? timeoutSec = null)
+        => await DecideAsync(input, cfg, approvals, sessions, aborted, source, sessionPrefix, allowQuestions, timeoutSec, workBuddy: null);
+
+    /// <summary>
+    /// WorkBuddy shares this with the "always" twist: a request whose workspace + tool the phone
+    /// allowed always before is allowed without a card (logged here, which stays on this computer),
+    /// and otherwise the card offers "Always allow" — remembered here when the phone takes it. The
+    /// countdown before that button may be pressed is WorkBuddy's own setting.
+    /// </summary>
+    internal static async Task<string?> DecideAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
+        SessionMonitor sessions, CancellationToken aborted, string source, string? sessionPrefix, bool allowQuestions,
+        int? timeoutSec, WorkBuddyConfig? workBuddy, string? homeDir = null)
     {
         if (Card(input, cfg, sessions, source, sessionPrefix, allowQuestions, timeoutSec) is not { } a) return null;
+        var settings = workBuddy;
+        if (settings is not null && OffersAlways(a.Kind, a.HighRisk))
+        {
+            var cwd = (Str(input, "cwd") ?? "").Trim();
+            var tool = Str(input, "tool_name") ?? "";
+            if (WorkBuddyAlways.IsAlways(cwd, tool, homeDir))
+            {
+                // the audit trail: the phone never learns what was auto-allowed, and the line
+                // names the tool and the workspace, never the request's own detail
+                approvals.Skipped(source, $"{tool} in {a.Project} was allowed always before: allowed without a card");
+                return "allow";
+            }
+            a = a with
+            {
+                Always = true,
+                AlwaysNotBefore = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                    + Math.Clamp(settings.AlwaysCountdownSec, 0, 60) * 1000L,
+            };
+        }
         var decision = await approvals.AskAsync(a, aborted);
+        if (decision == "always" && settings is not null && OffersAlways(a.Kind, a.HighRisk))
+        {
+            var cwd = (Str(input, "cwd") ?? "").Trim();
+            var tool = Str(input, "tool_name") ?? "";
+            WorkBuddyAlways.Remember(cwd, tool, homeDir);
+            decision = "allow"; // the Claude hook protocol has no "always": it allows once, the memory holds
+        }
         // "skip" and an OpenCode-style typed answer ("answer") have no hook equivalent: no decision here
         return decision is "allow" or "always" or "deny" ? decision : null;
     }

@@ -59,7 +59,7 @@
   // the row still shows "3/7" and "3 files · +127 −40", only without the words. "progressDetail" shapes where the
   // step list lands on the phone: "off" keeps it to the details panel, "compact" draws a segment bar on the row,
   // "full" expands every step under the row (needs showProgress; the names need shareSessionTitles too)
-  "workBuddy": { "sessions": false, "showProgress": false, "shareSessionTitles": false, "phoneApprovals": false, "onlyWhenAway": false, "timeoutSec": 90, "progressDetail": "off" },
+  "workBuddy": { "sessions": false, "showProgress": false, "shareSessionTitles": false, "phoneApprovals": false, "onlyWhenAway": false, "timeoutSec": 90, "alwaysCountdownSec": 10, "progressDetail": "off" },
   // App console widget (Windows): keys and dial bindings per app, matched by the focused window's process name
   "console": { "profiles": [] },
   // Phone mic (Windows, off by default): the phone's microphone played into a virtual cable ("endpoint", e.g. VB-CABLE's CABLE Input),
