@@ -1015,9 +1015,11 @@ W.sessions = {
               folderOf(s),
               [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s),
               prog ? tpv('{done}/{total} steps', { done: prog.done, total: prog.total }) + (detail === 'off' && prog.current ? ' · ' + prog.current : '') : '',
-            ].filter(Boolean).join(' · '))),
+            ].filter(Boolean).join(' · ')),
             // compact: a per-step segment bar under the meta line. Segments of steps whose
             // subject is not shared draw as plain blocks — a bar with no words still says "3 of 7".
+            // Both live inside sess-main (the CSS expects the column flex): beside it they shared
+            // the row's line with the name, and the bar had no intrinsic width to keep.
             prog && detail === 'compact' && prog.total > 0 ? h('span', 'sess-steps sess-steps-bar',
               prog.steps?.length ? prog.steps.map((st) => h('i', 'step-seg ' + st.status)) : Array.from({ length: Math.min(prog.total, 50) }, () => h('i', 'step-seg'))) : null,
             // full: every step's name and status expanded under the row, newest order kept
@@ -1025,7 +1027,7 @@ W.sessions = {
             prog && detail === 'full' && prog.steps?.length ? h('span', 'sess-steps sess-steps-list',
               prog.steps.map((st) => h('span', 'sess-step ' + st.status,
                 h('span', 'sess-step-mark', st.status === 'completed' ? '✓' : st.status === 'in_progress' ? '◌' : '○'),
-                h('span', 'sess-step-subject', st.subject || '—')))) : null,
+                h('span', 'sess-step-subject', st.subject || '—')))) : null),
             h('span', 'ds', shortDur(Date.now() - s.since)),
             stale ? h('span', 'stale-badge', tp('stale')) : null);
           row.type = 'button';

@@ -382,7 +382,9 @@ public sealed class WorkBuddyTasksTests : IDisposable
         // built by concatenation: a raw interpolated literal cannot hold this many braces without escaping them
         File.WriteAllText(path, "{\"workbuddy\":{\"sessions\":true,\"showProgress\":true,\"shareSessionTitles\":true,\"progressDetail\":\"" + written.Replace("\"", "\\\"") + "\"}}");
         var cfg = new ConfigStore(path);
-        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(cfg.Get(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        // the phone reads the public projection, not the stored config: serialize what it receives,
+        // so a projection that drops or rewrites progressDetail fails here instead of on the phone
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(cfg.Get().ToPublic(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         var wb = doc.RootElement.GetProperty("workBuddy");
         Assert.Equal(expected, wb.GetProperty("progressDetail").GetString());
     }
