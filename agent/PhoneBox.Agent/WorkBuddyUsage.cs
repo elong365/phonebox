@@ -39,14 +39,21 @@ public static class WorkBuddyUsage
 
     /// <summary>What the file aggregates, or null when there is nothing to read: no file, one this
     /// user cannot open, bytes that are not a document, or a file over the size cap.</summary>
-    public static WorkBuddyUsageSummary? Latest(string? homeDir = null)
+    public static WorkBuddyUsageSummary? Latest(string? homeDir = null) => Latest(homeDir, Day());
+
+    /// <summary>The clock behind "today", as a field rather than a call so the tests can pin
+    /// it: a fixture written with a hard-coded date would drift one midnight after the test
+    /// was written, and tests must not depend on the machine they run on.</summary>
+    internal static Func<string> Day { get; set; } = () => DateTime.Now.ToString("yyyy-MM-dd");
+
+    internal static WorkBuddyUsageSummary? Latest(string? homeDir, string day)
     {
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return null;
         var path = Path.Combine(home, ".workbuddy", "model-usage-transcripts.json");
         // the agent's own date decides which day "today" is and which month sums: midnight turns
         // the same file into a different answer, so the date rides in the cache stamp
-        return Read(path, DateTime.Now.ToString("yyyy-MM-dd"));
+        return Read(path, day);
     }
 
     /// <summary>The parsed summary of <paramref name="path"/> for <paramref name="day"/>, from the

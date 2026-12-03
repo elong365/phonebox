@@ -14,6 +14,18 @@ public sealed class WorkBuddyUsageTests : IDisposable
 {
     private readonly string _home = Directory.CreateTempSubdirectory("phonebox-workbuddy-usage-").FullName;
 
+    // the day the fixtures are written for, pinned so the aggregates cannot drift at a
+    // midnight boundary: Latest reads the machine's clock, and a test that passes only
+    // on the day it was written is a test that fails on every other day
+    private const string Today = "2026-12-03";
+
+    public WorkBuddyUsageTests() => WorkBuddyUsage.Day = () => Today;
+    public void Dispose()
+    {
+        WorkBuddyUsage.Day = () => DateTime.Now.ToString("yyyy-MM-dd");
+        try { Directory.Delete(_home, recursive: true); } catch { }
+    }
+
     private string Write(string json)
     {
         var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy")).FullName;
@@ -45,7 +57,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     public void ReadsTheDayAndTheMonthAggregates()
     {
         // two days of one month: the month sums both, the day is its own entry
-        Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
 
         var usage = Read(_home);
         Assert.NotNull(usage);
@@ -61,7 +73,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     public void TheMonthsSumKeepsToItsOwnMonth()
     {
         // a November entry must not ride into December's month
-        Write(Doc("2026-12-03", "2026-11-30", "glm-5.3-flash", @"C:\Users\me\proj"));
+        Write(Doc(Today, "2026-11-30", "glm-5.3-flash", @"C:\Users\me\proj"));
 
         var usage = Read(_home)!;
         Assert.Equal(876, usage.Month.Calls);
@@ -71,7 +83,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void TheBusiestModelsComeFirst()
     {
-        Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
 
         var usage = Read(_home)!;
         Assert.Equal(2, usage.Models.Count);
@@ -87,7 +99,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     {
         var models = string.Join(",", Enumerable.Range(0, 8)
             .Select(i => $$"""{"calls":{{1000 - i}},"total":10,"credit":0.1,"model":"m{{i}}"}"""));
-        Write($$"""{"byDay":[{"date":"2026-12-03","calls":1,"total":2,"credit":0.5}],"byModel":[{{models}}]}""");
+        Write($$"""{"byDay":[{"date":"{{Today}}","calls":1,"total":2,"credit":0.5}],"byModel":[{{models}}]}""");
 
         var usage = Read(_home)!;
         Assert.Equal(3, usage.Models.Count);
@@ -97,7 +109,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void TheProjectPathsNeverReachThePayload()
     {
-        Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\yuanl\secret-project"));
+        Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\yuanl\secret-project"));
 
         var usage = Read(_home)!;
         // the summary itself is aggregates and model names: nothing of the projects survives
@@ -130,7 +142,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void TheSwitchOffCarriesNoUsageAtAll()
     {
-        Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
 
         var cfg = Store(showUsage: false);
         Assert.False(cfg.Get().WorkBuddy.ShowUsage);
@@ -147,7 +159,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void TheSwitchOnCarriesTheAggregates()
     {
-        Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
 
         var cfg = Store(showUsage: true);
         var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
@@ -204,7 +216,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void TheFileIsReparsedOnlyWhenItsWriteTimeMoves()
     {
-        var path = Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        var path = Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
         Assert.Equal(876, Read(_home)!.Today.Calls);
 
         // the same file read twice: same answer either way, and the cached copy is what makes it cheap
@@ -227,8 +239,8 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void TheParserReadsWhatTheToolWrites()
     {
-        var json = Encoding.UTF8.GetBytes(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
-        var usage = WorkBuddyUsage.Parse(json, "2026-12-03");
+        var json = Encoding.UTF8.GetBytes(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        var usage = WorkBuddyUsage.Parse(json, Today);
         Assert.NotNull(usage);
         Assert.Equal(886, usage!.Month.Calls);
         Assert.Equal("glm-5.3-flash", usage.Models[0].Name);
@@ -241,18 +253,13 @@ public sealed class WorkBuddyUsageTests : IDisposable
     [Fact]
     public void ADayTheFileDoesNotListAnswersZero()
     {
-        Write(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
+        Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
         // the file has no entry for the 2nd: the day reads zero, the month does not
-        var usage = WorkBuddyUsage.Parse(Encoding.UTF8.GetBytes(Doc("2026-12-03", "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj")), "2026-12-02");
+        var usage = WorkBuddyUsage.Parse(Encoding.UTF8.GetBytes(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj")), "2026-12-02");
         Assert.NotNull(usage);
         Assert.Equal(0, usage!.Today.Calls);
         Assert.Equal(0, usage.Today.Tokens);
         Assert.Equal(876 + 10, usage.Month.Calls);
         Assert.Equal(100371128 + 1100, usage.Month.Tokens);
-    }
-
-    public void Dispose()
-    {
-        try { Directory.Delete(_home, recursive: true); } catch { }
     }
 }
