@@ -40,3 +40,23 @@ runs.
 Permission prompts are a separate, opt-in feature: with **Ask on the phone** and **Allow WorkBuddy approvals on the
 phone** on, the phone can allow or deny them, and the installer adds a `PermissionRequest` hook to
 `~/.workbuddy/settings.json`. See [AI agent permission prompts](GUIDE.md#ai-agent-permission-prompts).
+
+## Answering a form from the phone
+
+While you are away, a chat may put up a form or a question (WorkBuddy's Elicitation) that just hangs the chat
+until someone answers it. PhoneBox can show such a form on the phone: turn on **Answer WorkBuddy's forms on the
+phone** (Settings › General › WorkBuddy, next to **Ask on the phone**) and add the hook to
+`~/.workbuddy/settings.json` by hand — a command hook that posts to
+`http://127.0.0.1:<agent port>/api/hooks/workbuddy/elicitation`. The hook is not installed for you: the shape
+of an Elicitation entry in the settings file has no documented sample, so PhoneBox does not write one.
+
+What the phone sees is the question text and the labels of up to six choices — nothing else. No conversation
+context, no prompt text, and no choice values (a value can carry a path) or descriptions ever leave the
+computer; the labels are also capped (80 characters). A form with no choices becomes a text field, and the
+typed answer goes back the same way. The answer itself is never logged.
+
+If no phone is there, the time runs out (the same **time to answer** as the permission prompts) or the form's
+shape is not one PhoneBox reads, nothing is answered and nothing waits: WorkBuddy's own form appears as if no
+hook were installed, so an unanswered card can never wedge the chat. The output PhoneBox prints back to the
+hook is an assumption — a best-effort accept with the answer as its content — and is to be confirmed against a
+real WorkBuddy build; until then treat the answer as a guess the chat may read or ignore.
