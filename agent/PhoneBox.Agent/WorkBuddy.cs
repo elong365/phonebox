@@ -26,6 +26,18 @@ public static class WorkBuddyNames
     /// <summary>WorkBuddy keys its map with lowercase forward slashes, so every lookup and key goes through this.</summary>
     internal static string Normalize(string path) => path.Replace('\\', '/').TrimEnd('/').ToLowerInvariant();
 
+    /// <summary>The same normalization for anything that must keep two folders apart where
+    /// the file system does: on a case-sensitive volume <paramref name="path"/> and its
+    /// all-lowercase twin are different workspaces, and a rule made for one must not
+    /// answer the other. Windows keeps its case-insensitive fold; macOS and Linux keep
+    /// the case, which is right for both of them by default (a case-insensitive macOS
+    /// volume would only ever be missed by two folders that differ purely by case —
+    /// the rarer spelling, and the mistake that direction makes is the safe one:
+    /// two cards instead of one rule too wide).</summary>
+    internal static string NormalizeLikeTheDisk(string path) => OperatingSystem.IsWindows()
+        ? path.Replace('\\', '/').TrimEnd('/').ToLowerInvariant()
+        : path.Replace('\\', '/').TrimEnd('/');
+
     private static IReadOnlyDictionary<string, string> Load(string? homeDir)
     {
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

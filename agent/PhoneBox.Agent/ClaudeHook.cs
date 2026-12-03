@@ -212,7 +212,7 @@ public static class ClaudeHook
         if (settings is not null && OffersAlways(a.Kind, a.HighRisk))
         {
             var cwd = (Str(input, "cwd") ?? "").Trim();
-            var tool = Str(input, "tool_name") ?? "";
+            var tool = (Str(input, "tool_name") ?? "").Trim();
             if (WorkBuddyAlways.IsAlways(cwd, tool, homeDir))
             {
                 // the audit trail: the phone never learns what was auto-allowed, and the line
@@ -220,19 +220,28 @@ public static class ClaudeHook
                 approvals.Skipped(source, $"{tool} in {a.Project} was allowed always before: allowed without a card");
                 return "allow";
             }
-            a = a with
-            {
-                Always = true,
-                AlwaysNotBefore = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                    + Math.Clamp(settings.AlwaysCountdownSec, 0, 60) * 1000L,
-            };
+            // the countdown must end inside the card's own lifetime, or the button would
+            // stay locked until the card was gone: a countdown at or past the card's
+            // expiry is shortened to leave a moment to press it (never the reverse —
+            // the security delay is only ever shortened to fit, never past 0)
+            var notBefore = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                + Math.Clamp(settings.AlwaysCountdownSec, 0, 60) * 1000L;
+            if (notBefore > a.ExpiresAt - 2000) notBefore = Math.Max(a.ExpiresAt - 2000, a.CreatedAt);
+            a = a with { Always = true, AlwaysNotBefore = notBefore };
         }
         var decision = await approvals.AskAsync(a, aborted);
         if (decision == "always" && settings is not null && OffersAlways(a.Kind, a.HighRisk))
         {
             var cwd = (Str(input, "cwd") ?? "").Trim();
-            var tool = Str(input, "tool_name") ?? "";
-            WorkBuddyAlways.Remember(cwd, tool, homeDir);
+            var tool = (Str(input, "tool_name") ?? "").Trim();
+            // the rule is saved only while every gate that let this card up still
+            // holds: approvals may be turned off (a widget disabled, the switch
+            // flipped) while the card waited, and a memory written then would
+            // outlive the approval the phone actually gave
+            if (WorkBuddyHook.Allowed(cfg.Get()) && cfg.Get().WorkBuddy.PhoneApprovals)
+            {
+                WorkBuddyAlways.Remember(cwd, tool, homeDir);
+            }
             decision = "allow"; // the Claude hook protocol has no "always": it allows once, the memory holds
         }
         // "skip" and an OpenCode-style typed answer ("answer") have no hook equivalent: no decision here

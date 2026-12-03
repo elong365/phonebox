@@ -21,8 +21,10 @@ public static class WorkBuddyAlways
     private static string? _cachedFile;
     private static Dictionary<string, Entry> _entries = [];
 
-    /// <summary>Whether this workspace + tool was allowed always before. Same spelling counts as the
-    /// same path (lowercase, forward slashes, no trailing one), like WorkBuddyNames.Normalize.</summary>
+    /// <summary>Whether this workspace + tool was allowed always before. Same spelling counts as
+    /// the same path where the file system itself is case-insensitive (Windows, the default
+    /// macOS volume); on a case-sensitive one two folders that differ only by case are two
+    /// different workspaces, and an approval for one must never open the other.</summary>
     public static bool IsAlways(string cwd, string tool, string? homeDir = null)
     {
         if (string.IsNullOrWhiteSpace(cwd) || string.IsNullOrWhiteSpace(tool)) return false;
@@ -36,7 +38,9 @@ public static class WorkBuddyAlways
         }
     }
 
-    /// <summary>Remembers the workspace + tool the phone allowed always, for the next request.</summary>
+    /// <summary>Remembers the workspace + tool the phone allowed always, for the next request.
+    /// A read that could not settle (a lock, permissions) leaves the store as it is and the
+    /// rule is not written: a Remember must never rest on a map that could be missing entries.</summary>
     public static void Remember(string cwd, string tool, string? homeDir = null)
     {
         if (string.IsNullOrWhiteSpace(cwd) || string.IsNullOrWhiteSpace(tool)) return;
@@ -104,8 +108,15 @@ public static class WorkBuddyAlways
         }
         // no file yet is the ordinary case: nothing remembered, and a definite answer
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return []; }
-        // a broken file is a definite answer too — read as empty — and is replaced by the next Remember
-        catch { return []; }
+        // bytes that are not a document are a definite answer too — read as empty —
+        // and are replaced by the next Remember
+        catch (JsonException) { return []; }
+        // a file that could not be read at all (a lock, permissions) is NOT a definite
+        // answer: caching it would let a later Remember overwrite every rule it could
+        // not see. The read is left unsettled, so it is retried on the next call — and
+        // a Remember that still cannot read keeps the file rather than rewriting it.
+        catch (IOException) { settled = false; return []; }
+        catch (UnauthorizedAccessException) { settled = false; return []; }
     }
 
     private static void Write(string file)
@@ -116,7 +127,19 @@ public static class WorkBuddyAlways
             var obj = new JsonObject();
             foreach (var (key, e) in _entries)
                 obj[key] = new JsonObject { ["allowedAt"] = e.AllowedAt, ["tool"] = e.Tool };
-            File.WriteAllText(file, obj.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            // written owner-only through a temporary file that replaces the old one
+            // atomically: a write stopped mid-way must not leave half a store, and
+            // these entries list workspaces and tools that are nobody else's business
+            // (same primitive the settings files in this folder use)
+            var tmp = file + ".tmp";
+            AppPaths.WriteAllTextPrivate(tmp, obj.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            try { File.Move(tmp, file, overwrite: true); }
+            catch
+            {
+                try { File.Delete(tmp); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                throw;
+            }
+            RestrictToOwner(file);
             var info = new FileInfo(file);
             _cachedFile = file;
             _stamp = info.Exists ? info.LastWriteTimeUtc.Ticks + "|" + info.Length : "-";
@@ -129,14 +152,21 @@ public static class WorkBuddyAlways
         }
     }
 
+    /// <summary>Owner-only on macOS/Linux, like every other file in this folder
+    /// that says something about this user's work.</summary>
+    private static void RestrictToOwner(string file) => AppPaths.RestrictToOwner(file);
+
     private static string? StorePath(string? homeDir)
     {
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return home.Length == 0 ? null : System.IO.Path.Combine(home, ".workbuddy", "phonebox-always.json");
     }
 
-    /// <summary>The key one request matches by: the workspace's normalized path and the tool name.</summary>
-    internal static string Key(string cwd, string tool) => WorkBuddyNames.Normalize(cwd) + "|" + tool;
+    /// <summary>The key one request matches by: the workspace's normalized path and the tool
+    /// name, folded like the disk folds it (see NormalizeLikeTheDisk) — two folders that
+    /// differ only by case on a case-sensitive volume are two workspaces, each with its
+    /// own rule.</summary>
+    internal static string Key(string cwd, string tool) => WorkBuddyNames.NormalizeLikeTheDisk(cwd) + "|" + tool;
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

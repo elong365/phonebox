@@ -226,8 +226,10 @@
     { tool: 'Fetch a web page', detail: 'https://docs.github.com/en/rest/pulls', description: '', project: 'blog-engine' },
     { tool: 'Write a file', detail: 'src/config/quota.json\n\n{ "weeklyCap": 10_000 }', description: 'Rewrite the quota config', project: 'docs-site', highRisk: true },
     { tool: 'Use context7 › resolve-library-id', detail: 'library: react-router', description: 'Look up the library id', project: 'blog-engine', highRisk: true },
-    // WorkBuddy's card: three buttons (Allow always saves the workspace + tool on the agent)
-    { tool: 'Run a command', detail: 'npm test', description: 'Run the test suite', project: 'phonebox-dev', cwd: '/Users/me/work/phonebox-dev', source: 'WorkBuddy', always: true },
+    // WorkBuddy's card: three buttons (Always allow saves the workspace + tool on the agent).
+    // A read-only tool, since high-risk cards never get the third button — the demo shows
+    // what the approval flow produces
+    { tool: 'Read a file', detail: 'src/config/settings.json', description: 'Read the settings', project: 'phonebox-dev', cwd: '/Users/me/work/phonebox-dev', source: 'WorkBuddy', always: true },
   ];
   function ask(sample, broadcast = true) {
     const s = sample || SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];

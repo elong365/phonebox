@@ -193,9 +193,12 @@ public sealed class WorkBuddyAlwaysTests : IDisposable
         Assert.Null(card.AlwaysPattern);       // WorkBuddy has no pattern to show
         Assert.False(card.HighRisk);
         // the countdown is a guard rail on the phone only; the agent keeps the time too, but a
-        // decision that arrives "now" (the test does not wait) is refused by that gate, as designed
+        // decision that arrives "now" (the test does not wait) is refused by that gate, as
+        // designed — and a refused Always leaves the card pending, so this test answers it
+        // with allow afterwards rather than waiting out the card's whole lifetime
         Assert.False(store.Decide(card.Id, "always"));
-        Assert.Null(await asking); // the answer was refused: Claude asks in the terminal
+        Assert.True(store.Decide(card.Id, "allow")); // the card was still there to allow
+        Assert.Equal("allow", Decision(await asking).GetProperty("behavior").GetString());
         Assert.False(WorkBuddyAlways.IsAlways(@"C:\Work\app", "Read", _home)); // nothing remembered
     }
 
