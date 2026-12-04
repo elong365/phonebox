@@ -33,6 +33,16 @@ internal static class WorkBuddyElicitation
         }
         var w = cfg.Get().WorkBuddy;
         if (!w.PhoneApprovals || !w.AnswerElicitations) return null; // off: no card, no wait, no log line
+        // the same per-widget gate the permission hook goes through: a card may only be
+        // offered while an enabled page's sessions widget allows WorkBuddy approvals, and
+        // the gate is checked again before an answer is accepted — a widget disabled
+        // while the card waited drops the answer (the card on the phone is a guard
+        // rail; the checks here are the security ones)
+        if (!WorkBuddyHook.Allowed(cfg.Get()))
+        {
+            approvals.Skipped("WorkBuddy", "No enabled AI sessions widget allows WorkBuddy phone approvals");
+            return null;
+        }
         if (w.OnlyWhenAway && Idle.Seconds() < 60)
         { approvals.Skipped("WorkBuddy", "the computer is in use (Only when I am away)"); return null; }
         // the question text: the first candidate key that carries one. None → not a shape this reads.
@@ -52,20 +62,22 @@ internal static class WorkBuddyElicitation
         var typed = !listed || IsTrue(input, "input") || IsTrue(input, "custom") || IsTrue(input, "freeText");
 
         question = question.Length > MaxQuestion ? question[..MaxQuestion] + "…" : question;
-        var cwd = (Str(input, "cwd") ?? "").Trim();
+        // the cwd and the session id stay on this computer: they name the user's home
+        // folder and the chat, and the card is about the question, not about where it
+        // was asked. The project is the workspace's own display name (a name the user
+        // gave, already phone-visible on the sessions rows), or nothing.
         var sessionId = Str(input, "session_id") ?? Str(input, "sessionId") ?? Str(input, "conversationId") ?? "";
-        var project = sessions.Snapshot().FirstOrDefault(s => s.Id == "workbuddy:" + sessionId)?.Name
-            ?? (cwd.Length > 0 ? ClaudeHook.ProjectName(cwd) : "WorkBuddy");
+        var project = sessions.Snapshot().FirstOrDefault(s => s.Id == "workbuddy:" + sessionId)?.Name ?? "";
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var a = new Approval(ApprovalStore.NewId(), "WorkBuddy", sessionId, project,
-            cwd.Length <= 1000 ? cwd : "…" + cwd[^999..], "WorkBuddy has a question", question, null,
+            "", "WorkBuddy has a question", question, null,
             now, now + Math.Clamp(w.TimeoutSec, 10, 3600) * 1000L, "question",
             Options: choices.Count > 0 ? choices.ToArray() : null, Custom: typed);
         // no phone, or no answer in time: null, and WorkBuddy's own form takes over
         var answer = await approvals.AskAsync(a, aborted);
         if (answer is null) return null;
         var after = cfg.Get().WorkBuddy;
-        if (!after.PhoneApprovals || !after.AnswerElicitations)
+        if (!after.PhoneApprovals || !after.AnswerElicitations || !WorkBuddyHook.Allowed(cfg.Get()))
         {
             approvals.Skipped("WorkBuddy", "a switch for answers on the phone was turned off while the card waited; the answer is dropped");
             return null;
@@ -102,8 +114,12 @@ internal static class WorkBuddyElicitation
             var options = new List<ApprovalOption>();
             foreach (var o in v.EnumerateArray())
             {
+                // only a display label may travel: an object's value is never read
+                // (a value can carry a path or a private id), and an entry with no
+                // label of its own is skipped entirely — a card with no readable
+                // choice falls back to WorkBuddy's own form
                 var label = o.ValueKind == JsonValueKind.String ? o.GetString()
-                    : o.ValueKind == JsonValueKind.Object ? Str(o, "label") ?? Str(o, "value") ?? Str(o, "name") : null;
+                    : o.ValueKind == JsonValueKind.Object ? Str(o, "label") ?? Str(o, "name") : null;
                 if (label is not { Length: > 0 }) continue;
                 if (label.Length > MaxLabel) label = label[..MaxLabel] + "…";
                 if (options.Any(x => x.Value == label)) continue;
