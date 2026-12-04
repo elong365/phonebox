@@ -101,9 +101,10 @@ internal static class WorkBuddyElicitation
     /// <summary>
     /// The form the engine sends: "requested_schema", an object schema whose "properties" hold
     /// exactly one field of type "string" — with a non-empty "enum" of strings (the choices,
-    /// and the card's labels are the values themselves) or without one (the phone types the
-    /// answer). The field's name is the key the answer goes back under. A null error with null
-    /// choices means the typed-input form; a non-null error is why the form is not one this reads.
+    /// and the card's labels are the values themselves) or without one and without an
+    /// oneOf/anyOf (the phone types the answer). The field's name is the key the answer goes
+    /// back under. A null error with null choices means the typed-input form; a non-null
+    /// error is why the form is not one this reads.
     /// </summary>
     private static string? ReadForm(JsonElement input, out string field, out List<ApprovalOption>? choices)
     {
@@ -126,6 +127,10 @@ internal static class WorkBuddyElicitation
             field = "";
             return "the form's only field is not a string field this reads, so the form is left to WorkBuddy";
         }
+        // an oneOf/anyOf field is a form of another shape the engine can put up:
+        // not observed in its real input, so not answered here
+        if (spec.TryGetProperty("oneOf", out _) || spec.TryGetProperty("anyOf", out _))
+            return "the form's only field is an oneOf/anyOf form, which is not one this handler answers, so the form is left to WorkBuddy";
         if (!spec.TryGetProperty("enum", out var offered)) return null; // no enum: the phone types the answer
         if (offered.ValueKind != JsonValueKind.Array)
         {

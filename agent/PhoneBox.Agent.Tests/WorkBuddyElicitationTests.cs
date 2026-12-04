@@ -205,6 +205,8 @@ public sealed class WorkBuddyElicitationTests : IDisposable
     [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"a":{"type":"string","enum":["x"]},"b":{"type":"string"}}}}""")] // two fields
     [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"n":{"type":"number"}}}}""")] // not a string field
     [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"s":{"type":"string","enum":"nope"}}}}""")] // enum not a list
+    [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"s":{"type":"string","oneOf":[{"type":"string"}]}}}}""")] // an oneOf form
+    [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"s":{"type":"string","anyOf":[{"type":"string"}]}}}}""")] // an anyOf form
     [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"s":{"type":"string","enum":[]}}}}""")] // empty enum
     [InlineData("""{"message":"Q?","requested_schema":{"type":"object","properties":{"s":{"type":"string","enum":[1,2]}}}}""")] // not all strings
     public async Task AnUnrecognizedShapeLeavesTheFormToWorkBuddy(string input)
