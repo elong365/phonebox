@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace PhoneBox.Agent;
@@ -44,7 +45,12 @@ public static class WorkBuddyUsage
     /// <summary>The clock behind "today", as a field rather than a call so the tests can pin
     /// it: a fixture written with a hard-coded date would drift one midnight after the test
     /// was written, and tests must not depend on the machine they run on.</summary>
-    internal static Func<string> Day { get; set; } = () => DateTime.Now.ToString("yyyy-MM-dd");
+    internal static Func<string> Day { get; set; } = GregorianToday;
+
+    /// <summary>The transcript's own dates are Gregorian ("2026-12-03"), so the day is
+    /// formatted invariantly: a Windows culture whose calendar is not Gregorian (th-TH)
+    /// would otherwise answer with its own year (2569-…), and "today" would read zero.</summary>
+    private static string GregorianToday() => DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     internal static WorkBuddyUsageSummary? Latest(string? homeDir, string day)
     {

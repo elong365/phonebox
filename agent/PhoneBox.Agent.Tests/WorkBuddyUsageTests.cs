@@ -118,12 +118,15 @@ public sealed class WorkBuddyUsageTests : IDisposable
         Assert.DoesNotContain("secret-project", json);
         Assert.DoesNotContain("Users", json);
 
-        // and the same holds for the frame the phone actually reads
-        var cfg = new ConfigStore(ConfigFile(showUsage: true));
-        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
-        { Sessions = [new("workbuddy:conv-1", "workbuddy", "project", "project", "idle", null, 0, 0)] };
-        var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance), cfg.Get().WorkBuddy, homeDir: _home);
+        // and the same holds for the frame the phone actually reads — with the switch
+        // on, so the frame carries a real usage object and the assertions check the
+        // payload itself, not a null (a null passes vacuously and proves nothing)
+        var work = WorkFeed.Build(new SessionMonitor(NullLogger<SessionMonitor>.Instance, Store(showUsage: true))
+        { Sessions = [new("workbuddy:conv-1", "workbuddy", "project", "project", "idle", null, 0, 0)] },
+            new GitHubMonitor(NullLogger<GitHubMonitor>.Instance), Store(showUsage: true).Get().WorkBuddy, homeDir: _home);
         var frame = JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        using var doc = JsonDocument.Parse(frame);
+        Assert.Equal(JsonValueKind.Object, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
         Assert.DoesNotContain("yuanl", frame);
         Assert.DoesNotContain("secret-project", frame);
     }
