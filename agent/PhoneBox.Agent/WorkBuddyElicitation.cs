@@ -20,7 +20,9 @@ namespace PhoneBox.Agent;
 internal static class WorkBuddyElicitation
 {
     /// <summary>Tighter caps than Claude's question cards: the text is written by another program and
-    /// is only for a glance on the phone. A cut label still works — the label is the answer.</summary>
+    /// is only for a glance on the phone. A choice past a cap is never cut — the
+    /// label is the answer, and a cut string would answer the form wrong — so a
+    /// form that does not fit a card is left to WorkBuddy.</summary>
     internal const int MaxQuestion = 300, MaxLabel = 80, MaxOptions = 6;
 
     internal static async Task<object?> HandleAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
@@ -143,22 +145,36 @@ internal static class WorkBuddyElicitation
             field = "";
             return "the form's choices are not a non-empty list of strings this reads, so the form is left to WorkBuddy";
         }
+        // a card offers at most MaxOptions choices: a form with more would
+        // hide the rest of its choices on the card, so the whole form is
+        // left to WorkBuddy rather than silently dropping a choice
+        if (values.Count > MaxOptions)
+        {
+            field = "";
+            return "the form has more than six choices, which is more than a card can offer, so the form is left to WorkBuddy";
+        }
         var options = new List<ApprovalOption>();
         foreach (var v in values)
         {
-            // the label is the value: the card shows what comes back, no mapping. The
-            // ellipsis counts against the cap, and two choices that become the same
-            // string once cut cannot both be picked on the card — that form is not
-            // one this handler can show, so no output rather than a dropped choice
+            // the label is the value: the card shows what comes back, no
+            // mapping, and a value that would be cut is never shown as a
+            // shorter label — the cut string is not the enum value, so it
+            // would answer the form wrong. A card cannot show this choice,
+            // and two choices that read the same once cut cannot both be
+            // picked — either way the form is not one this handler can
+            // show, so no output rather than a dropped or a wrong choice
             var label = v.GetString()!;
-            if (label.Length > MaxLabel) label = label[..(MaxLabel - 1)] + "…";
+            if (label.Length > MaxLabel)
+            {
+                field = "";
+                return "a choice is longer than a card can show, so the form is left to WorkBuddy";
+            }
             if (options.Any(x => x.Value == label))
             {
                 field = "";
                 return "two of the form's choices read the same once the labels are capped, so the form is left to WorkBuddy";
             }
             options.Add(new ApprovalOption(label, label, null));
-            if (options.Count >= MaxOptions) break;
         }
         choices = options;
         return null;

@@ -142,34 +142,31 @@ public sealed class WorkBuddyElicitationTests : IDisposable
     }
 
     [Fact]
-    public async Task LongTextIsCut()
+    public async Task AChoiceTooLongToReadIsNotShown()
     {
+        // the label is the answer: a value that would be cut is never shown
+        // as a shorter label, for the cut string is not the enum value and
+        // would answer the form wrong — the whole form is left to WorkBuddy.
+        // The question itself is only read, so a long question is still cut
         var store = Store();
         var longQuestion = new string('q', WorkBuddyElicitation.MaxQuestion + 50);
         var longLabel = new string('l', WorkBuddyElicitation.MaxLabel + 50);
         var json = """{"message":"QQ","requested_schema":{"type":"object","properties":{"s":{"type":"string","enum":["LL"]}}}}"""
             .Replace("QQ", longQuestion).Replace("LL", longLabel);
         var asking = WorkBuddyElicitation.HandleAsync(Json(json), Config(), store, Sessions(), CancellationToken.None);
-        var card = await CardAsync(store);
-        // the cut counts the ellipsis: the capped string is the stated cap long
-        Assert.Equal(longQuestion[..(WorkBuddyElicitation.MaxQuestion - 1)] + "…", card.Detail);
-        Assert.Equal(WorkBuddyElicitation.MaxQuestion, card.Detail.Length);
-        Assert.Equal(longLabel[..(WorkBuddyElicitation.MaxLabel - 1)] + "…", card.Options![0].Label);
-        Assert.Equal(WorkBuddyElicitation.MaxLabel, card.Options[0].Label.Length);
-        Assert.True(store.Decide(card.Id, "answer", longLabel[..(WorkBuddyElicitation.MaxLabel - 1)] + "…"));
-        var output = JsonSerializer.SerializeToElement(await asking)!;
-        Assert.Equal(longLabel[..(WorkBuddyElicitation.MaxLabel - 1)] + "…",
-            output.GetProperty("hookSpecificOutput").GetProperty("content").GetProperty("s").GetString());
+        // no card, no wait: the answer is settled at once, not after the card's lifetime
+        Assert.True(asking.Wait(TimeSpan.FromSeconds(5)), "the handler should settle at once");
+        Assert.Null(asking.Result);
+        Assert.Empty(store.Snapshot());
     }
 
     [Fact]
     public void LabelsThatCollideOnceCutAreNotShown()
     {
-        // two distinct enum values sharing their first MaxLabel - 1 characters become
-        // one string once cut: the card could not tell them apart, and silently
-        // dropping one would take a real answer off the phone — so the whole form
-        // falls back, and what is left after the cut (one character + the ellipsis)
-        // is identical for both
+        // two distinct enum values sharing their first MaxLabel - 1 characters
+        // would become one string once cut: the card could not tell them
+        // apart, and silently dropping one would take a real answer off the
+        // phone — so the whole form falls back
         var store = Store();
         var shared = new string('x', WorkBuddyElicitation.MaxLabel - 1);
         var json = """{"message":"Pick?","requested_schema":{"type":"object","properties":{"pick":{"type":"string","enum":[A,B]}}}}"""
@@ -183,17 +180,19 @@ public sealed class WorkBuddyElicitationTests : IDisposable
     }
 
     [Fact]
-    public async Task MoreThanSixChoicesAreCut()
+    public async Task MoreThanSixChoicesAreNotShown()
     {
+        // a card offers at most MaxOptions choices: cutting the list would
+        // hide the rest of the form's choices on the card, so the whole form
+        // is left to WorkBuddy rather than silently dropping a choice
         var store = Store();
         var options = Enumerable.Range(0, 8).Select(i => $"opt {i}");
         var json = """{"message":"Pick?","requested_schema":{"type":"object","properties":{"pick":{"type":"string","enum":OPTS}}}}"""
             .Replace("OPTS", "[" + string.Join(",", options.Select(o => JsonSerializer.Serialize(o))) + "]");
         var asking = WorkBuddyElicitation.HandleAsync(Json(json), Config(), store, Sessions(), CancellationToken.None);
-        var card = await CardAsync(store);
-        Assert.Equal(WorkBuddyElicitation.MaxOptions, card.Options!.Length);
-        Assert.True(store.Decide(card.Id, "answer", "opt 0"));
-        await asking;
+        Assert.True(asking.Wait(TimeSpan.FromSeconds(5)), "the handler should settle at once");
+        Assert.Null(asking.Result);
+        Assert.Empty(store.Snapshot());
     }
 
     [Theory]
