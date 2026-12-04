@@ -13,16 +13,24 @@ using Xunit;
 public sealed class WorkBuddyUsageTests : IDisposable
 {
     private readonly string _home = Directory.CreateTempSubdirectory("phonebox-workbuddy-usage-").FullName;
+    private readonly Func<string> _clock;
 
     // the day the fixtures are written for, pinned so the aggregates cannot drift at a
     // midnight boundary: Latest reads the machine's clock, and a test that passes only
-    // on the day it was written is a test that fails on every other day
+    // on the day it was written is a test that fails on every other day. The previous
+    // delegate is saved and restored, so a fixture running beside or after this one
+    // never sees the pinned date (or a stale replacement)
     private const string Today = "2026-12-03";
 
-    public WorkBuddyUsageTests() => WorkBuddyUsage.Day = () => Today;
+    public WorkBuddyUsageTests()
+    {
+        _clock = WorkBuddyUsage.Day;
+        WorkBuddyUsage.Day = () => Today;
+    }
+
     public void Dispose()
     {
-        WorkBuddyUsage.Day = () => DateTime.Now.ToString("yyyy-MM-dd");
+        WorkBuddyUsage.Day = _clock;
         try { Directory.Delete(_home, recursive: true); } catch { }
     }
 

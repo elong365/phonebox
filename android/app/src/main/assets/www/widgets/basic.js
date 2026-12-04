@@ -919,9 +919,12 @@ W.sessions = {
         const period = (label, p) => h('div', 'wb-check-row', h('span', null, label),
           h('strong', null, p == null ? '—' : `${tokens(p.tokens)} · ${p.credit != null ? p.credit.toFixed(2) : '—'} · ${tpv('{n} calls', { n: p.calls ?? 0 })}`));
         kids.push(period(tp('Today'), u.today), period(tp('This month'), u.month));
+        // the models' totals cover every call the tool ever made — the file
+        // does not split them by period — so the rows say so instead of
+        // reading as this month's usage
         for (const m of u.models || []) {
           kids.push(h('div', 'wb-check-row wb-usage-model', h('span', null, m.name || '—'),
-            h('strong', null, `${tokens(m.tokens)} · ${m.credit != null ? m.credit.toFixed(2) : '—'}`)));
+            h('strong', null, `${tokens(m.tokens)} · ${m.credit != null ? m.credit.toFixed(2) : '—'} · ${tp('all time')}`)));
         }
         box.replaceChildren(...kids);
       };

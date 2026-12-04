@@ -22,6 +22,7 @@ function pbWorkBuddyMerge(prev, extra) {
 window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocaleData || {}, {
   "tr": {
     "panel": {
+      "all time": "tüm zamanlar",
       "All clear": "Her şey yolunda",
       "Work in progress": "Çalışma sürüyor",
       "Needs attention": "İlgi gerekiyor",
@@ -33,6 +34,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "de": {
     "panel": {
+      "all time": "seit Beginn",
       "All clear": "Alles in Ordnung",
       "Work in progress": "Arbeit läuft",
       "Needs attention": "Aufmerksamkeit nötig",
@@ -44,6 +46,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "fr": {
     "panel": {
+      "all time": "depuis le début",
       "All clear": "Tout va bien",
       "Work in progress": "Travail en cours",
       "Needs attention": "Attention requise",
@@ -55,6 +58,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "es": {
     "panel": {
+      "all time": "de todo el tiempo",
       "All clear": "Todo en orden",
       "Work in progress": "Trabajo en curso",
       "Needs attention": "Requiere atención",
@@ -66,6 +70,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "it": {
     "panel": {
+      "all time": "di sempre",
       "All clear": "Tutto a posto",
       "Work in progress": "Lavoro in corso",
       "Needs attention": "Richiede attenzione",
@@ -77,6 +82,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pt": {
     "panel": {
+      "all time": "desde sempre",
       "All clear": "Tudo em ordem",
       "Work in progress": "Trabalho em curso",
       "Needs attention": "Requer atenção",
@@ -99,6 +105,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ro": {
     "panel": {
+      "all time": "de la început",
       "All clear": "Totul e în regulă",
       "Work in progress": "Se lucrează",
       "Needs attention": "Necesită atenție",
@@ -110,6 +117,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "nl": {
     "panel": {
+      "all time": "aller tijden",
       "All clear": "Alles in orde",
       "Work in progress": "Werk loopt",
       "Needs attention": "Aandacht nodig",
@@ -121,6 +129,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pl": {
     "panel": {
+      "all time": "przez cały czas",
       "All clear": "Wszystko w porządku",
       "Work in progress": "Praca trwa",
       "Needs attention": "Wymaga uwagi",
@@ -132,6 +141,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ru": {
     "panel": {
+      "all time": "за всё время",
       "All clear": "Всё в порядке",
       "Work in progress": "Работа идёт",
       "Needs attention": "Требует внимания",
@@ -143,6 +153,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "el": {
     "panel": {
+      "all time": "συνολικά",
       "All clear": "Όλα εντάξει",
       "Work in progress": "Εργασία σε εξέλιξη",
       "Needs attention": "Χρειάζεται προσοχή",
@@ -154,6 +165,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "vi": {
     "panel": {
+      "all time": "tổng cộng",
       "All clear": "Mọi thứ ổn",
       "Work in progress": "Đang làm việc",
       "Needs attention": "Cần chú ý",
@@ -165,6 +177,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "zh": {
     "panel": {
+      "all time": "累计",
       "All clear": "一切正常",
       "Work in progress": "正在处理",
       "Needs attention": "需要关注",
@@ -176,6 +189,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ja": {
     "panel": {
+      "all time": "累計",
       "All clear": "すべて正常",
       "Work in progress": "作業中",
       "Needs attention": "要注意",
@@ -187,6 +201,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ko": {
     "panel": {
+      "all time": "누적",
       "All clear": "모두 정상",
       "Work in progress": "작업 중",
       "Needs attention": "확인 필요",
@@ -198,6 +213,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "id": {
     "panel": {
+      "all time": "sepanjang waktu",
       "All clear": "Semua beres",
       "Work in progress": "Sedang bekerja",
       "Needs attention": "Perlu perhatian",
@@ -209,6 +225,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "th": {
     "panel": {
+      "all time": "ตลอดเวลา",
       "All clear": "ปกติดี",
       "Work in progress": "กำลังทำงาน",
       "Needs attention": "ต้องดูแล",
@@ -220,6 +237,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "uk": {
     "panel": {
+      "all time": "за весь час",
       "All clear": "Усе гаразд",
       "Work in progress": "Робота триває",
       "Needs attention": "Потребує уваги",
@@ -231,6 +249,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "hi": {
     "panel": {
+      "all time": "सभी समय",
       "All clear": "सब ठीक है",
       "Work in progress": "काम चल रहा है",
       "Needs attention": "ध्यान चाहिए",
@@ -242,6 +261,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "cs": {
     "panel": {
+      "all time": "za celou dobu",
       "All clear": "Vše v pořádku",
       "Work in progress": "Práce běží",
       "Needs attention": "Vyžaduje pozornost",
@@ -253,6 +273,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ar": {
     "panel": {
+      "all time": "طوال الوقت",
       "All clear": "كل شيء على ما يرام",
       "Work in progress": "العمل جارٍ",
       "Needs attention": "يحتاج انتباهًا",
@@ -264,6 +285,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "zh-Hant": {
     "panel": {
+      "all time": "累計",
       "All clear": "一切正常",
       "Work in progress": "正在處理",
       "Needs attention": "需要關注",
