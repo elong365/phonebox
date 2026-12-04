@@ -97,9 +97,21 @@ public sealed class WorkBuddyAlwaysTests : IDisposable
     [Fact]
     public void TheSameWorkspaceMatchesWhateverTheSpelling()
     {
+        // Windows folds case like its file system does; macOS and Linux keep
+        // it, so there two spellings are two workspaces and neither matches
+        // the other's rule
         WorkBuddyAlways.Remember(@"C:\Work\app", "Write", _home);
-        Assert.True(WorkBuddyAlways.IsAlways("c:/work/app/", "Write", _home));
-        Assert.True(WorkBuddyAlways.IsAlways(@"C:\WORK\APP", "Write", _home));
+        Assert.True(WorkBuddyAlways.IsAlways("C:/Work/app/", "Write", _home));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.True(WorkBuddyAlways.IsAlways("c:/work/app/", "Write", _home));
+            Assert.True(WorkBuddyAlways.IsAlways(@"C:\WORK\APP", "Write", _home));
+        }
+        else
+        {
+            Assert.False(WorkBuddyAlways.IsAlways("c:/work/app/", "Write", _home));
+            Assert.False(WorkBuddyAlways.IsAlways(@"C:\WORK\APP", "Write", _home));
+        }
     }
 
     [Fact]
