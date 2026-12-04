@@ -159,10 +159,29 @@ public sealed class WorkBuddyElicitationTests : IDisposable
         var json = """{"message":"Q","options":["L"]}""".Replace("Q", longQuestion).Replace("L", longLabel);
         var asking = WorkBuddyElicitation.HandleAsync(Json(json), Config(), store, Sessions(), CancellationToken.None);
         var card = await CardAsync(store);
-        Assert.Equal(longQuestion[..WorkBuddyElicitation.MaxQuestion] + "…", card.Detail);
-        Assert.Equal(longLabel[..WorkBuddyElicitation.MaxLabel] + "…", card.Options![0].Label);
-        Assert.True(store.Decide(card.Id, "answer", longLabel[..WorkBuddyElicitation.MaxLabel] + "…"));
+        // the cut counts the ellipsis: the capped string is the stated cap long
+        Assert.Equal(longQuestion[..(WorkBuddyElicitation.MaxQuestion - 1)] + "…", card.Detail);
+        Assert.Equal(WorkBuddyElicitation.MaxQuestion, card.Detail.Length);
+        Assert.Equal(longLabel[..(WorkBuddyElicitation.MaxLabel - 1)] + "…", card.Options![0].Label);
+        Assert.Equal(WorkBuddyElicitation.MaxLabel, card.Options[0].Label.Length);
+        Assert.True(store.Decide(card.Id, "answer", longLabel[..(WorkBuddyElicitation.MaxLabel - 1)] + "…"));
         await asking;
+    }
+
+    [Fact]
+    public void LabelsThatCollideOnceCutAreNotShown()
+    {
+        // two distinct choices sharing their first 79 characters become one
+        // string when cut: the card could not tell them apart, and silently
+        // dropping one would take a real answer off the phone — so this form
+        // is not one the handler can show, and WorkBuddy's own form carries on
+        var store = Store();
+        var shared = new string('x', WorkBuddyElicitation.MaxLabel - 10);
+        var json = """{"message":"Pick?","options":[A,B]}"""
+            .Replace("A", JsonSerializer.Serialize(shared + " first choice"))
+            .Replace("B", JsonSerializer.Serialize(shared + " second choice"));
+        var asking = WorkBuddyElicitation.HandleAsync(Json(json), Config(), store, Sessions(), CancellationToken.None);
+        Assert.Null(asking.Result);
     }
 
     [Fact]

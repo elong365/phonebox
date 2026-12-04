@@ -61,7 +61,7 @@ internal static class WorkBuddyElicitation
         // only when the form asked for one
         var typed = !listed || IsTrue(input, "input") || IsTrue(input, "custom") || IsTrue(input, "freeText");
 
-        question = question.Length > MaxQuestion ? question[..MaxQuestion] + "…" : question;
+        question = question.Length > MaxQuestion ? question[..(MaxQuestion - 1)] + "…" : question;
         // the cwd and the session id stay on this computer: they name the user's home
         // folder and the chat, and the card is about the question, not about where it
         // was asked. The project is the workspace's own display name (a name the user
@@ -121,8 +121,13 @@ internal static class WorkBuddyElicitation
                 var label = o.ValueKind == JsonValueKind.String ? o.GetString()
                     : o.ValueKind == JsonValueKind.Object ? Str(o, "label") ?? Str(o, "name") : null;
                 if (label is not { Length: > 0 }) continue;
-                if (label.Length > MaxLabel) label = label[..MaxLabel] + "…";
-                if (options.Any(x => x.Value == label)) continue;
+                // the ellipsis counts against the cap (301 would break the
+                // stated limit), and two labels that become the same string
+                // once cut cannot both be picked on the card — that form is
+                // not one this handler can show, so no output and WorkBuddy's
+                // own form carries on rather than silently dropping a choice
+                if (label.Length > MaxLabel) label = label[..(MaxLabel - 1)] + "…";
+                if (options.Any(x => x.Value == label)) return [];
                 options.Add(new ApprovalOption(label, label, null));
                 if (options.Count >= MaxOptions) break;
             }
