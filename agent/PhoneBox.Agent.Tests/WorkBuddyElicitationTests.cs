@@ -174,14 +174,19 @@ public sealed class WorkBuddyElicitationTests : IDisposable
         // two distinct choices sharing their first 79 characters become one
         // string when cut: the card could not tell them apart, and silently
         // dropping one would take a real answer off the phone — so this form
-        // is not one the handler can show, and WorkBuddy's own form carries on
+        // is not one the handler can show, and WorkBuddy's own form carries
+        // on. The shared prefix is MaxLabel - 1 long, so what is left after
+        // the cut (one character + the ellipsis) is identical for both
         var store = Store();
-        var shared = new string('x', WorkBuddyElicitation.MaxLabel - 10);
+        var shared = new string('x', WorkBuddyElicitation.MaxLabel - 1);
         var json = """{"message":"Pick?","options":[A,B]}"""
             .Replace("A", JsonSerializer.Serialize(shared + " first choice"))
             .Replace("B", JsonSerializer.Serialize(shared + " second choice"));
         var asking = WorkBuddyElicitation.HandleAsync(Json(json), Config(), store, Sessions(), CancellationToken.None);
+        // no card, no wait: the answer is settled at once, not after the card's lifetime
+        Assert.True(asking.Wait(TimeSpan.FromSeconds(5)), "the handler should settle at once");
         Assert.Null(asking.Result);
+        Assert.Empty(store.Snapshot());
     }
 
     [Fact]
