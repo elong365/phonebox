@@ -67,7 +67,7 @@ file. Turning the switch off stops applying the list and remembering anything ne
 
 While you are away, a chat may put up a form or a question (WorkBuddy's Elicitation) that just hangs the chat
 until someone answers it. PhoneBox can show such a form on the phone: turn on **Answer WorkBuddy's forms on the
-phone** (Settings › General › WorkBuddy, next to **Ask on the phone**) and add the hook to
+phone** (Settings › General › WorkBuddy, next to **Ask on the phone**; both switches must be on) and add the hook to
 `~/.workbuddy/settings.json` by hand — a command hook that posts to
 `http://127.0.0.1:<agent port>/api/hooks/workbuddy/elicitation`. The hook is not installed for you: the shape
 of an Elicitation entry in the settings file has no documented sample, so PhoneBox does not write one.

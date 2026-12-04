@@ -37,7 +37,8 @@ public sealed class WorkBuddyElicitationTests : IDisposable
         var path = Path.Combine(_dir, "config.json");
         static string B(bool b) => b ? "true" : "false";
         File.WriteAllText(path, "{\"workBuddy\":{\"phoneApprovals\":" + B(phoneApprovals)
-            + ",\"answerElicitations\":" + B(answerElicitations) + ",\"onlyWhenAway\":false,\"timeoutSec\":30}}");
+            + ",\"answerElicitations\":" + B(answerElicitations) + ",\"onlyWhenAway\":false,\"timeoutSec\":30},"
+            + "\"pages\":[{\"enabled\":true,\"widgets\":[{\"type\":\"sessions\",\"options\":{\"workBuddyApprovals\":true}}]}]}");
         return new ConfigStore(path);
     }
 
@@ -103,13 +104,49 @@ public sealed class WorkBuddyElicitationTests : IDisposable
     [Fact]
     public async Task AFormWithAPathLikeValueStillSendsItsLabel()
     {
+        // the label travels because the user wrote it as the label; the value —
+        // same text here — never reaches the card, and an object with only a
+        // value and no label is not readable at all (the form falls back to
+        // WorkBuddy's own UI)
         var store = Store();
         var asking = WorkBuddyElicitation.HandleAsync(
-            Json("""{"message":"Confirm?","options":[{"label":"/home/me/project","value":"/home/me/project"}]}"""),
+            Json("""{"message":"Confirm?","options":[{"label":"/home/me/project","value":"C:\\private\\secret"}]}"""),
             Config(), store, Sessions(), CancellationToken.None);
         var card = await CardAsync(store);
         Assert.Equal(new[] { "/home/me/project" }, card.Options!.Select(o => o.Label));
+        Assert.DoesNotContain("secret", JsonSerializer.Serialize(card.Options));
         Assert.True(store.Decide(card.Id, "answer", "/home/me/project"));
+        await asking;
+    }
+
+    [Fact]
+    public void AnEntryWithOnlyAValueIsNotReadable()
+    {
+        // a "value" is not a label: using it as one would put a path or a private
+        // id on the phone. With no label to show, the shape answers nothing and
+        // WorkBuddy's own form carries on
+        var store = Store();
+        var asking = WorkBuddyElicitation.HandleAsync(
+            Json("""{"message":"Where?","options":[{"value":"C:\\private\\secret"}]}"""),
+            Config(), store, Sessions(), CancellationToken.None);
+        Assert.Null(asking.Result);
+    }
+
+    [Fact]
+    public async Task TheCardCarriesNoPathAndNoSessionIdentity()
+    {
+        // the cwd names the user's home folder and the session id names the chat:
+        // neither leaves the computer, whatever the hook's input carries
+        var store = Store();
+        var asking = WorkBuddyElicitation.HandleAsync(
+            Json("""{"message":"Confirm?","cwd":"C:\\Users\\me\\work\\app","session_id":"chat-42","options":["Yes","No"]}"""),
+            Config(), store, Sessions(), CancellationToken.None);
+        var card = await CardAsync(store);
+        var json = JsonSerializer.Serialize(card);
+        Assert.DoesNotContain("Users", json);
+        Assert.DoesNotContain("me\\work", json);
+        Assert.Equal("", card.Cwd);
+        Assert.True(store.Decide(card.Id, "answer", "Yes"));
         await asking;
     }
 
