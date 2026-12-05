@@ -344,10 +344,13 @@ The Water intake widget stores the current local day's total and the next remind
 It sends no intake data to the desktop agent or an external service.
 
 WorkBuddy sessions and phone approvals are off by default. When enabled, WorkBuddy session cards use local status files,
-the chat transcripts beside them and workspace names. The status files are read first; a chat whose status file is
-missing or old is looked for in `~/.workbuddy/projects/<workspace>/<sessionId>.jsonl`, where only the file's own name,
-its write time and the workspace record's `cwd` are kept — the conversation itself is never read past that record, held
-or sent, and a transcript older than three hours is not opened at all. When an enabled AI sessions widget allows
+the chat transcripts beside them and workspace names. The status files are read first; a chat with no status
+row at all — WorkBuddy 5.12 answers chats without writing them — is looked for in
+`~/.workbuddy/projects/<workspace>/<sessionId>.jsonl`, where a window at the file's end (starting at 64 KiB and
+growing, only while no complete record is in it, up to a 4 MiB metadata budget) is decoded into a temporary
+buffer and only the file's own name, its write time and a workspace record's `cwd` are kept from it — several
+records of the conversation enter the buffer, but only those fields leave it; the conversation itself is never
+held or sent, and a transcript older than three hours is not opened at all. When an enabled AI sessions widget allows
 WorkBuddy phone approvals, the hook sends pending
 prompt details (session ID, workspace, working directory, tool, action details and any description) to the local
 agent. The paired phone receives the prompt and replies over USB or pinned TLS over Wi-Fi. Turn off **Ask on
@@ -386,7 +389,8 @@ What each of the two folders is read for:
   The whole file is read into memory and parsed, so a description field is decoded along with the rest; nothing but
   each step's subject, status and update time is kept, and the parsed document is discarded, never stored or sent. The
   subject is kept, but it is only sent while the titles switch above is on. A running chat's row then shows "Generating
-  the design · 3/7" — or only "3/7" without it. The other steps' subjects go out only as part of the step list above. Nothing is read for a chat whose status file belongs to a process that has exited (a chat found only through its transcript has no process to check, and is read for the three hours its transcript keeps moving), and a chat with no
+  the design · 3/7" — or only "3/7" without it. The other steps' subjects go out only as part of the step list above. A status row whose process has exited is dropped, but the same chat's fresh transcript still makes the row — so its task list and change record are read as any other chat's (a chat found only through its transcript has no process to check, and is read for the three hours its transcript keeps moving); turn off **Show
+  WorkBuddy sessions** and none of this is read. A chat with no
   task list shows no progress line at all rather than a made-up 0/0. A step file over 256 KB is skipped unread and the
   first 200 files of a chat are the ones counted, so a folder that does not look like a task list (or is being written
   unusually large) cannot cost the card its two-second refresh. A chat's list is kept in memory between refreshes and

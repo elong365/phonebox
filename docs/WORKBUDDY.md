@@ -25,8 +25,10 @@ process has exited. WorkBuddy 5.12 runs its daemon inside the desktop app instea
 can be days old while chats are being answered; the agent then also reads the chat transcripts under
 `~/.workbuddy/projects/<workspace>/<sessionId>.jsonl` and shows a chat whose transcript moved in the last three hours.
 A transcript carries no process id, so such a row says *idle* once the writing stops rather than *unknown*. From a
-transcript the agent reads only the last record — never the conversation — and takes the workspace folder name out of
-it. Both kinds of row are keyed by the chat's own session id, which is how its task list and change record are reached.
+transcript the agent decodes a window at the file's end (starting at 64 KiB and growing, only while no complete
+record is in it, up to a 4 MiB metadata budget) — never the conversation — and takes the workspace folder name out of
+the records it holds. Both kinds of row are keyed by the chat's own session id, which is how its task list and
+change record are reached.
 
 The task counts (`done`, `total`), the running step's subject when the second switch is on, and the change counts
 for the last finished turn — with the changed file names added only when that same second switch is on. With **Steps
