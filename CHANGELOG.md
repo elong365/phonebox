@@ -12,6 +12,9 @@
   decoded into a temporary buffer and only the workspace's `cwd` and the file's own name are kept from it — never
   the conversation — and such a row says *idle* once the writing stops, because a transcript carries no
   process to check. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
+- AI quotas: **OpenCode** can be ticked in Settings › General › AI quotas & CodexBar. Its quota comes through CodexBar
+  (`codexbar usage --provider opencode`); the agent's settings check used to drop `opencode` from the shared list, so a
+  quotas widget following it showed "No quota providers enabled" (#1295, report by [sunmaxim](https://github.com/sunmaxim)).
 - Sounds: a chime that plays after a quiet spell (a session finished, a permission prompt, a notification, a timer)
   is no longer lost on slower phones. The panel lets its audio output sleep between chimes, and a phone can need
   0.3–0.4 s after waking it before anything is heard; the tones now wait until it has woken and start 0.4 s later.
