@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-**New widget:** Website status, in the Web & data category: whether your websites are up, with each one's response time
-or, when it is down, its status code and why. Add it from the page editor's catalog.
-
+- **WorkBuddy sessions**: a chat is found even when WorkBuddy writes no status file for it. WorkBuddy 5.12 runs its
+  daemon inside the desktop app instead of starting the CLI that maintains `~/.workbuddy/sessions`, so that folder can
+  be days old while chats are being answered, and the phone showed no WorkBuddy row at all — with the task progress
+  and the change summary having nothing to attach to. The agent now also reads the chat transcripts under
+  `~/.workbuddy/projects`, which keep moving, and shows a chat whose transcript was written in the last three hours.
+  A status row that is listed still wins, so a chat is never listed twice. Only a transcript's last record is
+  read — never the conversation — and such a row stays *busy* while the transcript moves, because silence is
+  never taken for a finished turn. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
 - Website status (#979): sites set in Settings › General › Website status (name and address, optionally an expected
   status, a word the page must contain and, for a self-signed site, a pinned certificate) are checked by the agent with a
   plain GET, only while a Website status widget or an enabled **a website is down** rule uses them, every 60 s by default
@@ -54,6 +59,16 @@ with progress, time left, the file and the temperatures. Add it from the page ed
   the open servers (ids only) and the agent reads their channels for 30 s after the last call, at most 10 servers,
   within the same 20 reads every 10 s as the favourites; only the counts reach the phone, and nothing is stored
   (#1163, #1280, by [HighWolf](https://github.com/HighWolf)).
+=======
+- **WorkBuddy sessions**: a chat is found even when WorkBuddy writes no status file for it. WorkBuddy 5.12 runs its
+  daemon inside the desktop app instead of starting the CLI that maintains `~/.workbuddy/sessions`, so that folder can
+  be days old while chats are being answered, and the phone showed no WorkBuddy row at all — with the task progress
+  and the change summary having nothing to attach to. The agent now also reads the chat transcripts under
+  `~/.workbuddy/projects`, which keep moving, and shows a chat whose transcript was written in the last three hours.
+  A status file still wins where there is one, so a chat is never listed twice. Only a transcript's last record is
+  read — never the conversation — and such a row says *idle* once the writing stops, because a transcript carries no
+  process to check. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
+>>>>>>> 804e7bf6 (Changelog: the WorkBuddy transcript fallback)
 - Wallpaper: a phone that starts before it can reach the computer (on Wi-Fi, often) shows the wallpaper once it can,
   instead of a black background until the picture is changed. The panel loads the picture first, draws it once it
   arrived, and tries again after 5 seconds, then later each time, up to every 5 minutes (#1266, report by
