@@ -559,6 +559,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.white": "أبيض",
       "s.display.eInk": "شاشة الحبر الإلكتروني",
       "s.display.theme.instrument": "العدّاد",
+      "s.display.theme.terminal": "طرفية",
       "s.display.accent": "لون التأكيد",
       "s.display.artTint": "لون الخلفية مع اللوحة",
       "s.display.orientation": "التوجيه",
@@ -1240,6 +1241,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.markRead": "تحديد كمقروء",
       "w.discord.nextPing": "التنبيه التالي",
       "w.discord.unread": "{n} غير مقروء",
+      "w.discord.inVoice": "{n} في القناة",
       "w.discord.clear": "مسح",
       "w.discord.dmCount": "خاص {n}"
     },

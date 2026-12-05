@@ -559,6 +559,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.white": "Putih",
       "s.display.eInk": "Layar tinta elektronik",
       "s.display.theme.instrument": "Instrumen",
+      "s.display.theme.terminal": "Terminal",
       "s.display.accent": "Warna aksen",
       "s.display.artTint": "Warna latar belakang dengan ilustrasi album",
       "s.display.orientation": "Orientasi",
@@ -1240,6 +1241,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.markRead": "Tandai sudah dibaca",
       "w.discord.nextPing": "Ping berikutnya",
       "w.discord.unread": "{n} belum dibaca",
+      "w.discord.inVoice": "{n} di saluran",
       "w.discord.clear": "Bersihkan",
       "w.discord.dmCount": "DM {n}"
     },

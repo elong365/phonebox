@@ -559,6 +559,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.white": "Біла",
       "s.display.eInk": "Екран з електронним чорнилом",
       "s.display.theme.instrument": "Прилад",
+      "s.display.theme.terminal": "Термінал",
       "s.display.accent": "Колір акценту",
       "s.display.artTint": "Забарвлення тла за обкладинкою альбому",
       "s.display.orientation": "Орієнтація",
@@ -1240,6 +1241,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.markRead": "Позначити прочитаним",
       "w.discord.nextPing": "Наступне сповіщення",
       "w.discord.unread": "{n} непрочит.",
+      "w.discord.inVoice": "{n} у каналі",
       "w.discord.clear": "Очистити",
       "w.discord.dmCount": "ПП {n}"
     },

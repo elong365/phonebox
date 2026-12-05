@@ -208,6 +208,9 @@ export const buzz = (p) => { try { if (bridge && !nightOn && cfg.display?.vibrat
 // One AudioContext for the whole panel: Chrome limits how many can be open, so a new one per chime would run out.
 // It is suspended a second after the last tone, so a panel that runs all day doesn't keep an audio output open.
 let chimeCtx = null, chimeIdle = 0;
+// A resumed context reports "running" before its output plays: on a slow phone the output
+// needs 0.3 to 0.4 s more, which swallowed a whole chime scheduled right away.
+const CHIME_RESUME_LEAD = 0.4;
 /**
  * A short tone for timers, made with Web Audio so the app needs no sound file. Silent on the night screen, like
  * buzz(). volume is a percentage (10–100); tone is one of the names in tones.js, or, as the timers pass it, true
@@ -219,14 +222,33 @@ export const chime = (volume, tone = false) => {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     if (!chimeCtx) chimeCtx = new Ctx();
-    // a context made without a tap starts suspended in a desktop browser; the phone's WebView allows playback
-    if (chimeCtx.state === 'suspended') { const r = chimeCtx.resume(); if (r && r.catch) r.catch(() => {}); }
-    const length = PhoneBoxTones.play(chimeCtx, tone === true ? 'rising' : tone === false ? 'beeps' : tone, volume);
-    clearTimeout(chimeIdle);
     const ctx = chimeCtx;
-    chimeIdle = setTimeout(() => {
-      try { if (ctx.state === 'running' && ctx.suspend) { const r = ctx.suspend(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
-    }, (length + 1) * 1000);
+    const name = tone === true ? 'rising' : tone === false ? 'beeps' : tone;
+    const play = (lead) => {
+      try {
+        const length = PhoneBoxTones.play(ctx, name, volume, lead);
+        clearTimeout(chimeIdle);
+        chimeIdle = setTimeout(() => {
+          try { if (ctx.state === 'running' && ctx.suspend) { const r = ctx.suspend(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
+        }, (lead + length + 1) * 1000);
+      } catch (_) {}
+    };
+    if (ctx.state !== 'suspended') { play(0.02); return; }
+    // Suspended after the last chime, or made without a tap in a desktop browser (the phone's WebView allows
+    // playback). The tones are scheduled only once it runs again, and later than usual. A resume
+    // that takes seconds (a browser waiting for a tap) drops the chime; it would ring long after its moment.
+    clearTimeout(chimeIdle);
+    const asked = performance.now();
+    const resumed = () => {
+      if (performance.now() - asked < 3000) { play(CHIME_RESUME_LEAD); return; }
+      // dropped: let the output sleep again, as it would have after the chime
+      clearTimeout(chimeIdle);
+      chimeIdle = setTimeout(() => {
+        try { if (ctx.state === 'running' && ctx.suspend) { const r = ctx.suspend(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
+      }, 1000);
+    };
+    const r = ctx.resume();
+    if (r && r.then) r.then(resumed, () => {}); else resumed();
   } catch (_) {}
 };
 /** The tone chosen in Settings › Display for a sound ('finish', 'approval' or 'notify'), or the one it always had (#1210). */
@@ -3652,7 +3674,7 @@ function applyWallpaper(w = {}) {
 
 function applyTheme() {
   const theme = cfg.display?.theme;
-  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument'].includes(theme) ? theme : 'default';
+  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal'].includes(theme) ? theme : 'default';
   document.body.dataset.theme = name;
   // on <html> too: theme-instrument.css sets its colours there, for everything under it (#1260)
   document.documentElement.dataset.theme = name;
@@ -3668,10 +3690,12 @@ export function applyDisplay() {
   applyEInk(d.eInk === true);
   // the default teal accent was picked for the default look; the instrument theme keeps its signal orange unless the
   // user chose a colour of their own (#1260)
-  const accent = theme === 'instrument' && (!d.accent || d.accent.toLowerCase() === '#2dd4bf') ? null : hexToRgb(d.accent);
+  // and the terminal theme its phosphor green
+  const stock = !d.accent || d.accent.toLowerCase() === '#2dd4bf';
+  const accent = (theme === 'instrument' || theme === 'terminal') && stock ? null : hexToRgb(d.accent);
   const before = DEFAULT_AMBIENT;
   const beforeTint = artTint;
-  DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : '45, 212, 191');
+  DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : theme === 'terminal' ? '51, 255, 102' : '45, 212, 191');
   document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);
   artTint = d.artTint !== false;
   if (before !== DEFAULT_AMBIENT || beforeTint !== artTint || !artTint) setAmbient(artTint ? currentArtColor : null);
@@ -3984,6 +4008,8 @@ function applyEInk(enabled) {
   if (fastTimer !== null && enabled === eInk) return;
   eInk = enabled;
   document.body.classList.toggle('e-ink', enabled);
+  // on <html> too: the terminal theme's scanlines are drawn there and leave out on e-ink
+  document.documentElement.classList.toggle('e-ink', enabled);
   if (enabled) {
     beatN = 0;
     document.documentElement.classList.remove('beat-2', 'beat-3', 'beat-4');

@@ -559,6 +559,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.white": "白",
       "s.display.eInk": "電子ペーパー画面",
       "s.display.theme.instrument": "計器",
+      "s.display.theme.terminal": "ターミナル",
       "s.display.accent": "アクセントカラー",
       "s.display.artTint": "背景をアルバムのアートワークで彩色",
       "s.display.orientation": "方位",
@@ -1240,6 +1241,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.markRead": "既読にする",
       "w.discord.nextPing": "次の通知",
       "w.discord.unread": "未読 {n} 件",
+      "w.discord.inVoice": "チャンネルに {n} 人",
       "w.discord.clear": "クリア",
       "w.discord.dmCount": "DM {n}"
     },

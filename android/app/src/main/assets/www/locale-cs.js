@@ -559,6 +559,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.white": "Bílý",
       "s.display.eInk": "Displej s elektronickým inkoustem",
       "s.display.theme.instrument": "Přístroj",
+      "s.display.theme.terminal": "Terminál",
       "s.display.accent": "Barva akcentu",
       "s.display.artTint": "Tónování pozadí s obrázky alba",
       "s.display.orientation": "Orientace",
@@ -1240,6 +1241,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "w.discord.markRead": "Označit jako přečtené",
       "w.discord.nextPing": "Další upozornění",
       "w.discord.unread": "{n} nepřečt.",
+      "w.discord.inVoice": "{n} v kanálu",
       "w.discord.clear": "Vymazat",
       "w.discord.dmCount": "SZ {n}"
     },

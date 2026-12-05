@@ -10,6 +10,21 @@
   A status file still wins where there is one, so a chat is never listed twice. Only a transcript's last record is
   read — never the conversation — and such a row says *idle* once the writing stops, because a transcript carries no
   process to check. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
+- Sounds: a chime that plays after a quiet spell (a session finished, a permission prompt, a notification, a timer)
+  is no longer lost on slower phones. The panel lets its audio output sleep between chimes, and a phone can need
+  0.3–0.4 s after waking it before anything is heard; the tones now wait until it has woken and start 0.4 s later.
+  A wake that takes over 3 s drops the chime rather than ringing late (#1279, by [lshegll](https://github.com/lshegll)).
+- Night screen and AOD: the Wake button (shown while the computer can't be reached) wears the night screen's dim
+  colours instead of a bright pill, and drifts with the night clock when pixel shift is on, so it doesn't mark an OLED
+  screen over a night. It stays there to wake the computer (#1275, report by
+  [KaMilkshine233](https://github.com/KaMilkshine233)).
+- White theme: in the calendar, today's date on a Saturday or Sunday is readable again (light on the dark pill),
+  instead of grey on it.
+- **Discord** widget: the voice channels of a server open on screen (unfolded in the list, or chosen in Side by side)
+  show how many people are in them, not only favourites, and the server's 🔊 total counts them too. The panel names
+  the open servers (ids only) and the agent reads their channels for 30 s after the last call, at most 10 servers,
+  within the same 20 reads every 10 s as the favourites; only the counts reach the phone, and nothing is stored
+  (#1163, #1280, by [HighWolf](https://github.com/HighWolf)).
 - Wallpaper: a phone that starts before it can reach the computer (on Wi-Fi, often) shows the wallpaper once it can,
   instead of a black background until the picture is changed. The panel loads the picture first, draws it once it
   arrived, and tries again after 5 seconds, then later each time, up to every 5 minutes (#1266, report by
@@ -25,6 +40,13 @@
   key caps with the shortcut's colour along the edge, and gauges that settle like a needle (no motion with reduced
   motion on). With the accent left at the default teal it uses signal orange; a chosen accent is kept. The other themes
   are unchanged (#1260, by [MarcozVD](https://github.com/MarcozVD)).
+- Settings › Display › Theme: **Terminal**, an old green-phosphor terminal: monospace type with a soft glow (JetBrains
+  Mono, VT323 and Share Tech Mono, bundled under the SIL Open Font License), static scanlines and a vignette, square
+  cards with corner ticks, segmented "loading" bars, `>` `$` `./` prompts and a blinking cursor after the date. The
+  metrics get their own phosphor shades, and status colours keep their meaning: amber for warnings, red for errors and
+  waiting sessions. Reduced motion stops the blinking and drops the scanlines; e-ink drops the scanlines, vignette and
+  glow. With the accent left at the default teal it uses phosphor green; a chosen accent is kept (finishes #1268, by
+  [DheerajPiduru52](https://github.com/DheerajPiduru52)).
 - **Checklist** widget: the items can be edited on the phone. The ✎ next to the count opens an editor with the list:
   tap an item to rename it, ✕ removes it, and the field at the bottom adds one. Each change is saved on the computer at
   once, through a narrow endpoint that changes only that widget's items, so every phone and Settings show the same
