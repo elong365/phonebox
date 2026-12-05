@@ -7,8 +7,10 @@
   be days old while chats are being answered, and the phone showed no WorkBuddy row at all — with the task progress
   and the change summary having nothing to attach to. The agent now also reads the chat transcripts under
   `~/.workbuddy/projects`, which keep moving, and shows a chat whose transcript was written in the last three hours.
-  A status file still wins where there is one, so a chat is never listed twice. Only a transcript's last record is
-  read — never the conversation — and such a row says *idle* once the writing stops, because a transcript carries no
+  A status file still wins where there is one, so a chat is never listed twice. A window at a transcript's
+  end (starting at 64 KiB, growing only while no complete record is in it, up to a 4 MiB metadata budget) is
+  decoded into a temporary buffer and only the workspace's `cwd` and the file's own name are kept from it — never
+  the conversation — and such a row says *idle* once the writing stops, because a transcript carries no
   process to check. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
 - Sounds: a chime that plays after a quiet spell (a session finished, a permission prompt, a notification, a timer)
   is no longer lost on slower phones. The panel lets its audio output sleep between chimes, and a phone can need

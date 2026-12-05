@@ -35,13 +35,18 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
             ["timestamp"] = 1,
         }).TrimEnd('}') + extra + "}";
 
+    // The cwd fixtures use forward slashes: CI runs `dotnet test` on ubuntu and macos too, and there a
+    // backslash is an ordinary character of a directory name, not a separator — the fixtures would name a
+    // different workspace there than they do on Windows.
+    private const string WorkspacePath = "D:/work/2026-12-04-22-14-07";
+
     /// <summary>The case the fallback exists for: WorkBuddy 5.12 answers a chat while writing no status file at all,
     /// and the row still has to appear — with the id the task list is filed under, so its steps come with it.</summary>
     [Fact]
     public void ATranscriptWithNoStatusFileStillMakesARow()
     {
         var id = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
-        Write("d-work-2026-12-04-22-14-07", id, _now - 30_000, Record("message", @"D:\work\2026-12-04-22-14-07"));
+        Write("d-work-2026-12-04-22-14-07", id, _now - 30_000, Record("message", WorkspacePath));
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
         Assert.Equal("workbuddy:" + id, row.Id);
@@ -60,7 +65,7 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
     public void ATranscriptRowReachesTheSameTaskList()
     {
         var id = "9278a4b6-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
-        Write("d-work-proj", id, _now - 20_000, Record("function_call", @"D:\work\proj"));
+        Write("d-work-proj", id, _now - 20_000, Record("function_call", "D:/work/proj"));
         var steps = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "tasks", id));
         File.WriteAllText(Path.Combine(steps.FullName, "1.json"),
             """{"subject":"Read the driver","status":"completed","updatedAt":1}""");
@@ -86,7 +91,7 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
         File.WriteAllText(Path.Combine(dir.FullName, "4242.json"),
             $$"""{"pid":4242,"kind":"interactive","sessionId":"{{id}}","cwd":"D:\\work\\named","startedAt":1,"lastHeartbeat":{{_now}}}""");
-        Write("d-work-named", id, _now - 10_000, Record("message", @"D:\work\named"));
+        Write("d-work-named", id, _now - 10_000, Record("message", "D:/work/named"));
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => pid == 4242, nowMs: _now));
         Assert.Equal(4242, row.Pid);
@@ -98,7 +103,7 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
     [Fact]
     public void ATranscriptOlderThanTheWindowIsHistory()
     {
-        Write("d-work-old", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", _now - 4 * 60 * 60 * 1000, Record("message", @"D:\work\old"));
+        Write("d-work-old", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", _now - 4 * 60 * 60 * 1000, Record("message", "D:/work/old"));
         Assert.Empty(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
     }
 
@@ -107,7 +112,7 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
     [Fact]
     public void AQuietTranscriptReadsIdleAndNotStale()
     {
-        Write("d-work-quiet", "bbbbbbbb-cccc-dddd-eeee-ffffffffffff", _now - 10 * 60 * 1000, Record("message", @"D:\work\quiet"));
+        Write("d-work-quiet", "bbbbbbbb-cccc-dddd-eeee-ffffffffffff", _now - 10 * 60 * 1000, Record("message", "D:/work/quiet"));
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
         Assert.Equal("idle", row.Status);
@@ -148,28 +153,58 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
     public void AHalfWrittenLastLineDoesNotHideTheChat()
     {
         Write("d-work-partial", "eeeeeeee-ffff-0000-1111-222222222222", _now - 5_000,
-            Record("message", @"D:\work\partial"),
-            """{"type":"function_call","cwd":"D:\work\partial","arguments":{"half" """);
+            Record("message", "D:/work/partial"),
+            """{"type":"function_call","cwd":"D:/work/partial","arguments":{"half" """);
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
         Assert.Equal("partial", row.Project);
     }
 
     /// <summary>A file whose name cannot be a path segment under tasks/ is refused here rather than shown as a chat with
-    /// no steps and no way to reach them.</summary>
+    /// no steps and no way to reach them. The unusable candidate sits in a workspace folder beside a usable
+    /// sibling transcript, so the test proves the discovery reached that folder and only the id refused the
+    /// row — the sibling's row is the one that comes out.</summary>
     [Theory]
     [InlineData("..")]
     [InlineData(".")]
     public void AnUnusableIdIsRefused(string id)
     {
-        // a folder one level up: the name would climb out of ~/.workbuddy/projects
-        var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "projects"));
-        var path = Path.Combine(dir.FullName, id + ".jsonl");
-        try { File.WriteAllText(path, Record("message", @"D:\work\x") + "\n", new UTF8Encoding(false)); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
-        SessionMonitor.ForgetWorkBuddyDiscovery();
+        // "..." and "..jsonl" are legal file names on Windows and nowhere a trailing dot, so the file is
+        // written as it is named and the reader's GetFileNameWithoutExtension sees the same id back
+        Write("d-work-bad", id, _now - 5_000, Record("message", "D:/work/bad"));
+        var usableId = "44444444-5555-6666-7777-888888888888";
+        Write("d-work-bad", usableId, _now - 5_000, Record("message", "D:/work/bad"));
 
-        Assert.Empty(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("workbuddy:" + usableId, row.Id);
+    }
+
+    /// <summary>A record larger than the metadata budget is some blob, not a turn's line: its content is never
+    /// decoded, but the chat is not lost — it is named by the workspace folder WorkBuddy filed it under.</summary>
+    [Fact]
+    public void ARecordLargerThanTheTailBudgetNamesTheChatByItsFolder()
+    {
+        // one record whose own size outruns the 4 MB budget: the reader stops before decoding it
+        var blob = """{"type":"message","cwd":"D:/work/huge","blob":"X""" + new string('x', (int)SessionMonitor.MaxWorkBuddyTailBytes) + "\"}";
+        Write("d-work-huge", "77777777-8888-9999-0000-111111111111", _now - 5_000, blob);
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("d-work-huge", row.Project);
+        Assert.Equal("d-work-huge", row.Name);
+        // a row from the folder slug is still a row: the chat keeps its task list and its summary
+        Assert.Equal("busy", row.Status);
+    }
+
+    /// <summary>A workspace at the drive root has a cwd that names nothing ("/" trims down to an empty string), so the
+    /// chat is named by its workspace folder — and is not dropped for having no name at all.</summary>
+    [Fact]
+    public void ACwdAtTheDriveRootNamesTheChatByItsFolder()
+    {
+        Write("d-work-root", "66666666-7777-8888-9999-000000000000", _now - 5_000, Record("message", "/"));
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("d-work-root", row.Project);
+        Assert.Equal("d-work-root", row.Name);
     }
 
     public void Dispose()
