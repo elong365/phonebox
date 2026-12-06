@@ -54,6 +54,11 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("2026-12-04-22-14-07", row.Name);
         // a transcript that wrote 30 s ago is a chat mid-answer
         Assert.Equal("busy", row.Status);
+        // the transcript holds no session start: the last write is not one,
+        // so StartedAt is 0 (unknown) and the phone hides the Started row,
+        // while the last write stays the row's last activity
+        Assert.Equal(0, row.StartedAt);
+        Assert.Equal(_now - 30_000, row.Since);
         // and no Recent flag: that flag is the status files' "the feed stopped",
         // and a transcript row's freshness is its own write time, not a feed
         Assert.Null(row.Recent);

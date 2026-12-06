@@ -483,7 +483,11 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     Id: WorkFeed.WorkBuddySessionPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project,
                     Status: "busy",
-                    WaitingFor: null, Since: written, StartedAt: written,
+                    // StartedAt is 0: the transcript holds no turn or session start, and the last
+                    // write is not one — the phone hides an unknown start instead of showing the
+                    // last write as one. Since and Heartbeat stay the last write, the only time
+                    // the file speaks of.
+                    WaitingFor: null, Since: written, StartedAt: 0,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
                     // stranger's process (see ProcessMonitor, which names a process by the rows' pids).
                     // The row also carries no Recent flag: the status files' flag means "the feed
