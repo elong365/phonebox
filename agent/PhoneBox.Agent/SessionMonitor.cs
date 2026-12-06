@@ -557,7 +557,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// happening right now, and the record before it is the one that describes the turn as it stands.
     /// Every document parsed here is disposed here, on every return path: nothing survives the call.
     /// </summary>
-    /// <param name="cwd">The first usable cwd in the window, or null when the window carries none.</param>
+    /// <param name="cwd">The first usable cwd in the window — the most recent record that carries
+    /// one — or null when the window carries none.</param>
     /// <param name="exceeded">True when the last complete record is larger than <see cref="MaxWorkBuddyTailBytes"/>,
     /// so its content is never decoded: the caller names the chat by its workspace folder instead, and the chat is
     /// not lost.</param>
@@ -567,6 +568,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     {
         cwd = null;
         exceeded = false;
+        var found = false;
         var take = (int)Math.Min(length, WorkBuddyTranscriptTailBytes);
         while (true)
         {
@@ -602,12 +604,19 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 {
                     var recordCwd = Str(doc.RootElement, "cwd");
                     if (!string.IsNullOrWhiteSpace(recordCwd)) cwd ??= recordCwd;
-                    // a record with a type is a whole record of the transcript; anything else is a shape this does
-                    // not know and is walked past like a fragment
-                    if (Str(doc.RootElement, "type") is { Length: > 0 }) return true;
+                    // a record with a type is a whole record of the transcript; anything else is a shape this
+                    // does not know and is walked past like a fragment. It is recognised, not returned on:
+                    // a record without a cwd (WorkBuddy writes some without) must not cost the window the
+                    // earlier records that do carry one — the walk keeps going, bounded by the window,
+                    // until a cwd is in hand or the window is spent.
+                    if (Str(doc.RootElement, "type") is { Length: > 0 }) found = true;
+                    if (found && cwd is not null) return true;
                 }
                 finally { doc.Dispose(); }
             }
+            // the window held a whole record: whether or not it also held a cwd (records
+            // without one happen), the read stops here — the window is all this row looks at
+            if (found) return true;
             // the whole file held no record: nothing more to read, and the rows above are dropped as before
             if (take >= length) return false;
             // a record bigger than the tail cap is some blob, not a turn's line: stop before it is

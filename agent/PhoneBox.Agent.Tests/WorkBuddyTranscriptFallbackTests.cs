@@ -283,6 +283,25 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         finally { File.SetUnixFileMode(sessions, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
     }
 
+    /// <summary>A record without a cwd does not cost the window the earlier records that carry
+    /// one: WorkBuddy writes some records without a cwd, and the walk keeps looking until a
+    /// usable cwd is in hand or the window is spent — the display name beats the folder slug.</summary>
+    [Fact]
+    public void AnEarlierRecordSCwdIsStillFoundAfterACwdlessRecord()
+    {
+        Directory.CreateDirectory(Path.Combine(_home, ".workbuddy"));
+        File.WriteAllText(Path.Combine(_home, ".workbuddy", "workspace-display-names.json"), """
+            {"version":1,"workspaces":{"d:/work/quarterly":{"path":"D:/work/quarterly","displayName":"Quarterly report"}}}
+            """);
+        Write("d-work-quarterly", "abababab-cdcd-eeee-ffff-1234567890ab", _now - 5_000,
+            Record("message", "D:/work/quarterly"),
+            Record("summary", null));
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("Quarterly report", row.Name);
+        Assert.Equal("Quarterly report", row.Project);
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_home, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
