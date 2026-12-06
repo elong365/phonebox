@@ -587,6 +587,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
         exceeded = false;
         endedAt = null;
         var found = false;
+        string? turnSeen = null;
         var take = (int)Math.Min(length, WorkBuddyTranscriptTailBytes);
         while (true)
         {
@@ -630,15 +631,23 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     if (Str(doc.RootElement, "type") is { Length: > 0 })
                     {
                         found = true;
-                        // the newest turn-ending record wins, and the walk reads newest first —
-                        // so the first one met is the turn's own end, and records after it
-                        // (context-usage, a session-meta) say nothing about a turn. The next
-                        // older ending is never taken: an earlier turn's end is history once
-                        // anything newer exists, working or not.
-                        if (endedAt is null && TurnEndedAt(doc.RootElement) is { } at)
-                            endedAt = at;
+                        // The newest turn decides: the walk reads newest first, and the first
+                        // turn-shaping record it meets is the turn as it stands — its end if it
+                        // has one, nothing if it is still going. The records between turns
+                        // (context-usage, a session-meta, a file snapshot) say nothing and are
+                        // walked past. Once a turn's own record has been met, an older ending
+                        // is history: the walk stops taking endings then.
+                        // The walk does not stop at the first record with a cwd: the turn's
+                        // end sits one or two records deeper (the terminal state, then the
+                        // message it closes), and stopping early would read every finished
+                        // chat as busy. The window is scanned whole.
+                        if (turnSeen is null && TurnShape(doc.RootElement) is { } shape)
+                        {
+                            turnSeen = shape;
+                            if (turnSeen == "ended" && endedAt is null && TurnEndedAt(doc.RootElement) is { } at)
+                                endedAt = at;
+                        }
                     }
-                    if (found && cwd is not null) return true;
                 }
                 finally { doc.Dispose(); }
             }
@@ -672,6 +681,24 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
         if (type == "message" && Str(e, "role") == "assistant" && Str(e, "status") == "incomplete")
             return Long(e, "timestamp");
         return null;
+    }
+
+    /// <summary>
+    /// What a record says about the turn it belongs to: "ended" when it is a turn's own last word
+    /// (<see cref="TurnEndedAt"/>), "open" when it is a record a turn in flight writes (a tool call
+    /// or its result, a user message, an assistant message still being answered), null for the
+    /// bookkeeping records between turns. The newest turn-shaped record in the tail is the turn as
+    /// it stands; everything older is a previous turn, however it ended.
+    /// </summary>
+    private static string? TurnShape(JsonElement e)
+    {
+        if (TurnEndedAt(e) is not null) return "ended";
+        return Str(e, "type") switch
+        {
+            "function_call" or "function_call_result" => "open",
+            "message" => "open", // a user message (its reply not yet written) or a completed assistant message
+            _ => null,
+        };
     }
 
     /// <summary>
