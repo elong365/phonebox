@@ -112,6 +112,27 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Empty(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
     }
 
+    /// <summary>A resumed chat in an old workspace is a live chat: appending to a transcript
+    /// updates the file, not the folder, so the folder's own write time says nothing about the
+    /// chats inside it — an eviction by folder age would hide this chat for good. The reader
+    /// walks every workspace folder and lets the transcripts' own write times decide.</summary>
+    [Fact]
+    public void AResumedChatInAnOldWorkspaceIsStillListed()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "projects", "d-work-resumed"));
+        // the workspace sat untouched for a year (a folder from last December); the touch
+        // is what a real run cannot rely on any folder having
+        Directory.SetLastWriteTimeUtc(folder.FullName, DateTimeOffset.FromUnixTimeMilliseconds(_now - 365L * 24 * 60 * 60 * 1000).UtcDateTime);
+        Write("d-work-resumed", "33333333-4444-5555-6666-777777777777", _now - 30_000, Record("message", "D:/work/resumed"));
+
+        // the discovery cache must hold the same answer a real run's would: a stale
+        // listing from before the write would answer for the next half minute
+        SessionMonitor.ForgetWorkBuddyDiscovery();
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("workbuddy:33333333-4444-5555-6666-777777777777", row.Id);
+    }
+
     /// <summary>Inside the window but quiet for ten minutes: silence is not the end of the turn —
     /// a long tool call also stops the writes for a while, and the panel rings its finish chime on
     /// busy → idle — so the row stays busy, with no outcome, until the transcript itself ages
