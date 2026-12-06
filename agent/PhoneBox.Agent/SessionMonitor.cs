@@ -400,7 +400,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     // and parse. Only the answer is cached, never the record itself, and a row's busy/idle are still judged on the
     // file's write time every frame. 512 is far more chats than one machine keeps inside the three-hour window; past
     // that the cache is cleared whole, which re-parses at most the fresh chats once — cheaper than evicting entries.
-    private static readonly ConcurrentDictionary<string, ((long Length, long Ticks) Stamp, string? Cwd, bool Oversized)> WorkBuddyTailCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ((long Length, long Ticks) Stamp, string? Cwd, bool Oversized, long? EndedAt)> WorkBuddyTailCache = new(StringComparer.Ordinal);
     private const int MaxWorkBuddyTailCacheEntries = 512;
 
     /// <summary>
@@ -414,11 +414,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// carries it) and is used only to name the chat: the folders themselves already say which workspace it belongs
     /// to, and a chat whose last record outruns the tail cap is still named by its workspace folder.
     /// </para>
-    /// A transcript says nothing about the process, so the row carries no <see cref="AgentSession.Pid"/>: a chat whose
-    /// transcript still sits inside the window reads busy, and a quiet one stays busy too — silence is
-    /// not a finish (the panel reads busy → idle as a finished turn, and a long tool call also stops
-    /// the writes for a while), and no record here says a turn ended. Nothing in the file is sent
-    /// except what a row already carries.
+    /// A transcript says nothing about the process, so the row carries no <see cref="AgentSession.Pid"/>.
+    /// The turn's own state comes from its end: an <c>acp-terminal-state</c> (or an assistant
+    /// <c>message</c> marked incomplete, a turn that died on a provider error) reads completed with
+    /// that record's time as the finish; anything else — a tool call still open, a user message
+    /// awaiting its reply, a transcript written within the last 90 s — reads busy. Nothing in the
+    /// file is sent except what a row already carries.
     /// </summary>
     private static IEnumerable<AgentSession> ReadWorkBuddyTranscripts(string home, long now, HashSet<string> skip)
     {
@@ -450,10 +451,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 var stamp = (file.Length, file.LastWriteTimeUtc.Ticks);
                 string? cwd;
                 var oversized = false;
+                long? endedAt;
                 if (WorkBuddyTailCache.TryGetValue(file.FullName, out var cached) && cached.Stamp == stamp)
                 {
                     cwd = cached.Cwd;
                     oversized = cached.Oversized;
+                    endedAt = cached.EndedAt;
                 }
                 else
                 {
@@ -463,8 +466,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // workspace folder, so only the first kind of false is dropped here.
                     // The reader owns its document and disposes it before returning: the caller
                     // never sees it, so no return path can leak one.
-                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized)) continue;
-                    WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized);
+                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized, out endedAt)) continue;
+                    WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized, endedAt);
                     if (WorkBuddyTailCache.Count > MaxWorkBuddyTailCacheEntries) WorkBuddyTailCache.Clear();
                 }
                 // A record that outran the tail cap is never decoded, so there is no cwd for it: the
@@ -473,21 +476,30 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     ? WorkBuddyTranscriptProject(file, null)
                     : WorkBuddyNames.For(cwd, home) ?? WorkBuddyTranscriptProject(file, cwd);
                 if (string.IsNullOrWhiteSpace(project)) continue;
-                // A transcript that wrote anything in the last 90 s is a chat mid-answer: the records it appends are
-                // the turn's own (a tool call, a tool result, a thought). But quiet is not the end
-                // of the turn: a long tool call also stops the writes for a while, and the panel
-                // rings its finish chime on busy → idle. No record here says a turn ended, so the
-                // row stays busy until the transcript itself ages out of the window — the one
-                // state silence can honestly keep.
+                // A transcript whose end says the turn ended reads completed, not busy: the
+                // terminal record is the same word a status file would carry, and keeping a
+                // finished turn on "working" was the one lie this reader could still tell. The
+                // turn's own end is the row's Since (the age the phone shows is the finish's age),
+                // and the outcome rides along so a finished chat reads as finished, never idle.
+                // A file still inside the 90 s a live append needs between its records is a chat
+                // mid-answer regardless — the terminal record may have landed while the next turn
+                // (a fresh user message, a tool call) has not been flushed yet, so recent writes
+                // stay busy and the cache's answer is trusted only for a transcript that has gone
+                // quiet long enough to be sure it stands.
+                var recentWrite = now - written < 90_000;
+                long? ended = endedAt is { } at && at <= written ? at : null;
+                var turnEnded = !recentWrite && ended is not null;
+                var status = turnEnded ? "completed" : "busy";
                 session = new AgentSession(
                     Id: WorkFeed.WorkBuddySessionPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project,
-                    Status: "busy",
+                    Status: status,
                     // StartedAt is 0: the transcript holds no turn or session start, and the last
                     // write is not one — the phone hides an unknown start instead of showing the
                     // last write as one. Since and Heartbeat stay the last write, the only time
                     // the file speaks of.
-                    WaitingFor: null, Since: written, StartedAt: 0,
+                    WaitingFor: null, Since: ended ?? written, StartedAt: 0,
+                    Outcome: turnEnded ? "completed" : null,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
                     // stranger's process (see ProcessMonitor, which names a process by the rows' pids).
                     // The row also carries no Recent flag: the status files' flag means "the feed
@@ -562,12 +574,18 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// <param name="exceeded">True when the last complete record is larger than <see cref="MaxWorkBuddyTailBytes"/>,
     /// so its content is never decoded: the caller names the chat by its workspace folder instead, and the chat is
     /// not lost.</param>
+    /// <param name="endedAt">When the window's newest whole record says the turn ended — an
+    /// <c>acp-terminal-state</c> (end_turn, cancelled, …) or an assistant <c>message</c> marked
+    /// <c>incomplete</c> (a turn that died on a provider error) — the millisecond time of that
+    /// newest such record; null while the end says nothing about a turn (a tool call still open,
+    /// a user message awaiting its reply, or a file too young to judge).</param>
     /// <returns>True when a whole record was found (whether or not it was decoded); false when the
     /// file held none, or the file could not be read.</returns>
-    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded)
+    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded, out long? endedAt)
     {
         cwd = null;
         exceeded = false;
+        endedAt = null;
         var found = false;
         var take = (int)Math.Min(length, WorkBuddyTranscriptTailBytes);
         while (true)
@@ -609,7 +627,17 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // a record without a cwd (WorkBuddy writes some without) must not cost the window the
                     // earlier records that do carry one — the walk keeps going, bounded by the window,
                     // until a cwd is in hand or the window is spent.
-                    if (Str(doc.RootElement, "type") is { Length: > 0 }) found = true;
+                    if (Str(doc.RootElement, "type") is { Length: > 0 })
+                    {
+                        found = true;
+                        // the newest turn-ending record wins, and the walk reads newest first —
+                        // so the first one met is the turn's own end, and records after it
+                        // (context-usage, a session-meta) say nothing about a turn. The next
+                        // older ending is never taken: an earlier turn's end is history once
+                        // anything newer exists, working or not.
+                        if (endedAt is null && TurnEndedAt(doc.RootElement) is { } at)
+                            endedAt = at;
+                    }
                     if (found && cwd is not null) return true;
                 }
                 finally { doc.Dispose(); }
@@ -626,6 +654,24 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             // overflow the next read into a negative length
             take = (int)Math.Min(Math.Min(length, MaxWorkBuddyTailBytes), (long)take * 4);
         }
+    }
+
+    /// <summary>
+    /// When a record says a turn ended, or null. WorkBuddy writes an <c>acp-terminal-state</c>
+    /// (its stopReason: end_turn, cancelled, …) as the last word of every turn it sees through, and
+    /// a turn that died on a provider error instead ends in an assistant <c>message</c> marked
+    /// <c>incomplete</c> with no terminal record after it. Either is a finish the row can stand on;
+    /// anything else — an open tool call, a tool result, a user message, the reasoning and
+    /// context-usage records around them — says nothing and is judged as before.
+    /// </summary>
+    private static long? TurnEndedAt(JsonElement e)
+    {
+        var type = Str(e, "type");
+        if (type == "acp-terminal-state")
+            return Long(e, "timestamp");
+        if (type == "message" && Str(e, "role") == "assistant" && Str(e, "status") == "incomplete")
+            return Long(e, "timestamp");
+        return null;
     }
 
     /// <summary>
