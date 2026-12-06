@@ -89,8 +89,11 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
     {
         var id = "11111111-2222-3333-4444-555555555555";
         var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
+        // the cwd uses forward slashes: the status row names the chat with Path.GetFileName, and
+        // on Linux and macOS a backslash is an ordinary character, not a separator — the fixture
+        // would name the chat "D:\work\named" there instead of "named"
         File.WriteAllText(Path.Combine(dir.FullName, "4242.json"),
-            $$"""{"pid":4242,"kind":"interactive","sessionId":"{{id}}","cwd":"D:\\work\\named","startedAt":1,"lastHeartbeat":{{_now}}}""");
+            $$"""{"pid":4242,"kind":"interactive","sessionId":"{{id}}","cwd":"D:/work/named","startedAt":1,"lastHeartbeat":{{_now}}}""");
         Write("d-work-named", id, _now - 10_000, Record("message", "D:/work/named"));
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => pid == 4242, nowMs: _now));
