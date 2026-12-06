@@ -302,6 +302,75 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("Quarterly report", row.Project);
     }
 
+    // ---- the turn's own state, read from the transcript's end ----
+
+    /// <summary>A terminal record at the end (WorkBuddy writes an acp-terminal-state after every
+    /// turn it sees through) is a finished turn: the row reads completed, its Since is the turn's
+    /// end, and the outcome says completed — so a chat that answered ten minutes ago shows what it
+    /// is instead of "working" until its transcript ages out of the window.</summary>
+    [Fact]
+    public void ATranscriptEndingInATerminalRecordReadsCompleted()
+    {
+        var endedAt = _now - 10 * 60 * 1000;
+        Write("d-work-done", "aaaa0000-0000-0000-0000-000000000001", _now - 10 * 60 * 1000,
+            Record("message", "D:/work/done"),
+            """{"type":"message","role":"assistant","status":"completed","timestamp":1,"cwd":"D:/work/done"}""",
+            $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{endedAt}},"cwd":"D:/work/done"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("completed", row.Status);
+        Assert.Equal("completed", row.Outcome);
+        Assert.Equal(endedAt, row.Since);
+    }
+
+    /// <summary>A turn that died on a provider error leaves no terminal record: its last word is an
+    /// assistant message marked incomplete. That, too, is a finish the row can stand on — a turn
+    /// that cannot go on is not one still working.</summary>
+    [Fact]
+    public void AnIncompleteAssistantMessageIsAlsoAFinish()
+    {
+        Write("d-work-died", "aaaa0000-0000-0000-0000-000000000002", _now - 10 * 60 * 1000,
+            Record("function_call", "D:/work/died"),
+            """{"type":"message","role":"assistant","status":"incomplete","timestamp":5,"cwd":"D:/work/died"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("completed", row.Status);
+        Assert.Equal("completed", row.Outcome);
+    }
+
+    /// <summary>An open tool call at the end is a chat mid-answer, as before: the row stays busy
+    /// with no outcome, terminal or not earlier in the file — the newest turn decides.</summary>
+    [Fact]
+    public void AnOpenToolCallKeepsTheRowBusy()
+    {
+        Write("d-work-open", "aaaa0000-0000-0000-0000-000000000003", _now - 10 * 60 * 1000,
+            Record("message", "D:/work/open"),
+            """{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":5,"cwd":"D:/work/open"}""",
+            Record("user_prompt", "D:/work/open"),
+            Record("function_call", "D:/work/open"));
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.Outcome);
+        // the busy row's age is the file's last write, the only time it speaks of
+        Assert.Equal(_now - 10 * 60 * 1000, row.Since);
+    }
+
+    /// <summary>A transcript written seconds ago stays busy whatever its end says: the next
+    /// turn's records may not have been flushed yet, and a finish announced before the file
+    /// settled would ring the panel's chime and go quiet again a frame later.</summary>
+    [Fact]
+    public void AVeryFreshTranscriptStaysBusyEvenWithATerminalRecord()
+    {
+        Write("d-work-fresh", "aaaa0000-0000-0000-0000-000000000004", _now - 5_000,
+            Record("message", "D:/work/fresh"),
+            """{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":5,"cwd":"D:/work/fresh"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.Outcome);
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_home, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
