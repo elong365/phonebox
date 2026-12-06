@@ -54,7 +54,9 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("2026-12-04-22-14-07", row.Name);
         // a transcript that wrote 30 s ago is a chat mid-answer
         Assert.Equal("busy", row.Status);
-        Assert.True(row.Recent);
+        // and no Recent flag: that flag is the status files' "the feed stopped",
+        // and a transcript row's freshness is its own write time, not a feed
+        Assert.Null(row.Recent);
         // and it carries no pid: this reader never saw a process to check
         Assert.Null(row.Pid);
     }
@@ -110,16 +112,20 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Empty(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
     }
 
-    /// <summary>Inside the window but quiet: the chat exists and is not busy. It reads idle, not "unknown" — there is no
-    /// process here that failed to answer.</summary>
+    /// <summary>Inside the window but quiet for ten minutes: silence is not the end of the turn —
+    /// a long tool call also stops the writes for a while, and the panel rings its finish chime on
+    /// busy → idle — so the row stays busy, with no outcome, until the transcript itself ages
+    /// out of the three-hour window. It also carries no Recent flag: that flag is the status
+    /// files' "the feed stopped", and a quiet transcript is not a dead feed.</summary>
     [Fact]
-    public void AQuietTranscriptReadsIdleAndNotStale()
+    public void AQuietTranscriptStaysBusyAndNotStale()
     {
         Write("d-work-quiet", "bbbbbbbb-cccc-dddd-eeee-ffffffffffff", _now - 10 * 60 * 1000, Record("message", "D:/work/quiet"));
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
-        Assert.Equal("idle", row.Status);
-        Assert.False(row.Recent);
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.Outcome);
+        Assert.Null(row.Recent);
         Assert.Equal(_now - 10 * 60 * 1000, row.Heartbeat);
     }
 

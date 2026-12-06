@@ -404,8 +404,10 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// to, and a chat whose last record outruns the metadata budget is still named by its workspace folder.
     /// </para>
     /// A transcript says nothing about the process, so the row carries no <see cref="AgentSession.Pid"/>: a chat whose
-    /// window ended reads idle rather than "unknown", because there is no process here to check that would have said
-    /// otherwise. Nothing in the file is sent except what a row already carries.
+    /// transcript still sits inside the window reads busy, and a quiet one stays busy too — silence is
+    /// not a finish (the panel reads busy → idle as a finished turn, and a long tool call also stops
+    /// the writes for a while), and no record here says a turn ended. Nothing in the file is sent
+    /// except what a row already carries.
     /// </summary>
     private static IEnumerable<AgentSession> ReadWorkBuddyTranscripts(string home, long now, HashSet<string> skip)
     {
@@ -460,18 +462,22 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     : WorkBuddyNames.For(cwd, home) ?? WorkBuddyTranscriptProject(file, cwd);
                 if (string.IsNullOrWhiteSpace(project)) continue;
                 // A transcript that wrote anything in the last 90 s is a chat mid-answer: the records it appends are
-                // the turn's own (a tool call, a tool result, a thought). Anything older is a chat nobody is in, and
-                // says idle rather than busy — the same 90 s the status files are judged on, so two rows for the same
-                // chat never disagree about how fresh "fresh" is.
-                var recent = now - written < 90_000;
+                // the turn's own (a tool call, a tool result, a thought). But quiet is not the end
+                // of the turn: a long tool call also stops the writes for a while, and the panel
+                // rings its finish chime on busy → idle. No record here says a turn ended, so the
+                // row stays busy until the transcript itself ages out of the window — the one
+                // state silence can honestly keep.
                 session = new AgentSession(
                     Id: WorkFeed.WorkBuddySessionPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project,
-                    Status: recent ? "busy" : "idle",
+                    Status: "busy",
                     WaitingFor: null, Since: written, StartedAt: written,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
-                    // stranger's process (see ProcessMonitor, which names a process by the rows' pids)
-                    Heartbeat: written, Recent: recent);
+                    // stranger's process (see ProcessMonitor, which names a process by the rows' pids).
+                    // The row also carries no Recent flag: the status files' flag means "the feed
+                    // stopped", and a transcript row's own write time is what the phone judges —
+                    // a quiet transcript must not paint the STALE badge of a dead feed.
+                    Heartbeat: written, Recent: null);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
             { /* the file can be appended to between the listing and the read */ }
