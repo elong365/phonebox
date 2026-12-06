@@ -449,12 +449,13 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 }
                 else
                 {
-                    // the tail is parsed only for the name, and a null answer with the tail cap not
+                    // the tail is read only for the name, and a false answer with the tail cap not
                     // exceeded is a file with no record in it at all — that chat is skipped as
                     // before; a record that outran the cap still makes a row, named by the
-                    // workspace folder, so only the first kind of null is dropped here
-                    using var tail = ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized);
-                    if (tail is null && !oversized) continue;
+                    // workspace folder, so only the first kind of false is dropped here.
+                    // The reader owns its document and disposes it before returning: the caller
+                    // never sees it, so no return path can leak one.
+                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized)) continue;
                     WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized);
                     if (WorkBuddyTailCache.Count > MaxWorkBuddyTailCacheEntries) WorkBuddyTailCache.Clear();
                 }
@@ -536,18 +537,21 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     }
 
     /// <summary>
-    /// The cwd a window at the transcript's end carries, plus whether the last complete record outran the
-    /// tail cap. Read from the end of the file in <see cref="WorkBuddyTranscriptTailBytes"/> blocks until a
+    /// Whether the transcript's end carries a whole record, plus the cwd that window holds. Read
+    /// from the end of the file in <see cref="WorkBuddyTranscriptTailBytes"/> blocks until a
     /// record parses, so a transcript of a long chat costs one read of its tail rather than a walk through
     /// everything ever said in it — and the window may hold several records, of which only the fields a row
     /// needs are kept. A half-written last line is skipped rather than guessed at — it is the append that is
     /// happening right now, and the record before it is the one that describes the turn as it stands.
+    /// Every document parsed here is disposed here, on every return path: nothing survives the call.
     /// </summary>
     /// <param name="cwd">The first usable cwd in the window, or null when the window carries none.</param>
     /// <param name="exceeded">True when the last complete record is larger than <see cref="MaxWorkBuddyTailBytes"/>,
     /// so its content is never decoded: the caller names the chat by its workspace folder instead, and the chat is
     /// not lost.</param>
-    private static JsonDocument? ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded)
+    /// <returns>True when a whole record was found (whether or not it was decoded); false when the
+    /// file held none, or the file could not be read.</returns>
+    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded)
     {
         cwd = null;
         exceeded = false;
@@ -569,7 +573,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 }
                 if (read < take) Array.Resize(ref bytes, read);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
 
             var text = Encoding.UTF8.GetString(bytes);
             var lines = text.Split('\n');
@@ -582,18 +586,21 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 JsonDocument? doc = null;
                 try { doc = JsonDocument.Parse(line); }
                 catch (JsonException) { continue; }
-                var recordCwd = Str(doc.RootElement, "cwd");
-                if (!string.IsNullOrWhiteSpace(recordCwd)) cwd ??= recordCwd;
-                // a record with a type is a whole record of the transcript; anything else is a shape this does not
-                // know and is walked past like a fragment
-                if (Str(doc.RootElement, "type") is { Length: > 0 }) return doc;
-                doc.Dispose();
+                try
+                {
+                    var recordCwd = Str(doc.RootElement, "cwd");
+                    if (!string.IsNullOrWhiteSpace(recordCwd)) cwd ??= recordCwd;
+                    // a record with a type is a whole record of the transcript; anything else is a shape this does
+                    // not know and is walked past like a fragment
+                    if (Str(doc.RootElement, "type") is { Length: > 0 }) return true;
+                }
+                finally { doc.Dispose(); }
             }
             // the whole file held no record: nothing more to read, and the rows above are dropped as before
-            if (take >= length) return null;
+            if (take >= length) return false;
             // a record bigger than the tail cap is some blob, not a turn's line: stop before it is
             // decoded whole and let the caller fall back to the workspace folder's name
-            if (take >= MaxWorkBuddyTailBytes) { exceeded = true; return null; }
+            if (take >= MaxWorkBuddyTailBytes) { exceeded = true; return true; }
             // clamped to the tail cap and what the file can carry: a transcript near the cap must not
             // overflow the next read into a negative length
             take = (int)Math.Min(Math.Min(length, MaxWorkBuddyTailBytes), (long)take * 4);
