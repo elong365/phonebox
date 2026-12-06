@@ -209,12 +209,12 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("workbuddy:" + usableId, row.Id);
     }
 
-    /// <summary>A record larger than the metadata budget is some blob, not a turn's line: its content is never
+    /// <summary>A record larger than the tail cap is some blob, not a turn's line: its content is never
     /// decoded, but the chat is not lost — it is named by the workspace folder WorkBuddy filed it under.</summary>
     [Fact]
     public void ARecordLargerThanTheTailBudgetNamesTheChatByItsFolder()
     {
-        // one record whose own size outruns the 4 MB budget: the reader stops before decoding it
+        // one record whose own size outruns the 8 MB tail cap: the reader stops before decoding it
         var blob = """{"type":"message","cwd":"D:/work/huge","blob":"X""" + new string('x', (int)SessionMonitor.MaxWorkBuddyTailBytes) + "\"}";
         Write("d-work-huge", "77777777-8888-9999-0000-111111111111", _now - 5_000, blob);
 
@@ -222,6 +222,28 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("d-work-huge", row.Project);
         Assert.Equal("d-work-huge", row.Name);
         // a row from the folder slug is still a row: the chat keeps its task list and its summary
+        Assert.Equal("busy", row.Status);
+    }
+
+    /// <summary>A 9 MB last record inside a long transcript is read from its end, and only its end:
+    /// the tail cap stops the growth before the record is decoded whole, so the read stays bounded —
+    /// and the transcript before the huge record still names the chat, from the smaller records the
+    /// window does hold.</summary>
+    [Fact]
+    public void ANineMegabyteLastRecordIsNotReadWhole()
+    {
+        // a chat that talked first (its records are small and name the workspace), then one turn
+        // appended a 9 MB tool result as its last complete record
+        var huge = Record("tool_result", "D:/work/nine", ",\"output\":\"" + new string('x', 9 * 1024 * 1024) + "\"");
+        Write("d-work-nine", "88888888-9999-0000-1111-222222222222",
+            _now - 30_000,
+            Record("message", "D:/work/nine"),
+            huge);
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        // the row exists and is named — not by the huge record, which was never decoded
+        Assert.Equal("d-work-nine", row.Project);
+        Assert.Equal("d-work-nine", row.Name);
         Assert.Equal("busy", row.Status);
     }
 

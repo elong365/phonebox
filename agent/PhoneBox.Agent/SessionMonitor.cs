@@ -366,14 +366,17 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     // A turn's last record is what says whether the chat is still working, and that is the end of the file: read a
     // tail, not the file. WorkBuddy writes one record per line and a long turn's line can be a whole tool result, so
     // the tail is generous — and the scan stops as soon as it finds a record it understands. The largest single
-    // record measured in real transcripts was 1.32 MB, so the growth sequence stops at the budget below.
+    // record measured in real transcripts was 1.32 MB, so the growth sequence stops at the tail cap below.
     private const int WorkBuddyTranscriptTailBytes = 64 * 1024;
-    // The metadata read's own budget, kept apart from MaxWorkBuddyTranscriptBytes below: that one caps a file worth
-    // opening at all, this one caps how much of it is ever decoded for a name. The read starts at 64 KiB and grows by
-    // fours (64 KiB → 256 KiB → 1 MiB → 4 MiB) while its window holds no complete record, and the largest single
-    // record measured in real transcripts was 1.32 MB — so 4 MB covers it with room, and one record bigger than the
-    // budget stops the growth: it is some blob, and the chat is named by its workspace folder instead of its cwd.
-    internal const long MaxWorkBuddyTailBytes = 4L * 1024 * 1024;
+    // How much of a transcript's end is ever decoded to find its last whole record: the read starts
+    // at 64 KiB and grows by fours (64 KiB → 256 KiB → 1 MiB → 8 MiB) while its window holds no
+    // complete record. This cap is the tail read's own, kept apart from the two limits it must
+    // not be tied to: MaxWorkBuddyTranscriptBytes below caps a file worth opening at all (a
+    // whole chat's history grows without bound), and a record that outruns this cap is not chased
+    // further — it is some blob, and the chat is named by its workspace folder instead of its cwd.
+    // 8 MB covers the largest record measured with room, and a read this size on the two-second
+    // frame stays a bounded cost even when it repeats.
+    internal const long MaxWorkBuddyTailBytes = 8L * 1024 * 1024;
     // A transcript is one chat's whole history and grows without bound; only a window at its end is ever decoded, and
     // only the fields a row needs are kept from it. A file above this is not one WorkBuddy wrote in three hours.
     private const long MaxWorkBuddyTranscriptBytes = 512L * 1024 * 1024;
@@ -401,7 +404,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// task list and change record under — so <see cref="Progress"/> and <see cref="Changes"/> pick both up with no
     /// second lookup. The cwd comes from a record in the window decoded at the transcript's end (every record
     /// carries it) and is used only to name the chat: the folders themselves already say which workspace it belongs
-    /// to, and a chat whose last record outruns the metadata budget is still named by its workspace folder.
+    /// to, and a chat whose last record outruns the tail cap is still named by its workspace folder.
     /// </para>
     /// A transcript says nothing about the process, so the row carries no <see cref="AgentSession.Pid"/>: a chat whose
     /// transcript still sits inside the window reads busy, and a quiet one stays busy too — silence is
@@ -446,16 +449,16 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 }
                 else
                 {
-                    // the tail is parsed only for the name, and a null answer with the budget not
+                    // the tail is parsed only for the name, and a null answer with the tail cap not
                     // exceeded is a file with no record in it at all — that chat is skipped as
-                    // before; a record that outran the budget still makes a row, named by the
+                    // before; a record that outran the cap still makes a row, named by the
                     // workspace folder, so only the first kind of null is dropped here
                     using var tail = ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized);
                     if (tail is null && !oversized) continue;
                     WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized);
                     if (WorkBuddyTailCache.Count > MaxWorkBuddyTailCacheEntries) WorkBuddyTailCache.Clear();
                 }
-                // A record that outran the budget is never decoded, so there is no cwd for it: the
+                // A record that outran the tail cap is never decoded, so there is no cwd for it: the
                 // row is named by the workspace folder instead — the chat is not lost over its name
                 var project = oversized
                     ? WorkBuddyTranscriptProject(file, null)
@@ -534,7 +537,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
 
     /// <summary>
     /// The cwd a window at the transcript's end carries, plus whether the last complete record outran the
-    /// metadata budget. Read from the end of the file in <see cref="WorkBuddyTranscriptTailBytes"/> blocks until a
+    /// tail cap. Read from the end of the file in <see cref="WorkBuddyTranscriptTailBytes"/> blocks until a
     /// record parses, so a transcript of a long chat costs one read of its tail rather than a walk through
     /// everything ever said in it — and the window may hold several records, of which only the fields a row
     /// needs are kept. A half-written last line is skipped rather than guessed at — it is the append that is
@@ -588,10 +591,10 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             }
             // the whole file held no record: nothing more to read, and the rows above are dropped as before
             if (take >= length) return null;
-            // a record bigger than the metadata budget is some blob, not a turn's line: stop before it is
+            // a record bigger than the tail cap is some blob, not a turn's line: stop before it is
             // decoded whole and let the caller fall back to the workspace folder's name
             if (take >= MaxWorkBuddyTailBytes) { exceeded = true; return null; }
-            // clamped to the budget and what the file can carry: a transcript near the cap must not
+            // clamped to the tail cap and what the file can carry: a transcript near the cap must not
             // overflow the next read into a negative length
             take = (int)Math.Min(Math.Min(length, MaxWorkBuddyTailBytes), (long)take * 4);
         }
@@ -602,7 +605,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// the workspace's path with its separators turned into dashes (<c>d-WorkBuddy Space-2026-12-04-22-14-07</c>),
     /// which is the best name available and still says which workspace the chat belongs to. The display name is
     /// preferred by the caller; this is what is left when the workspace has none, when its cwd names nothing
-    /// (a workspace at the drive root trims down to an empty name) or when the last record outran the budget —
+    /// (a workspace at the drive root trims down to an empty name) or when the last record outran the tail cap —
     /// a chat is never lost over its name.
     /// </summary>
     private static string? WorkBuddyTranscriptProject(FileInfo file, string? cwd)
