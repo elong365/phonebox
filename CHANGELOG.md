@@ -7,11 +7,12 @@
   be days old while chats are being answered, and the phone showed no WorkBuddy row at all — with the task progress
   and the change summary having nothing to attach to. The agent now also reads the chat transcripts under
   `~/.workbuddy/projects`, which keep moving, and shows a chat whose transcript was written in the last three hours.
-  A status file still wins where there is one, so a chat is never listed twice. A window at a transcript's
-  end (starting at 64 KiB, growing only while no complete record is in it, up to a 4 MiB metadata budget) is
-  decoded into a temporary buffer and only the workspace's `cwd` and the file's own name are kept from it — never
-  the conversation — and such a row says *idle* once the writing stops, because a transcript carries no
-  process to check. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
+  A status row that is listed still wins, so a chat is never listed twice. A window at a transcript's
+  end (starting at 64 KiB, growing only while no complete record is in it, up to an 8 MiB tail cap) is
+  decoded into a temporary buffer — the tail's last record can hold message text or tool output, and only
+  the workspace's `cwd` and the file's own name are kept from it; the conversation is never shown, stored
+  or sent — and such a row stays *busy* while the transcript moves, because silence is never taken for a
+  finished turn. Turn off **Show WorkBuddy sessions** to stop it; `PRIVACY.md` names the folder.
 - Website status (#979): sites set in Settings › General › Website status (name and address, optionally an expected
   status, a word the page must contain and, for a self-signed site, a pinned certificate) are checked by the agent with a
   plain GET, only while a Website status widget or an enabled **a website is down** rule uses them, every 60 s by default
