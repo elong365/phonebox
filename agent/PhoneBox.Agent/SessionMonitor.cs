@@ -303,12 +303,23 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// <c>~/.workbuddy/tasks</c> had been written a minute before. The transcript is the source that does keep
     /// moving, and its file name is the session id the task list and the change record are already filed under,
     /// so a row found there gets its steps and its change summary with nothing else changed.
+    /// A folder that exists but cannot be listed (a locked or inaccessible directory) is an
+    /// empty answer, not a failure: the transcript fallback below must keep running, and an
+    /// exception out of here would be swallowed by the caller's catch and cost the chats their rows.
     /// </summary>
     private static IEnumerable<AgentSession> ReadWorkBuddyStatusFiles(string home, Func<int, bool> alive, long now)
     {
         var folder = Path.Combine(home, ".workbuddy", "sessions");
         if (!Directory.Exists(folder)) yield break;
-        foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+        string[] files;
+        try { files = Directory.EnumerateFiles(folder, "*.json").ToArray(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // the status directory cannot be listed: the status source answers nothing and
+            // lets the transcript fallback answer for the chats instead
+            yield break;
+        }
+        foreach (var file in files)
         {
             AgentSession? session = null;
             try

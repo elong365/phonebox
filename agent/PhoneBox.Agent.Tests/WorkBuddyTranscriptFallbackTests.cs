@@ -259,6 +259,25 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("d-work-root", row.Name);
     }
 
+    /// <summary>A status folder that exists but cannot be listed is an empty answer from the status
+    /// source, not a failure: an exception out of it would be swallowed by the caller's catch
+    /// and stop the transcript fallback from answering for the chats at all.</summary>
+    [Fact]
+    public void AnUnlistableStatusFolderStillLetsTheTranscriptsAnswer()
+    {
+        if (OperatingSystem.IsWindows()) return; // the folder is made unlistable with a Unix mode
+        var sessions = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions")).FullName;
+        Write("d-work-locked", "99999999-aaaa-bbbb-cccc-dddddddddddd", _now - 10_000, Record("message", "D:/work/locked"));
+        File.SetUnixFileMode(sessions, UnixFileMode.None);
+        try
+        {
+            var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+            Assert.Equal("workbuddy:99999999-aaaa-bbbb-cccc-dddddddddddd", row.Id);
+            Assert.Equal("busy", row.Status);
+        }
+        finally { File.SetUnixFileMode(sessions, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_home, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
