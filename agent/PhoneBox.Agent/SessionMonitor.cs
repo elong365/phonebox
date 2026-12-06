@@ -331,7 +331,11 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 if (Str(root, "kind") == "prewarm") continue;
                 var sessionId = Str(root, "sessionId");
                 var cwd = Str(root, "cwd") ?? "";
-                var project = WorkBuddyNames.For(cwd, home) ?? Path.GetFileName(cwd.TrimEnd('\\', '/'));
+                // the workspace's display name wins, then the chat's own title from the
+                // sidebar snapshot (WorkBuddy titles every chat), then the folder
+                var project = WorkBuddyNames.For(cwd, home)
+                    ?? WorkBuddyTitles.For(sessionId, home)
+                    ?? Path.GetFileName(cwd.TrimEnd('\\', '/'));
                 var started = Long(root, "startedAt") ?? 0;
                 var heartbeat = Long(root, "lastHeartbeat") ?? Long(root, "updatedAt") ?? started;
                 var recent = heartbeat > 0 && now >= heartbeat && now - heartbeat < 90_000;
@@ -400,7 +404,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     // and parse. Only the answer is cached, never the record itself, and a row's busy/idle are still judged on the
     // file's write time every frame. 512 is far more chats than one machine keeps inside the three-hour window; past
     // that the cache is cleared whole, which re-parses at most the fresh chats once — cheaper than evicting entries.
-    private static readonly ConcurrentDictionary<string, ((long Length, long Ticks) Stamp, string? Cwd, bool Oversized, long? EndedAt)> WorkBuddyTailCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ((long Length, long Ticks) Stamp, string? Cwd, bool Oversized, long? EndedAt, string? AiTitle)> WorkBuddyTailCache = new(StringComparer.Ordinal);
     private const int MaxWorkBuddyTailCacheEntries = 512;
 
     /// <summary>
@@ -452,11 +456,13 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 string? cwd;
                 var oversized = false;
                 long? endedAt;
+                string? aiTitle;
                 if (WorkBuddyTailCache.TryGetValue(file.FullName, out var cached) && cached.Stamp == stamp)
                 {
                     cwd = cached.Cwd;
                     oversized = cached.Oversized;
                     endedAt = cached.EndedAt;
+                    aiTitle = cached.AiTitle;
                 }
                 else
                 {
@@ -466,15 +472,22 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // workspace folder, so only the first kind of false is dropped here.
                     // The reader owns its document and disposes it before returning: the caller
                     // never sees it, so no return path can leak one.
-                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized, out endedAt)) continue;
-                    WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized, endedAt);
+                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized, out endedAt, out aiTitle)) continue;
+                    WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized, endedAt, aiTitle);
                     if (WorkBuddyTailCache.Count > MaxWorkBuddyTailCacheEntries) WorkBuddyTailCache.Clear();
                 }
                 // A record that outran the tail cap is never decoded, so there is no cwd for it: the
-                // row is named by the workspace folder instead — the chat is not lost over its name
+                // row is named by the workspace folder instead — the chat is not lost over its name.
+                // The name order: a workspace you named wins, then the chat's own title — the
+                // transcript's ai-title first (freshest), the sidebar snapshot second (covers
+                // chats whose tail window holds no ai-title record) — and the workspace folder
+                // is what is left. The title answers for an oversized tail too, where the cwd
+                // never was read.
                 var project = oversized
-                    ? WorkBuddyTranscriptProject(file, null)
-                    : WorkBuddyNames.For(cwd, home) ?? WorkBuddyTranscriptProject(file, cwd);
+                    ? (WorkBuddyTitles.For(id, home) ?? aiTitle ?? WorkBuddyTranscriptProject(file, null))
+                    : WorkBuddyNames.For(cwd, home)
+                        ?? aiTitle ?? WorkBuddyTitles.For(id, home)
+                        ?? WorkBuddyTranscriptProject(file, cwd);
                 if (string.IsNullOrWhiteSpace(project)) continue;
                 // A transcript whose end says the turn ended reads completed, not busy: the
                 // terminal record is the same word a status file would carry, and keeping a
@@ -581,11 +594,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// a user message awaiting its reply, or a file too young to judge).</param>
     /// <returns>True when a whole record was found (whether or not it was decoded); false when the
     /// file held none, or the file could not be read.</returns>
-    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded, out long? endedAt)
+    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded, out long? endedAt, out string? aiTitle)
     {
         cwd = null;
         exceeded = false;
         endedAt = null;
+        aiTitle = null;
         var found = false;
         string? turnSeen = null;
         var take = (int)Math.Min(length, WorkBuddyTranscriptTailBytes);
@@ -623,6 +637,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 {
                     var recordCwd = Str(doc.RootElement, "cwd");
                     if (!string.IsNullOrWhiteSpace(recordCwd)) cwd ??= recordCwd;
+                    // the chat's own title rides the same window: the newest ai-title
+                    // record in it is the name WorkBuddy gave the chat, and it lands in
+                    // the cache beside the cwd — no extra read, no second parse
+                    if (aiTitle is null && Str(doc.RootElement, "aiTitle") is { Length: > 0 } t
+                        && Str(doc.RootElement, "type") == "ai-title")
+                        aiTitle = t;
                     // a record with a type is a whole record of the transcript; anything else is a shape this
                     // does not know and is walked past like a fragment. It is recognised, not returned on:
                     // a record without a cwd (WorkBuddy writes some without) must not cost the window the
