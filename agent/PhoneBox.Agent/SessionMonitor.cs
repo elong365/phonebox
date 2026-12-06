@@ -370,16 +370,13 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     private const int WorkBuddyTranscriptTailBytes = 64 * 1024;
     // How much of a transcript's end is ever decoded to find its last whole record: the read starts
     // at 64 KiB and grows by fours (64 KiB → 256 KiB → 1 MiB → 8 MiB) while its window holds no
-    // complete record. This cap is the tail read's own, kept apart from the two limits it must
-    // not be tied to: MaxWorkBuddyTranscriptBytes below caps a file worth opening at all (a
-    // whole chat's history grows without bound), and a record that outruns this cap is not chased
+    // complete record. This cap is the tail read's own: a record that outruns it is not chased
     // further — it is some blob, and the chat is named by its workspace folder instead of its cwd.
     // 8 MB covers the largest record measured with room, and a read this size on the two-second
-    // frame stays a bounded cost even when it repeats.
+    // frame stays a bounded cost even when it repeats. The file's own size is never a gate:
+    // a transcript is one chat's whole history and grows without bound, and a resumed chat
+    // whose history passed any fixed cap would be dropped though only this window is decoded.
     internal const long MaxWorkBuddyTailBytes = 8L * 1024 * 1024;
-    // A transcript is one chat's whole history and grows without bound; only a window at its end is ever decoded, and
-    // only the fields a row needs are kept from it. A file above this is not one WorkBuddy wrote in three hours.
-    private const long MaxWorkBuddyTranscriptBytes = 512L * 1024 * 1024;
     // Walking every workspace folder costs about 40 ms on a machine with 340 of them (measured), and WorkFeed.Build
     // runs every two seconds: the walk is done once and its answer reused, the way Cursor's and Pi's discovery already
     // are. A chat started in the meantime shows up within the half minute, which is what those two readers accept too.
@@ -431,8 +428,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // the id becomes the key the phone already holds this chat under and a path segment under tasks/:
                 // an id this agent would refuse there is refused here too, rather than shown as a chat with no steps
                 if (!WorkBuddyIds.Usable(id) || skip.Contains(id)) continue;
-                // a path from the cached listing can be gone, or can have grown past the cap since it was listed
-                if (!file.Exists || file.Length > MaxWorkBuddyTranscriptBytes) continue;
+                // a path from the cached listing can be gone between the listing and the read
+                if (!file.Exists) continue;
                 var written = new DateTimeOffset(file.LastWriteTimeUtc).ToUnixTimeMilliseconds();
                 if (now - written >= windowMs || written > now) continue;
 
