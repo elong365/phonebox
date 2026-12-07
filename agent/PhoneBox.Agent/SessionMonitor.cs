@@ -496,9 +496,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     Status: status,
                     // StartedAt is 0: the transcript holds no turn or session start, and the last
                     // write is not one — the phone hides an unknown start instead of showing the
-                    // last write as one. Since and Heartbeat stay the last write, the only time
-                    // the file speaks of.
-                    WaitingFor: null, Since: ended ?? written, StartedAt: 0,
+                    // last write as one. Heartbeat stays the last write, the only time the file
+                    // speaks of, and so does Since whenever the row is still busy: a terminal
+                    // record older than the bookkeeping write that kept the row busy would show
+                    // the age of an earlier finish instead of the age of the activity in progress.
+                    // Only a finished turn takes its Since from its own end.
+                    WaitingFor: null, Since: turnEnded ? ended!.Value : written, StartedAt: 0,
                     Outcome: turnEnded ? "completed" : null,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
                     // stranger's process (see ProcessMonitor, which names a process by the rows' pids).

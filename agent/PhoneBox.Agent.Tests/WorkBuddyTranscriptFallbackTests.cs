@@ -369,6 +369,26 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
         Assert.Equal("busy", row.Status);
         Assert.Null(row.Outcome);
+        // the busy row's age is the file's last write, never the terminal record's older time
+        Assert.Equal(_now - 5_000, row.Since);
+    }
+
+    /// <summary>A terminal record older than the bookkeeping write that kept the row busy must not
+    /// lend the row its age: the turn ended ten minutes ago, but the file was written five seconds
+    /// ago, so the chat is busy now and its Since is now — the phone would otherwise show the age
+    /// of an earlier finish while the row reads working.</summary>
+    [Fact]
+    public void ABusyRowTakesItsSinceFromTheLatestWriteNotAnEarlierFinish()
+    {
+        Write("d-work-again", "aaaa0000-0000-0000-0000-000000000005", _now - 5_000,
+            Record("message", "D:/work/again"),
+            $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{_now - 10 * 60 * 1000}},"cwd":"D:/work/again"}""",
+            Record("context_usage", "D:/work/again"));
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.Outcome);
+        Assert.Equal(_now - 5_000, row.Since);
     }
 
     public void Dispose()
