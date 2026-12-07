@@ -54,6 +54,7 @@
   // the phone answer. "shareSessionTitles" puts the session titles on the phone too.
   "opencode": { "phoneApprovals": false, "sessions": false, "timeoutSec": 90, "alwaysCountdownSec": 10, "watchWsl": false, "shareSessionTitles": false },
   "stocks": [],
+  "workBuddy": { "sessions": false, "events": false, "phoneApprovals": false, "onlyWhenAway": false, "timeoutSec": 90 },
   // WorkBuddy task progress and change summaries (off by default). "showProgress" is the outer switch: while it is off
   // the tasks and changes-index folders are not read at all. "shareSessionTitles" is the inner one, and only its text:
   // the running step's subject and the names of the files a turn touched are sentences from the chat, so with this off
