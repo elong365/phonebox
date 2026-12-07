@@ -644,6 +644,9 @@ public sealed class WorkBuddyConfig
     /// <summary>Show WorkBuddy's live sessions on the AI sessions widget (off by default: sharing
     /// what you chat about is opt-in, like OpenCode's and Cursor's).</summary>
     public bool Sessions { get; set; }
+    /// <summary>Tell the phone when a WorkBuddy chat fails, finishes or is stopped (off by
+    /// default; also off while "sessions" itself is off — no rows, nothing to tell about).</summary>
+    public bool Events { get; set; }
     /// <summary>Show each WorkBuddy chat's own task progress on the phone: how many of its tasks are done, the total,
     /// and the step running now. Off by default — a chat's task list is its plan, which says what you are working on,
     /// so it stays here until you ask for it (like the sessions themselves).</summary>
@@ -849,7 +852,7 @@ public sealed class RuleConfig
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public bool Enabled { get; set; } = true;
-    /// <summary>session-waiting, session-busy, media-playing, process-running, app-in-front, mic-in-use, camera-in-use, obs-live, calendar-event, calendar-soon, cpu-above, cpu-temp-above, phone-battery-temp-above, idle, time, push.</summary>
+    /// <summary>session-waiting, session-busy, wb-status, media-playing, process-running, app-in-front, mic-in-use, camera-in-use, obs-live, calendar-event, calendar-soon, cpu-above, cpu-temp-above, phone-battery-temp-above, idle, time, push.</summary>
     public string When { get; set; } = "session-waiting";
     /// <summary>App / process names ("zoom|Teams"), a time window ("22:00-07:00") or a push key, depending on <see cref="When"/>.</summary>
     public string? Match { get; set; }
@@ -888,7 +891,7 @@ public sealed class RuleConfig
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool Sound { get; set; }
 
-    public static readonly string[] Triggers = ["session-waiting", "session-busy", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
+    public static readonly string[] Triggers = ["session-waiting", "session-busy", "wb-status", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
         "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "idle", "time", "push", "quota-above", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "always"];
     public static readonly string[] Actions = ["goto", "notify", "push", "shortcut", "night"];
 }

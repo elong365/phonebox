@@ -1268,6 +1268,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "an AI quota is above": "bir AI kotası şunun üstünde:",
       "an AI session is working": "bir AI oturumu çalışırken",
       "an AI session needs me": "bir AI oturumu beni beklerken",
+      "a WorkBuddy chat is": "Bir WorkBuddy sohbeti",
       "an app is in front": "bir uygulama öndeyken",
       "an app is running": "bir uygulama çalışırken",
       "any (or: claude|codex)": "herhangi biri (veya: claude|codex)",

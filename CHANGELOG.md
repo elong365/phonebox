@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **WorkBuddy**: AI sessions rows now show finished, stopped, failed and unknown states instead
+  of a stale "busy" — a dead feed never reads as healthy — and the session details carry a
+  WorkBuddy self-check (hook installed, approval switch, heartbeat age).
+- **WorkBuddy** (off by default): when Settings › WorkBuddy › "Tell the phone when a WorkBuddy chat fails,
+  finishes or is stopped" is on, a chat that fails, finishes or is stopped sends a phone
+  notification (a failure vibrates and lights the screen; repeats of the same state within a
+  minute collapse into one), and Rules gain a "a WorkBuddy chat is" trigger over the
+  failed, completed, stopped, busy and unknown states.
+
 ## 0.10.19 — 2026-12-08
 
 - **Linux Now Playing cover art (#1414)**: decode `data:` base64 image URIs from `mpris:artUrl`, follow public HTTP redirects for album art URLs, and recognize Brave/Edge/Opera Chromium temp cover files.
@@ -33,7 +42,6 @@
 - **Agent update download stall timeout (#1389)**: abort release asset downloads if no bytes arrive for 60 seconds, delete the partial `.part` file on failure, and log download start and failure in `agent.log`.
 - **Antigravity quotas (#1387)**: keep native Antigravity Gemini limits when fresh CodexBar data omits them.
 - **Windows screen camera (#1385)**: opt-in option to show this computer's screen in a Camera widget on Windows.
-
 - Linux, Now Playing: the volume row now changes the playing app's own volume on Linux too, as it already did on Windows (#1178).
   Before, Linux always changed the whole computer's volume, so turning down a YouTube video also turned down Discord. The agent now matches the MPRIS player
   name (firefox, spotify, vlc) with the app's PulseAudio / PipeWire streams. For KDE's browser integration it uses
