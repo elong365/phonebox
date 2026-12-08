@@ -647,6 +647,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 {
                     var recordCwd = Str(doc.RootElement, "cwd");
                     if (!string.IsNullOrWhiteSpace(recordCwd)) cwd ??= recordCwd;
+                    // the chat's own title rides the same window: the newest ai-title
+                    // record in it is the name WorkBuddy gave the chat, and it lands in
+                    // the cache beside the cwd — no extra read, no second parse
+                    if (aiTitle is null && Str(doc.RootElement, "type") == "ai-title"
+                        && NonEmpty(Str(doc.RootElement, "aiTitle")) is { } t)
+                        aiTitle = t;
                     // a record with a type is a whole record of the transcript; anything else is a shape this
                     // does not know and is walked past like a fragment. It is recognised, not returned on:
                     // a record without a cwd (WorkBuddy writes some without) must not cost the window the
@@ -1396,6 +1402,9 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     }
 
     private static string? Str(JsonElement e, string p) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    // a string that is only whitespace answers like no string at all: a title of spaces would
+    // otherwise win its place in a fallback chain and cost the row its name (and the chat itself)
+    private static string? NonEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
     private static long? Long(JsonElement e, string p) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var l) ? l : null;
 
     /// <summary>
