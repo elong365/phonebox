@@ -390,8 +390,9 @@ WorkBuddy 5.12 answers chats without writing them — is looked for in
 growing, only while no complete record is in it, up to an 8 MiB tail cap) is decoded into a temporary
 buffer, and only the file's own name, its write time, a workspace record's `cwd`, the
 turn's own end, whether that turn succeeded and, when the window holds one, the chat's
-own title record are kept from it — the title is held in memory for the row's name, never
-written anywhere. The tail's
+own title record are kept from it. The transcript tail cache is memory-only. When chat-title sharing and phone
+approvals are enabled, the local agent log can include the chat title as the approval name. Turning off
+chat-title sharing leaves earlier log entries in place. The tail's
 last record can hold message text or tool output, so that text is decoded in the temporary buffer as part of
 parsing the record — but only those fields leave it: the conversation is never shown, stored or sent, and a
 transcript older than three hours is not opened at all. With chat-title sharing off the tail is still read to
