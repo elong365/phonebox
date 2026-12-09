@@ -505,7 +505,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // workspace folder, so only the first kind of false is dropped here.
                     // The reader owns its document and disposes it before returning: the caller
                     // never sees it, so no return path can leak one.
-                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized, out endedAt, out var aiTitle)) continue;
+                    if (!ReadWorkBuddyTranscriptTail(file.FullName, file.Length, out cwd, out oversized, out endedAt, out aiTitle)) continue;
                     WorkBuddyTailCache[file.FullName] = (stamp, cwd, oversized, endedAt, aiTitle);
                     if (WorkBuddyTailCache.Count > MaxWorkBuddyTailCacheEntries) WorkBuddyTailCache.Clear();
                 }

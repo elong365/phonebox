@@ -68,16 +68,20 @@ internal static class WorkBuddyElicitation
         question = question.Length > MaxQuestion ? question[..(MaxQuestion - 1)] + "…" : question;
         // the cwd and the session id stay on this computer: they name the user's home
         // folder and the chat, and the card is about the question, not about where it
-        // was asked. The session id is read only to find the project: the project is
-        // the workspace's own display name (a name the user gave, already
-        // phone-visible on the sessions rows), or nothing.
+        // was asked. The session id is read only to find the project: with title
+        // sharing on that is the chat's title (the same as a status row's), and the
+        // row's UntitledName is the workspace name kept for the day sharing is off.
+        // Both go on the card so the title can be dropped the moment the switch is.
         var sessionId = Str(input, "session_id") ?? "";
-        var project = sessions.Snapshot().FirstOrDefault(s => s.Id == "workbuddy:" + sessionId)?.Name ?? "";
+        var row = sessions.Snapshot().FirstOrDefault(s => s.Id == "workbuddy:" + sessionId);
+        var project = row?.Name ?? "";
+        var untitled = row?.UntitledName ?? project;
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var a = new Approval(ApprovalStore.NewId(), "WorkBuddy", "", project,
             "", "WorkBuddy has a question", question, null,
             now, now + Math.Clamp(w.TimeoutSec, 10, 3600) * 1000L, "question",
-            Options: choices is { Count: > 0 } ? choices.ToArray() : null, Custom: choices is null);
+            Options: choices is { Count: > 0 } ? choices.ToArray() : null, Custom: choices is null,
+            UntitledProject: untitled);
         // no phone, or no answer in time: null, and the engine cancels the form
         var answer = await approvals.AskAsync(a, aborted);
         if (answer is null) return null;
