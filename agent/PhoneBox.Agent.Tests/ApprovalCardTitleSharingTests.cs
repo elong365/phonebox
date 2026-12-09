@@ -161,6 +161,28 @@ public sealed class ApprovalCardTitleSharingTests : IDisposable
         Assert.Contains("Private chat title", sent);
     }
 
+    [Fact]
+    public async Task ACardThatAlreadyHoldsTheTitleIsNotLoggedUnderItWhenSharingIsOff()
+    {
+        // a direct AskAsync with the title already on the card: Snapshot() would
+        // reproject what the phone sees, but the log must reproject on its own —
+        // a card built with the title before the switch was turned off (or by any
+        // path that does not read the switch) still logs the workspace name
+        WriteConfig(shareTitles: false);
+        var log = new Capture();
+        var store = new ApprovalStore(_events, log, _cfg);
+        var card = new Approval("t", "WorkBuddy", "chat-42", "Private chat title", "/work/x", "Question",
+            "Which framework?", null, 1, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 60_000,
+            Kind: "question", Custom: true, UntitledProject: "workspace-name");
+        var asking = store.AskAsync(card, CancellationToken.None);
+        Assert.Equal("workspace-name", Assert.Single(store.Snapshot()).Project);
+        Assert.True(store.Decide("t", "answer", "React"));
+        Assert.NotNull(await asking);
+        var sent = Assert.Single(log.Lines, l => l.Contains("sent to the phone"));
+        Assert.DoesNotContain("Private chat title", sent);
+        Assert.Contains("workspace-name", sent);
+    }
+
     private sealed class Capture : ILogger<ApprovalStore>
     {
         public readonly List<string> Lines = [];
