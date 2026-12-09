@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using PhoneBox.Agent;
 using Xunit;
@@ -122,5 +123,52 @@ public sealed class ApprovalCardTitleSharingTests : IDisposable
         Assert.Equal("claude-title", Assert.Single(store.Snapshot()).Project);
         Assert.True(store.Decide("x", "allow"));
         Assert.Equal("allow", await asking);
+    }
+
+    [Fact]
+    public async Task TheSentToThePhoneLogLineFollowsTheCardWhenSharingIsOff()
+    {
+        // with title sharing off, the "sent to the phone" log line carries the workspace
+        // name, not the chat title: logs attached to bug reports keep prompt-derived text out
+        WriteConfig(shareTitles: false);
+        var log = new Capture();
+        var store = new ApprovalStore(_events, log, _cfg);
+        var input = JsonDocument.Parse("""{"session_id":"chat-42","message":"Which framework?","requested_schema":{"type":"object","properties":{"framework":{"type":"string","enum":["React","Vue"]}}}}""").RootElement.Clone();
+        var asking = WorkBuddyElicitation.HandleAsync(input, _cfg, store, _sessions, CancellationToken.None);
+        var card = await CardAsync(store);
+        Assert.Equal("workspace-name", Assert.Single(store.Snapshot()).Project);
+        Assert.True(store.Decide(card.Id, "answer", "React"));
+        Assert.NotNull(await asking);
+        var sent = Assert.Single(log.Lines, l => l.Contains("sent to the phone"));
+        Assert.DoesNotContain("Private chat title", sent);
+        Assert.Contains("workspace-name", sent);
+    }
+
+    [Fact]
+    public async Task TheSentToThePhoneLogLineCarriesTheTitleWhileSharingIsOn()
+    {
+        // sharing on: the log may carry the chat title, matching what the card shows
+        WriteConfig(shareTitles: true);
+        var log = new Capture();
+        var store = new ApprovalStore(_events, log, _cfg);
+        var input = JsonDocument.Parse("""{"session_id":"chat-42","message":"Which framework?","requested_schema":{"type":"object","properties":{"framework":{"type":"string","enum":["React","Vue"]}}}}""").RootElement.Clone();
+        var asking = WorkBuddyElicitation.HandleAsync(input, _cfg, store, _sessions, CancellationToken.None);
+        var card = await CardAsync(store);
+        Assert.Equal("Private chat title", Assert.Single(store.Snapshot()).Project);
+        Assert.True(store.Decide(card.Id, "answer", "Vue"));
+        Assert.NotNull(await asking);
+        var sent = Assert.Single(log.Lines, l => l.Contains("sent to the phone"));
+        Assert.Contains("Private chat title", sent);
+    }
+
+    private sealed class Capture : ILogger<ApprovalStore>
+    {
+        public readonly List<string> Lines = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (Lines) Lines.Add(formatter(state, exception));
+        }
     }
 }

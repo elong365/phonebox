@@ -104,7 +104,11 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, 
         var pending = new Pending(a, new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously));
         _pending[a.Id] = pending;
         events.Emit("approval", JsonSerializer.SerializeToElement(new { id = a.Id }));
-        log.LogInformation("approval {Id}: {Tool} in {Project} sent to the phone", a.Id, a.Tool, a.Project);
+        // the log follows the card's read path: with title sharing off, the workspace name is logged
+        // instead of the chat title, so logs people attach to bug reports keep prompt-derived text out
+        var loggedProject = a.Source == "WorkBuddy" && a.UntitledProject is { } plain
+            && !(config?.Get().WorkBuddy.ShareSessionTitles ?? false) ? plain : a.Project;
+        log.LogInformation("approval {Id}: {Tool} in {Project} sent to the phone", a.Id, a.Tool, loggedProject);
         try
         {
             // exactly the time left: Decide refuses an answer from the expiry on, so waiting longer only delays the terminal

@@ -383,15 +383,18 @@ It sends no intake data to the desktop agent or an external service.
 
 WorkBuddy sessions and phone approvals are off by default. When enabled, WorkBuddy session cards use local status files,
 the chat transcripts beside them and workspace names. The status files are read first, and a chat whose status row is
-listed wins; a chat with no status row at all — WorkBuddy 5.12 answers chats without writing them, and a listed row is
-never replaced by its transcript — is looked for in
+listed wins — a listed row is never replaced by its transcript, but while chat-title sharing is on the row may be
+named from the chat's own title, which is read from the transcript beside it. A chat with no status row at all —
+WorkBuddy 5.12 answers chats without writing them — is looked for in
 `~/.workbuddy/projects/<workspace>/<sessionId>.jsonl`, where a window at the file's end (starting at 64 KiB and
 growing, only while no complete record is in it, up to an 8 MiB tail cap) is decoded into a temporary
 buffer, and only the file's own name, its write time, a workspace record's `cwd`, the
 turn's own end and whether that turn succeeded are kept from it. The tail's
 last record can hold message text or tool output, so that text is decoded in the temporary buffer as part of
 parsing the record — but only those fields leave it: the conversation is never shown, stored or sent, and a
-transcript older than three hours is not opened at all. When an enabled AI sessions widget allows
+transcript older than three hours is not opened at all. With chat-title sharing off the tail is still read to
+know the chat exists and how its last turn ended — the row keeps the workspace's own name, and no title is taken
+from the transcript. When an enabled AI sessions widget allows
 WorkBuddy phone approvals, the hook sends pending
 prompt details (session ID, workspace, working directory, tool, action details and any description) to the local
 agent. The paired phone receives the prompt and replies over USB or pinned TLS over Wi-Fi. Turn off **Ask on
