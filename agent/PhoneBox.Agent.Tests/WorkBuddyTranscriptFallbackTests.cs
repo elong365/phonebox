@@ -108,6 +108,114 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("named", row.Project);
     }
 
+    /// <summary>The status row's chat is titled by its own transcript before the sidebar snapshot:
+    /// both files describe the same chat, and the snapshot catches up on its own save cadence, so
+    /// reading it first would name the row with a word the transcript has already replaced. The
+    /// status file stays authoritative for the pid and the state; only the name comes from the
+    /// fresher source. The cwd here names no workspace display name, or that would win outright.</summary>
+    [Fact]
+    public void AStatusRowIsNamedByItsTranscriptTitleBeforeTheSnapshot()
+    {
+        var id = "66666666-7777-8888-9999-aaaaaaaaaaaa";
+        var sessions = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
+        File.WriteAllText(Path.Combine(sessions.FullName, "4343.json"),
+            $$"""{"pid":4343,"kind":"interactive","sessionId":"{{id}}","cwd":"D:/work/titled","startedAt":1,"lastHeartbeat":{{_now}}}""");
+        // the snapshot still holds the previous title, as it does until its next save
+        var snapshotDir = Path.Combine(_home, ".workbuddy", "6081763b-0ce3-4c1a-b3ae-fa4369c2c3df");
+        Directory.CreateDirectory(snapshotDir);
+        var snapshot = Path.Combine(snapshotDir, "sidebar-list-snapshot.json");
+        File.WriteAllText(snapshot, JsonSerializer.Serialize(new
+        {
+            version = 3, savedAt = 1L,
+            items = new[] { new { id, title = "Old title", kind = "task", state = "idle" } },
+        }));
+        File.SetLastWriteTimeUtc(snapshot, DateTimeOffset.FromUnixTimeMilliseconds(_now - 60_000).UtcDateTime);
+        Write("d-work-titled", id, _now - 10_000,
+            Record("message", "D:/work/titled"),
+            $$"""{"type":"ai-title","aiTitle":"New title","timestamp":2,"cwd":"D:/work/titled"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => pid == 4343, nowMs: _now, titles: true));
+        Assert.Equal("New title", row.Name);
+        Assert.Equal(4343, row.Pid);
+    }
+
+    /// <summary>A chat WorkBuddy titled is still named by its workspace folder when you do not
+    /// share session titles: the title is the chat's own words, generated from your prompts, so it
+    /// must not reach `/api/stream` or `/api/work` on a switch that is off. The rest of the row is
+    /// untouched — the same id, the same state — only the name it carries differs.</summary>
+    [Fact]
+    public void ATitledChatWithTheSwitchOffIsStillNamedByItsFolder()
+    {
+        var id = "77777777-8888-9999-aaaa-bbbbbbbbbbbb";
+        var sessions = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
+        File.WriteAllText(Path.Combine(sessions.FullName, "4545.json"),
+            $$"""{"pid":4545,"kind":"interactive","sessionId":"{{id}}","cwd":"D:/work/untitled","startedAt":1,"lastHeartbeat":{{_now}}}""");
+        // both title sources are present and both would answer, so only the switch can keep them out
+        var snapshotDir = Path.Combine(_home, ".workbuddy", "6081763b-0ce3-4c1a-b3ae-fa4369c2c3df");
+        Directory.CreateDirectory(snapshotDir);
+        var snapshot = Path.Combine(snapshotDir, "sidebar-list-snapshot.json");
+        File.WriteAllText(snapshot, JsonSerializer.Serialize(new
+        {
+            version = 3, savedAt = 1L,
+            items = new[] { new { id, title = "Snapshot title", kind = "task", state = "idle" } },
+        }));
+        Write("d-work-untitled", id, _now - 10_000,
+            Record("message", "D:/work/untitled"),
+            $$"""{"type":"ai-title","aiTitle":"Transcript title","timestamp":2,"cwd":"D:/work/untitled"}""");
+
+        // the switch off is the default: no titles argument at all
+        var off = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => pid == 4545, nowMs: _now));
+        Assert.Equal("untitled", off.Name);
+        Assert.Equal("untitled", off.Project);
+        Assert.Equal("workbuddy:" + id, off.Id);
+
+        // and with it on, the chat's own title is what the row carries
+        var on = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => pid == 4545, nowMs: _now, titles: true));
+        Assert.Equal("Transcript title", on.Name);
+        Assert.Equal("Transcript title", on.Project);
+    }
+
+    /// <summary>A transcript row (no status file) with a title is named by it only while titles
+    /// are shared, and by its workspace folder when they are not — the same rule the status row
+    /// follows, on the other reader.</summary>
+    [Fact]
+    public void ATranscriptRowsTitleRidesTheSameSwitch()
+    {
+        var id = "88888888-9999-aaaa-bbbb-cccccccccccc";
+        Write("d-work-tail-title", id, _now - 10 * 60 * 1000,
+            Record("message", "D:/work/tail-title"),
+            $$"""{"type":"ai-title","aiTitle":"Tail title","timestamp":2,"cwd":"D:/work/tail-title"}""");
+
+        var off = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("tail-title", off.Name);
+
+        var on = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: true));
+        Assert.Equal("Tail title", on.Name);
+    }
+
+    /// <summary>With no transcript title to be found, the status row still falls back to the
+    /// snapshot and then to the folder — the new precedence must not cost those the row's name.</summary>
+    [Fact]
+    public void AStatusRowWithoutATranscriptTitleStillFallsBackToTheSnapshot()
+    {
+        var id = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff";
+        var sessions = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
+        File.WriteAllText(Path.Combine(sessions.FullName, "4444.json"),
+            $$"""{"pid":4444,"kind":"interactive","sessionId":"{{id}}","cwd":"D:/work/snapshot","startedAt":1,"lastHeartbeat":{{_now}}}""");
+        var snapshotDir = Path.Combine(_home, ".workbuddy", "6081763b-0ce3-4c1a-b3ae-fa4369c2c3df");
+        Directory.CreateDirectory(snapshotDir);
+        var snapshot = Path.Combine(snapshotDir, "sidebar-list-snapshot.json");
+        File.WriteAllText(snapshot, JsonSerializer.Serialize(new
+        {
+            version = 3, savedAt = 1L,
+            items = new[] { new { id, title = "Snapshot title", kind = "task", state = "idle" } },
+        }));
+        File.SetLastWriteTimeUtc(snapshot, DateTimeOffset.FromUnixTimeMilliseconds(_now - 60_000).UtcDateTime);
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => pid == 4444, nowMs: _now, titles: true));
+        Assert.Equal("Snapshot title", row.Name);
+    }
+
     /// <summary>An old chat is history, not a session: WorkBuddy's projects folder holds hundreds of them, and listing
     /// them all would put a week of finished work on the phone.</summary>
     [Fact]

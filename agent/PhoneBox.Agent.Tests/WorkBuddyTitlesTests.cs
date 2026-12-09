@@ -125,7 +125,7 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         // a transcript mid-turn, written a minute ago: busy, and in need of a name
         Write("d-work-2026-12-07-05-54-51", id, _now - 60_000,
             Record("message", "D:/work/2026-12-07-05-54-51"));
-        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: true));
         Assert.Equal("查看GitHub分支的维护者反馈", row.Name);
         Assert.Equal("busy", row.Status);
     }
@@ -140,7 +140,7 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         Write("d-work-2026-12-07-06-00-00", id, _now - 60_000,
             Record("message", "D:/work/2026-12-07-06-00-00"),
             """{"type":"ai-title","aiTitle":"尾部标题生效","timestamp":1}""");
-        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: true));
         Assert.Equal("尾部标题生效", row.Name);
     }
 
@@ -161,7 +161,7 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         Write("d-work-named", id, _now - 60_000,
             Record("message", "D:/work/named"),
             """{"type":"ai-title","aiTitle":"快照标题","timestamp":1}""");
-        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: true));
         Assert.Equal("季度报告整理", row.Name);
     }
 
@@ -217,7 +217,7 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         // chat is not lost over its name
         Write("d-work-2026-12-07-06-00-00", id, _now - 60_000,
             Record("message", "D:/work/2026-12-07-06-00-00"));
-        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: true));
         Assert.Equal("2026-12-07-06-00-00", row.Name);
     }
 

@@ -16118,34 +16118,35 @@
       strings['s.workbuddy.progressDetail.full'] = WORKBUDDY_ROW_DETAIL_FULL[lang] || WORKBUDDY_ROW_DETAIL_FULL.en;
     }
   }
-  // The second WorkBuddy switch, and only its words: the subject of the step a chat is on and the names of the files
-  // a turn touched. Both are sentences from the chat, so they have a switch of their own inside the one above. Written
-  // out per language like the label beside it, since no existing label splits "the counts" from "the words".
+  // The second WorkBuddy switch, and only its words: the subject of the step a chat is on, the names of the files
+  // a turn touched and the title WorkBuddy gave the chat. All three are sentences from the chat, so they have a
+  // switch of their own inside the one above. Written out per language like the label beside it, since no existing
+  // label splits "the counts" from "the words".
   const WORKBUDDY_TITLES_LABEL = {
-    en: 'Show step and file names (they are read from your chat)',
-    tr: 'Adım ve dosya adlarını göster (sohbetinizden okunur)',
-    de: 'Schritt- und Dateinamen zeigen (sie stammen aus deinem Chat)',
-    fr: 'Afficher les noms des étapes et des fichiers (ils viennent de votre conversation)',
-    es: 'Mostrar nombres de pasos y archivos (se leen de tu conversación)',
-    it: 'Mostra i nomi dei passaggi e dei file (vengono dalla tua conversazione)',
-    pt: 'Mostrar nomes de passos e ficheiros (vêm da sua conversa)',
-    'pt-BR': 'Mostrar nomes de etapas e arquivos (vêm da sua conversa)',
-    ro: 'Arată numele pașilor și fișierelor (sunt citite din conversația ta)',
-    nl: 'Stap- en bestandsnamen tonen (ze komen uit je gesprek)',
-    pl: 'Pokaż nazwy kroków i plików (pochodzą z twojej rozmowy)',
-    ru: 'Показывать названия шагов и файлов (они берутся из вашего чата)',
-    el: 'Εμφάνιση ονομάτων βημάτων και αρχείων (διαβάζονται από τη συνομιλία σας)',
-    vi: 'Hiện tên bước và tệp (đọc từ cuộc trò chuyện của bạn)',
-    zh: '显示步骤与文件名（从你的会话中读取）',
-    ja: 'ステップ名とファイル名を表示（チャットから読み取ります）',
-    ko: '단계 및 파일 이름 표시 (대화에서 읽습니다)',
-    id: 'Tampilkan nama langkah dan file (dibaca dari obrolan Anda)',
-    th: 'แสดงชื่อขั้นตอนและไฟล์ (อ่านจากแชทของคุณ)',
-    uk: 'Показувати назви кроків і файлів (вони з вашого чату)',
-    hi: 'चरण और फ़ाइल नाम दिखाएँ (आपकी चैट से पढ़े जाते हैं)',
-    cs: 'Zobrazit názvy kroků a souborů (čtou se z vašeho chatu)',
-    ar: 'إظهار أسماء الخطوات والملفات (تُقرأ من محادثتك)',
-    'zh-Hant': '顯示步驟與檔案名稱（從你的工作階段讀取）',
+    en: 'Show step, file and chat names (they are read from your chat)',
+    tr: 'Adım, dosya ve sohbet adlarını göster (sohbetinizden okunur)',
+    de: 'Schritt-, Datei- und Chatnamen zeigen (sie stammen aus deinem Chat)',
+    fr: 'Afficher les noms des étapes, des fichiers et des conversations (ils viennent de votre conversation)',
+    es: 'Mostrar nombres de pasos, archivos y chats (se leen de tu conversación)',
+    it: 'Mostra i nomi dei passaggi, dei file e delle chat (vengono dalla tua conversazione)',
+    pt: 'Mostrar nomes de passos, ficheiros e conversas (vêm da sua conversa)',
+    'pt-BR': 'Mostrar nomes de etapas, arquivos e conversas (vêm da sua conversa)',
+    ro: 'Arată numele pașilor, fișierelor și conversațiilor (sunt citite din conversația ta)',
+    nl: 'Stap-, bestands- en chatnamen tonen (ze komen uit je gesprek)',
+    pl: 'Pokaż nazwy kroków, plików i czatów (pochodzą z twojej rozmowy)',
+    ru: 'Показывать названия шагов, файлов и чатов (они берутся из вашего чата)',
+    el: 'Εμφάνιση ονομάτων βημάτων, αρχείων και συνομιλιών (διαβάζονται από τη συνομιλία σας)',
+    vi: 'Hiện tên bước, tệp và cuộc trò chuyện (đọc từ cuộc trò chuyện của bạn)',
+    zh: '显示步骤、文件与聊天名称（从你的会话中读取）',
+    ja: 'ステップ名、ファイル名、チャット名を表示（チャットから読み取ります）',
+    ko: '단계, 파일 및 대화 이름 표시 (대화에서 읽습니다)',
+    id: 'Tampilkan nama langkah, file, dan obrolan (dibaca dari obrolan Anda)',
+    th: 'แสดงชื่อขั้นตอน ไฟล์ และแชท (อ่านจากแชทของคุณ)',
+    uk: 'Показувати назви кроків, файлів і чатів (вони з вашого чату)',
+    hi: 'चरण, फ़ाइल और चैट नाम दिखाएँ (आपकी चैट से पढ़े जाते हैं)',
+    cs: 'Zobrazit názvy kroků, souborů a chatů (čtou se z vašeho chatu)',
+    ar: 'إظهار أسماء الخطوات والملفات والمحادثات (تُقرأ من محادثتك)',
+    'zh-Hant': '顯示步驟、檔案與工作階段名稱（從你的工作階段讀取）',
   };
   for (const [lang, strings] of Object.entries(STRINGS)) {
     if (strings['s.workbuddy.showProgress'] && !strings['s.workbuddy.shareSessionTitles'])

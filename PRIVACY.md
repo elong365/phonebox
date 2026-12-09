@@ -399,10 +399,12 @@ switches guard them, and both start off:
 - **Task progress and change summaries** together are turned on by Settings › General › WorkBuddy › *Show task
   progress and what the last turn changed*, because they answer the same question about the same chat. While it is off,
   `~/.workbuddy/tasks` and `~/.workbuddy/changes-index` are not read at all.
-- **The words** in those two answers are turned on separately by *Show step and file names (they are read from your
-  chat)*, because they are sentences somebody typed into a chat: the subject of the step a chat is on ("Generating the
-  design") and the names of the files a turn touched. While that switch is off the counts still arrive — a row reads
-  "3/7" and "3 files · +127 −40" — and no subject and no file name is sent.
+- **The words** in those two answers are turned on separately by *Show step, file and chat names (they are read from
+  your chat)*, because they are sentences somebody typed into a chat: the subject of the step a chat is on ("Generating the
+  design"), the names of the files a turn touched, and the title WorkBuddy gave the chat itself. While that switch is
+  off the counts still arrive — a row reads
+  "3/7" and "3 files · +127 −40" — and no subject, no file name and no chat title is sent: a chat is named the way it
+  was before titles were read, by the display name you gave its workspace or by that workspace's folder.
 - **The step list** goes to the phone only when *Steps on the session row itself* is *Compact* or *Full* (it starts
   *Off*). Then each chat's frame carries up to 50 steps, each with its state (pending, in progress, completed) and,
   only while the names switch above is on, its subject. With it *Off* the phone gets what it gets without it: the

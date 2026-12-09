@@ -8,8 +8,9 @@ the usage totals file — and never asks WorkBuddy for anything, never opens
 
 It is off by default. Two switches live under **Settings › General › WorkBuddy**: **Show WorkBuddy sessions**
 turns the rows on, and **Show task progress and what the last turn changed** adds the progress and
-change summary. A separate **Show step and file names (they are read from your chat)** switch shares the running
-step's subject and the names of the files a turn changed; without it, only the counts go out. **Steps on the session
+change summary. A separate **Show step, file and chat names (they are read from your chat)** switch shares the running
+step's subject, the names of the files a turn changed and the title WorkBuddy gave the chat; without it, only the counts
+go out and each chat is named by its workspace's display name or folder. **Steps on the session
 row itself** chooses how much of a chat's step list the row draws: *Off* (the default: the count and the running step),
 *Compact* (a bar with one segment per step in its state) or *Full* (every step with its state and, with the names
 switch on, its name, under the row); with either of the last two the details panel lists the steps too. **Show token
