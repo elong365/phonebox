@@ -712,13 +712,18 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
 
     /// <summary>
     /// What a record says about the turn it belongs to: "ended" when it is a turn's own last word
-    /// (<see cref="TurnOutcome"/>), "open" when it is a record a turn in flight writes (a tool call
-    /// or its result, a user message, an assistant message still being answered), null for the
-    /// bookkeeping records between turns. The newest turn-shaped record in the tail is the turn as
-    /// it stands; everything older is a previous turn, however it ended.
+    /// (a terminal state, whatever its stamp says, or a finish <see cref="TurnOutcome"/> can time),
+    /// "open" when it is a record a turn in flight writes (a tool call or its result, a user
+    /// message, an assistant message still being answered), null for the bookkeeping records
+    /// between turns. The newest turn-shaped record in the tail is the turn as it stands;
+    /// everything older is a previous turn, however it ended.
     /// </summary>
     private static string? TurnShape(JsonElement e)
     {
+        // A terminal is the newest thing a turn can say, whatever its stamp says. Classify it as an
+        // ending even when its timestamp is unusable, so the reverse scan stops here and an older
+        // terminal cannot lend its end to this turn (which would read a busy chat as finished).
+        if (Str(e, "type") == "acp-terminal-state") return "ended";
         if (TurnOutcome(e) is not null) return "ended";
         return Str(e, "type") switch
         {

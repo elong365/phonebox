@@ -327,12 +327,15 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
     /// the record pins the unit, so a transcript whose terminal record carries the same instant in
     /// <em>seconds</em> must still land the row's age in this window and not in 1970. Read as
     /// milliseconds, the value is a 1970 date that passes every "not in the future" test, and the
-    /// phone would show a chat as decades stale the moment it answered.</summary>
+    /// phone would show a chat as decades stale the moment it answered. The file is written 60 s
+    /// after the finish so that the expected age can only come from scaling the stamp: without it,
+    /// the unscaled value falls outside the window and Since silently falls back to the file's
+    /// write time, and this test would pass with the normalisation removed.</summary>
     [Fact]
     public void ASecondsSizedTimestampIsReadAsSecondsNotMilliseconds()
     {
         var endedAt = _now - 10 * 60 * 1000;
-        Write("d-work-seconds", "aaaa0000-0000-0000-0000-000000000006", endedAt,
+        Write("d-work-seconds", "aaaa0000-0000-0000-0000-000000000006", endedAt + 60_000,
             Record("message", "D:/work/seconds"),
             $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{endedAt / 1000}},"cwd":"D:/work/seconds"}""");
 
@@ -435,6 +438,26 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal("busy", row.Status);
         Assert.Null(row.Outcome);
         Assert.Equal(_now - 5_000, row.Since);
+    }
+
+    /// <summary>A terminal whose stamp is a string (WorkBuddy sometimes writes an ISO time where the
+    /// records around it carry a Unix number) still says this turn ended, but gives no time the row
+    /// can stand behind: the row stays busy, with no outcome and the file's own write as its age. The
+    /// reverse scan has to stop at this last word — an older numeric terminal from the previous turn
+    /// must not lend its finish, or a chat that just announced its end reads as long finished.</summary>
+    [Fact]
+    public void ATerminalWithAnUnreadableStampKeepsTheTurnBusy()
+    {
+        var written = _now - 10 * 60 * 1000;
+        Write("d-work-unstamped", "aaaa0000-0000-0000-0000-000000000008", written,
+            $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{_now - 20 * 60 * 1000}},"cwd":"D:/work/unstamped"}""",
+            """{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":"2026-12-09T00:00:00Z","cwd":"D:/work/unstamped"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.Outcome);
+        // the unusable finish vouches for no age, so the file's write does — not the older terminal
+        Assert.Equal(written, row.Since);
     }
 
     public void Dispose()
