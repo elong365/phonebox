@@ -323,15 +323,56 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal(endedAt, row.Since);
     }
 
+    /// <summary>The transcript's <c>timestamp</c> is written in Unix milliseconds, but nothing in
+    /// the record pins the unit, so a transcript whose terminal record carries the same instant in
+    /// <em>seconds</em> must still land the row's age in this window and not in 1970. Read as
+    /// milliseconds, the value is a 1970 date that passes every "not in the future" test, and the
+    /// phone would show a chat as decades stale the moment it answered.</summary>
+    [Fact]
+    public void ASecondsSizedTimestampIsReadAsSecondsNotMilliseconds()
+    {
+        var endedAt = _now - 10 * 60 * 1000;
+        Write("d-work-seconds", "aaaa0000-0000-0000-0000-000000000006", endedAt,
+            Record("message", "D:/work/seconds"),
+            $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{endedAt / 1000}},"cwd":"D:/work/seconds"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("completed", row.Status);
+        // the scaled value is the instant the record meant, so the age shown is the finish's age
+        Assert.Equal(endedAt, row.Since);
+    }
+
+    /// <summary>A finish outside the window the row stands on is not a time this transcript can
+    /// vouch for — a record left by an earlier session, or a clock that ran ahead — so it is
+    /// dropped the way a finish later than its own file is, and the row keeps the one age its file
+    /// speaks of, its last write. An upper bound alone accepts it and shows a finished chat whose
+    /// Since precedes the window the reader even looks at.</summary>
+    [Fact]
+    public void AFinishOlderThanTheWindowIsNotTrustedAsSince()
+    {
+        // the file went quiet ten minutes ago, so it is past the 90 s a live append needs: only the
+        // lower bound can keep this row off the finish, which is what the test is for
+        var written = _now - 10 * 60 * 1000;
+        Write("d-work-stale", "aaaa0000-0000-0000-0000-000000000007", written,
+            Record("message", "D:/work/stale"),
+            $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{_now - 5 * 60 * 60 * 1000}},"cwd":"D:/work/stale"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.Outcome);
+        Assert.Equal(written, row.Since);
+    }
+
     /// <summary>A turn that died on a provider error leaves no terminal record: its last word is an
     /// assistant message marked incomplete. That, too, is a finish the row can stand on — a turn
     /// that cannot go on is not one still working.</summary>
     [Fact]
     public void AnIncompleteAssistantMessageIsAlsoAFinish()
     {
-        Write("d-work-died", "aaaa0000-0000-0000-0000-000000000002", _now - 10 * 60 * 1000,
+        var endedAt = _now - 10 * 60 * 1000;
+        Write("d-work-died", "aaaa0000-0000-0000-0000-000000000002", endedAt,
             Record("function_call", "D:/work/died"),
-            """{"type":"message","role":"assistant","status":"incomplete","timestamp":5,"cwd":"D:/work/died"}""");
+            $$"""{"type":"message","role":"assistant","status":"incomplete","timestamp":{{endedAt}},"cwd":"D:/work/died"}""");
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
         Assert.Equal("completed", row.Status);

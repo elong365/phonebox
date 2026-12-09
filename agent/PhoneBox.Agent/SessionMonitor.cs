@@ -374,6 +374,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     // shorter than the history ~/.workbuddy/projects holds (this machine had 340 workspace folders). The same window
     // Cursor's and Pi's readers use.
     private static readonly TimeSpan WorkBuddyTranscriptWindow = TimeSpan.FromHours(3);
+    // A transcript's `timestamp` is written in Unix milliseconds, but that unit is not pinned by anything in the
+    // record itself, and reading a seconds value as milliseconds would silently put a row's age in 1970 — so the
+    // unit is decided by size rather than assumed (see TranscriptStampMs). This is the boundary: 1e11 is
+    // 1973-03-03 read as milliseconds and 5138 read as seconds, so no timestamp of a chat inside the three-hour
+    // window falls on the wrong side of it, and a file written before 1973 is never opened at all.
+    private const long TranscriptSecondsCeiling = 100_000_000_000L;
     // A turn's last record is what says whether the chat is still working, and that is the end of the file: read a
     // tail, not the file. WorkBuddy writes one record per line and a long turn's line can be a whole tool result, so
     // the tail is generous — and the scan stops as soon as it finds a record it understands. The largest single
@@ -487,7 +493,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // stay busy and the cache's answer is trusted only for a transcript that has gone
                 // quiet long enough to be sure it stands.
                 var recentWrite = now - written < 90_000;
-                long? ended = endedAt is { } at && at <= written ? at : null;
+                // The finish has to be a time this file can vouch for: not later than the write that carries it,
+                // and not older than the window this row stands on at all. The lower bound is what a seconds-sized
+                // stamp needs — read as milliseconds it would pass any upper test and land the row's age in 1970 —
+                // and it also drops a record left by an earlier session or a clock that ran ahead. Either way the
+                // row keeps the one time its file really speaks of, its last write.
+                long? ended = endedAt is { } at && at <= written && at >= now - windowMs ? at : null;
                 var turnEnded = !recentWrite && ended is not null;
                 var status = turnEnded ? "completed" : "busy";
                 session = new AgentSession(
@@ -680,9 +691,9 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     {
         var type = Str(e, "type");
         if (type == "acp-terminal-state")
-            return Long(e, "timestamp");
+            return TranscriptStampMs(e);
         if (type == "message" && Str(e, "role") == "assistant" && Str(e, "status") == "incomplete")
-            return Long(e, "timestamp");
+            return TranscriptStampMs(e);
         return null;
     }
 
@@ -1324,6 +1335,21 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
 
     private static string? Str(JsonElement e, string p) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
     private static long? Long(JsonElement e, string p) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var l) ? l : null;
+
+    /// <summary>
+    /// The millisecond value of a record's <c>timestamp</c>, or null when it carries none.
+    /// <para>WorkBuddy writes these in Unix milliseconds, but nothing in the record pins the unit: a seconds-sized
+    /// stamp read as milliseconds is a date in 1970 that passes any "not in the future" test and would show a chat
+    /// as decades stale the moment it answered. So the unit is decided by size — anything below
+    /// <see cref="TranscriptSecondsCeiling"/> is too small to be a millisecond time of a transcript this reader
+    /// opens, and is read as Unix <em>seconds</em> and scaled. A string timestamp is not a number at all and reads
+    /// as null, which the caller takes as "the end says nothing": the row stays busy rather than showing an age it
+    /// cannot stand behind.</para>
+    /// </summary>
+    private static long? TranscriptStampMs(JsonElement e) =>
+        Long(e, "timestamp") is { } raw
+            ? (raw > 0 && raw < TranscriptSecondsCeiling ? raw * 1000 : raw)
+            : null;
 }
 
 /// <summary>The "work" data the phone gets, on the live stream and on the polling path alike: sessions and GitHub.</summary>
