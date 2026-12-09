@@ -494,16 +494,19 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // stay busy and the cache's answer is trusted only for a transcript that has gone
                 // quiet long enough to be sure it stands.
                 var recentWrite = now - written < 90_000;
-                // The finish has to be a time this file can vouch for: not later than the write that carries it,
-                // and not older than the window this row stands on at all. The lower bound is what a seconds-sized
-                // stamp needs — read as milliseconds it would pass any upper test and land the row's age in 1970 —
-                // and it also drops a record left by an earlier session or a clock that ran ahead. Either way the
-                // row keeps the one time its file really speaks of, its last write.
-                var finish = endedAt is { } e && e.At <= written && e.At >= now - windowMs
-                    ? e
-                    : default((long At, bool Ok)?);
-                var turnEnded = !recentWrite && finish is not null;
-                var status = turnEnded ? (finish!.Value.Ok ? "completed" : "failed") : "busy";
+                // A record saying the turn ended is the finish whatever its stamp says, so a finished chat never
+                // goes back to reading busy — that was the lie this reader set out to stop. Only the time the row
+                // shows is guarded: a stamp outside the window this file stands on (not later than the write that
+                // carries it, and no older than the transcript window at all) is not a time this file can vouch for
+                // — a clock that ran ahead, or a stale record left by an earlier session — so the age falls back
+                // to the file's own write, the one time it really speaks of. The unit is normalised before this
+                // test (see TranscriptStampMs), so a seconds-sized stamp lands at its real instant and keeps it.
+                var turnEnded = !recentWrite && endedAt is not null;
+                var endOk = endedAt?.Ok ?? false;
+                var status = turnEnded ? (endOk ? "completed" : "failed") : "busy";
+                var since = turnEnded && endedAt is { } e && e.At <= written && e.At >= now - windowMs
+                    ? e.At
+                    : written;
                 session = new AgentSession(
                     Id: WorkFeed.WorkBuddySessionPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project,
@@ -515,8 +518,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // record older than the bookkeeping write that kept the row busy would show
                     // the age of an earlier finish instead of the age of the activity in progress.
                     // Only a finished turn takes its Since from its own end.
-                    WaitingFor: null, Since: turnEnded ? finish!.Value.At : written, StartedAt: 0,
-                    Outcome: turnEnded ? (finish!.Value.Ok ? "completed" : "failed") : null,
+                    WaitingFor: null, Since: since, StartedAt: 0,
+                    Outcome: turnEnded ? (endOk ? "completed" : "failed") : null,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
                     // stranger's process (see ProcessMonitor, which names a process by the rows' pids).
                     // The row also carries no Recent flag: the status files' flag means "the feed

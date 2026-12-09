@@ -342,24 +342,24 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal(endedAt, row.Since);
     }
 
-    /// <summary>A finish outside the window the row stands on is not a time this transcript can
-    /// vouch for — a record left by an earlier session, or a clock that ran ahead — so it is
-    /// dropped the way a finish later than its own file is, and the row keeps the one age its file
-    /// speaks of, its last write. An upper bound alone accepts it and shows a finished chat whose
-    /// Since precedes the window the reader even looks at.</summary>
+    /// <summary>A finish whose stamp falls outside the window the row stands on keeps its word — the
+    /// chat did finish, so it must not go back to reading busy — but the age is not a time this
+    /// transcript can vouch for, so it falls back to the file's own write. An upper bound alone would
+    /// accept a 1970 stamp and show a chat finished decades ago; dropping the finish instead would
+    /// tell the phone a finished chat is still working, the lie this reader exists to stop.</summary>
     [Fact]
-    public void AFinishOlderThanTheWindowIsNotTrustedAsSince()
+    public void AFinishOutsideTheWindowKeepsItsStateButNotItsAge()
     {
-        // the file went quiet ten minutes ago, so it is past the 90 s a live append needs: only the
-        // lower bound can keep this row off the finish, which is what the test is for
+        // the file went quiet ten minutes ago, so it is past the 90 s a live append needs
         var written = _now - 10 * 60 * 1000;
         Write("d-work-stale", "aaaa0000-0000-0000-0000-000000000007", written,
             Record("message", "D:/work/stale"),
             $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{_now - 5 * 60 * 60 * 1000}},"cwd":"D:/work/stale"}""");
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
-        Assert.Equal("busy", row.Status);
-        Assert.Null(row.Outcome);
+        Assert.Equal("completed", row.Status);
+        Assert.Equal("completed", row.Outcome);
+        // the stamp cannot stand behind this age, so the file's own write does
         Assert.Equal(written, row.Since);
     }
 
