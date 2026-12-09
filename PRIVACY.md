@@ -368,8 +368,8 @@ listed wins; a chat with no status row at all — WorkBuddy 5.12 answers chats w
 never replaced by its transcript — is looked for in
 `~/.workbuddy/projects/<workspace>/<sessionId>.jsonl`, where a window at the file's end (starting at 64 KiB and
 growing, only while no complete record is in it, up to an 8 MiB tail cap) is decoded into a temporary
-buffer, and only the file's own name, its write time, a workspace record's `cwd` and the
-turn's own end are kept from it. The tail's
+buffer, and only the file's own name, its write time, a workspace record's `cwd`, the
+turn's own end and whether that turn succeeded are kept from it. The tail's
 last record can hold message text or tool output, so that text is decoded in the temporary buffer as part of
 parsing the record — but only those fields leave it: the conversation is never shown, stored or sent, and a
 transcript older than three hours is not opened at all. When an enabled AI sessions widget allows

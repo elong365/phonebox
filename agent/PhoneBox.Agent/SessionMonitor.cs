@@ -406,7 +406,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     // and parse. Only the answer is cached, never the record itself, and a row's busy/idle are still judged on the
     // file's write time every frame. 512 is far more chats than one machine keeps inside the three-hour window; past
     // that the cache is cleared whole, which re-parses at most the fresh chats once — cheaper than evicting entries.
-    private static readonly ConcurrentDictionary<string, ((long Length, long Ticks) Stamp, string? Cwd, bool Oversized, long? EndedAt)> WorkBuddyTailCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ((long Length, long Ticks) Stamp, string? Cwd, bool Oversized, (long At, bool Ok)? EndedAt)> WorkBuddyTailCache = new(StringComparer.Ordinal);
     private const int MaxWorkBuddyTailCacheEntries = 512;
 
     /// <summary>
@@ -421,11 +421,11 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// to, and a chat whose last record outruns the tail cap is still named by its workspace folder.
     /// </para>
     /// A transcript says nothing about the process, so the row carries no <see cref="AgentSession.Pid"/>.
-    /// The turn's own state comes from its end: an <c>acp-terminal-state</c> (or an assistant
-    /// <c>message</c> marked incomplete, a turn that died on a provider error) reads completed with
-    /// that record's time as the finish; anything else — a tool call still open, a user message
-    /// awaiting its reply, a transcript written within the last 90 s — reads busy. Nothing in the
-    /// file is sent except what a row already carries.
+    /// The turn's own state comes from its end: an <c>acp-terminal-state</c> reads completed with
+    /// that record's time as the finish, an assistant <c>message</c> marked incomplete (a turn that
+    /// died on a provider error) reads failed, the same word a status file would carry; anything
+    /// else — a tool call still open, a user message awaiting its reply, a transcript written within
+    /// the last 90 s — reads busy. Nothing in the file is sent except what a row already carries.
     /// </summary>
     private static IEnumerable<AgentSession> ReadWorkBuddyTranscripts(string home, long now, HashSet<string> skip)
     {
@@ -457,7 +457,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 var stamp = (file.Length, file.LastWriteTimeUtc.Ticks);
                 string? cwd;
                 var oversized = false;
-                long? endedAt;
+                (long At, bool Ok)? endedAt;
                 if (WorkBuddyTailCache.TryGetValue(file.FullName, out var cached) && cached.Stamp == stamp)
                 {
                     cwd = cached.Cwd;
@@ -482,11 +482,12 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     ? WorkBuddyTranscriptProject(file, null)
                     : WorkBuddyNames.For(cwd, home) ?? WorkBuddyTranscriptProject(file, cwd);
                 if (string.IsNullOrWhiteSpace(project)) continue;
-                // A transcript whose end says the turn ended reads completed, not busy: the
-                // terminal record is the same word a status file would carry, and keeping a
-                // finished turn on "working" was the one lie this reader could still tell. The
-                // turn's own end is the row's Since (the age the phone shows is the finish's age),
-                // and the outcome rides along so a finished chat reads as finished, never idle.
+                // A transcript whose end says the turn ended is a finish, and how it ended is the
+                // row's status: a turn WorkBuddy saw through reads completed, one that died on a
+                // provider error reads failed — the same word the status-file path uses, so the
+                // phone's label and its finish chime follow the news instead of dressing a provider
+                // error as success. The turn's own end is the row's Since, and the outcome rides
+                // along so a finished chat reads as finished, never idle.
                 // A file still inside the 90 s a live append needs between its records is a chat
                 // mid-answer regardless — the terminal record may have landed while the next turn
                 // (a fresh user message, a tool call) has not been flushed yet, so recent writes
@@ -498,9 +499,11 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // stamp needs — read as milliseconds it would pass any upper test and land the row's age in 1970 —
                 // and it also drops a record left by an earlier session or a clock that ran ahead. Either way the
                 // row keeps the one time its file really speaks of, its last write.
-                long? ended = endedAt is { } at && at <= written && at >= now - windowMs ? at : null;
-                var turnEnded = !recentWrite && ended is not null;
-                var status = turnEnded ? "completed" : "busy";
+                var finish = endedAt is { } e && e.At <= written && e.At >= now - windowMs
+                    ? e
+                    : default((long At, bool Ok)?);
+                var turnEnded = !recentWrite && finish is not null;
+                var status = turnEnded ? (finish!.Value.Ok ? "completed" : "failed") : "busy";
                 session = new AgentSession(
                     Id: WorkFeed.WorkBuddySessionPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project,
@@ -512,8 +515,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // record older than the bookkeeping write that kept the row busy would show
                     // the age of an earlier finish instead of the age of the activity in progress.
                     // Only a finished turn takes its Since from its own end.
-                    WaitingFor: null, Since: turnEnded ? ended!.Value : written, StartedAt: 0,
-                    Outcome: turnEnded ? "completed" : null,
+                    WaitingFor: null, Since: turnEnded ? finish!.Value.At : written, StartedAt: 0,
+                    Outcome: turnEnded ? (finish!.Value.Ok ? "completed" : "failed") : null,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
                     // stranger's process (see ProcessMonitor, which names a process by the rows' pids).
                     // The row also carries no Recent flag: the status files' flag means "the feed
@@ -588,14 +591,16 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// <param name="exceeded">True when the last complete record is larger than <see cref="MaxWorkBuddyTailBytes"/>,
     /// so its content is never decoded: the caller names the chat by its workspace folder instead, and the chat is
     /// not lost.</param>
-    /// <param name="endedAt">When the window's newest whole record says the turn ended — an
-    /// <c>acp-terminal-state</c> (end_turn, cancelled, …) or an assistant <c>message</c> marked
-    /// <c>incomplete</c> (a turn that died on a provider error) — the millisecond time of that
-    /// newest such record; null while the end says nothing about a turn (a tool call still open,
-    /// a user message awaiting its reply, or a file too young to judge).</param>
+    /// <param name="endedAt">When the window's newest whole record says the turn ended, and how — an
+    /// <c>acp-terminal-state</c> (end_turn, cancelled, …) as a finish that succeeded, or an
+    /// assistant <c>message</c> marked <c>incomplete</c> (a turn that died on a provider error) as
+    /// one that failed — the millisecond time of that newest such record, in Unix milliseconds
+    /// whatever unit the record itself wrote (see <see cref="TranscriptStampMs"/>); null while the
+    /// end says nothing about a turn (a tool call still open, a user message awaiting its reply, or
+    /// a file too young to judge).</param>
     /// <returns>True when a whole record was found (whether or not it was decoded); false when the
     /// file held none, or the file could not be read.</returns>
-    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded, out long? endedAt)
+    private static bool ReadWorkBuddyTranscriptTail(string path, long length, out string? cwd, out bool exceeded, out (long At, bool Ok)? endedAt)
     {
         cwd = null;
         exceeded = false;
@@ -658,8 +663,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                         if (turnSeen is null && TurnShape(doc.RootElement) is { } shape)
                         {
                             turnSeen = shape;
-                            if (turnSeen == "ended" && endedAt is null && TurnEndedAt(doc.RootElement) is { } at)
-                                endedAt = at;
+                            if (turnSeen == "ended" && endedAt is null && TurnOutcome(doc.RootElement) is { } outcome)
+                                endedAt = outcome;
                         }
                     }
                 }
@@ -680,33 +685,38 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     }
 
     /// <summary>
-    /// When a record says a turn ended, or null. WorkBuddy writes an <c>acp-terminal-state</c>
+    /// When a record says a turn ended, and how, or null. WorkBuddy writes an <c>acp-terminal-state</c>
     /// (its stopReason: end_turn, cancelled, …) as the last word of every turn it sees through, and
     /// a turn that died on a provider error instead ends in an assistant <c>message</c> marked
     /// <c>incomplete</c> with no terminal record after it. Either is a finish the row can stand on;
     /// anything else — an open tool call, a tool result, a user message, the reasoning and
     /// context-usage records around them — says nothing and is judged as before.
+    /// <para>The two are not the same news. A turn WorkBuddy saw through ended on purpose, whatever
+    /// its stopReason (end_turn, cancelled, a refusal) — the live status files call that
+    /// <c>completed</c>. An <c>incomplete</c> message is a turn that could not go on, which the
+    /// status-file path reports as <c>failed</c>; calling that completed would dress a provider
+    /// error as success, and the phone's label and finish chime would follow the wrong one.</para>
     /// </summary>
-    private static long? TurnEndedAt(JsonElement e)
+    private static (long At, bool Ok)? TurnOutcome(JsonElement e)
     {
         var type = Str(e, "type");
         if (type == "acp-terminal-state")
-            return TranscriptStampMs(e);
+            return TranscriptStampMs(e) is { } at ? (at, true) : null;
         if (type == "message" && Str(e, "role") == "assistant" && Str(e, "status") == "incomplete")
-            return TranscriptStampMs(e);
+            return TranscriptStampMs(e) is { } at ? (at, false) : null;
         return null;
     }
 
     /// <summary>
     /// What a record says about the turn it belongs to: "ended" when it is a turn's own last word
-    /// (<see cref="TurnEndedAt"/>), "open" when it is a record a turn in flight writes (a tool call
+    /// (<see cref="TurnOutcome"/>), "open" when it is a record a turn in flight writes (a tool call
     /// or its result, a user message, an assistant message still being answered), null for the
     /// bookkeeping records between turns. The newest turn-shaped record in the tail is the turn as
     /// it stands; everything older is a previous turn, however it ended.
     /// </summary>
     private static string? TurnShape(JsonElement e)
     {
-        if (TurnEndedAt(e) is not null) return "ended";
+        if (TurnOutcome(e) is not null) return "ended";
         return Str(e, "type") switch
         {
             "function_call" or "function_call_result" => "open",

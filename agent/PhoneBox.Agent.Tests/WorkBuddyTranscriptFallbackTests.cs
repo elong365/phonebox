@@ -365,9 +365,12 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
 
     /// <summary>A turn that died on a provider error leaves no terminal record: its last word is an
     /// assistant message marked incomplete. That, too, is a finish the row can stand on — a turn
-    /// that cannot go on is not one still working.</summary>
+    /// that cannot go on is not one still working — but it is not the news a turn WorkBuddy saw
+    /// through carries. The status-file path calls this one failed, so this path has to as well:
+    /// a provider error reported as completed gives the phone a success label and rings a finish
+    /// chime for a turn that never answered.</summary>
     [Fact]
-    public void AnIncompleteAssistantMessageIsAlsoAFinish()
+    public void AnIncompleteAssistantMessageIsAFinishThatFailed()
     {
         var endedAt = _now - 10 * 60 * 1000;
         Write("d-work-died", "aaaa0000-0000-0000-0000-000000000002", endedAt,
@@ -375,8 +378,10 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
             $$"""{"type":"message","role":"assistant","status":"incomplete","timestamp":{{endedAt}},"cwd":"D:/work/died"}""");
 
         var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
-        Assert.Equal("completed", row.Status);
-        Assert.Equal("completed", row.Outcome);
+        Assert.Equal("failed", row.Status);
+        Assert.Equal("failed", row.Outcome);
+        // the turn that failed is still the turn whose end the row's age is
+        Assert.Equal(endedAt, row.Since);
     }
 
     /// <summary>An open tool call at the end is a chat mid-answer, as before: the row stays busy
