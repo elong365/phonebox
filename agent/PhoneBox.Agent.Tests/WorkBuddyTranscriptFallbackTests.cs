@@ -387,6 +387,24 @@ public sealed class WorkBuddyTranscriptFallbackTests : IDisposable
         Assert.Equal(endedAt, row.Since);
     }
 
+    /// <summary>A real WorkBuddy transcript ends a failed turn with an acp-terminal-state whose
+    /// stopReason is "error" (not an incomplete message), and its timestamp is a 13-digit Unix
+    /// millisecond value. That is still a finish, still failed — the status-file path's word —
+    /// and its age is the turn's own end, read in the unit the real record writes.</summary>
+    [Fact]
+    public void ATerminalStateWithErrorStopReasonIsAFinishThatFailed()
+    {
+        var endedAt = _now - 10 * 60 * 1000;
+        Write("d-work-terminal-error", "aaaa0000-0000-0000-0000-000000000003", endedAt,
+            Record("function_call", "D:/work/error"),
+            $$"""{"type":"acp-terminal-state","stopReason":"error","timestamp":{{endedAt}},"cwd":"D:/work/error"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now));
+        Assert.Equal("failed", row.Status);
+        Assert.Equal("failed", row.Outcome);
+        Assert.Equal(endedAt, row.Since);
+    }
+
     /// <summary>An open tool call at the end is a chat mid-answer, as before: the row stays busy
     /// with no outcome, terminal or not earlier in the file — the newest turn decides.</summary>
     [Fact]

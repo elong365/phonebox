@@ -694,17 +694,26 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// <c>incomplete</c> with no terminal record after it. Either is a finish the row can stand on;
     /// anything else — an open tool call, a tool result, a user message, the reasoning and
     /// context-usage records around them — says nothing and is judged as before.
-    /// <para>The two are not the same news. A turn WorkBuddy saw through ended on purpose, whatever
-    /// its stopReason (end_turn, cancelled, a refusal) — the live status files call that
-    /// <c>completed</c>. An <c>incomplete</c> message is a turn that could not go on, which the
-    /// status-file path reports as <c>failed</c>; calling that completed would dress a provider
-    /// error as success, and the phone's label and finish chime would follow the wrong one.</para>
+    /// <para>The two are not the same news. A turn WorkBuddy saw through ended on purpose — a terminal
+    /// state with stopReason end_turn, cancelled or a refusal — which the live status files call
+    /// <c>completed</c>. A turn that could not go on is <c>failed</c>: real transcripts write either
+    /// an <c>incomplete</c> message or a terminal state whose stopReason is <c>error</c>. Calling
+    /// either completed would dress a provider error as success, and the phone's label and finish
+    /// chime would follow the wrong one.</para>
     /// </summary>
     private static (long At, bool Ok)? TurnOutcome(JsonElement e)
     {
         var type = Str(e, "type");
         if (type == "acp-terminal-state")
-            return TranscriptStampMs(e) is { } at ? (at, true) : null;
+        {
+            // Real transcripts end a failed turn with stopReason "error" where a successful one
+            // writes end_turn. Reading that as completed would put a success label and a finish
+            // chime on a turn that never answered — the same dress-up the incomplete-message
+            // case is guarded against. Every other stopReason (end_turn, cancelled, a refusal)
+            // is a turn WorkBuddy saw through, which the status files call completed.
+            var ok = Str(e, "stopReason") != "error";
+            return TranscriptStampMs(e) is { } at ? (at, ok) : null;
+        }
         if (type == "message" && Str(e, "role") == "assistant" && Str(e, "status") == "incomplete")
             return TranscriptStampMs(e) is { } at ? (at, false) : null;
         return null;
