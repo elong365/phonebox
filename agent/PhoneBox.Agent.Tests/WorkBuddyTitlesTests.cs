@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using PhoneBox.Agent;
 using Xunit;
 
@@ -259,6 +260,94 @@ public sealed class WorkBuddyTitlesTests : IDisposable
             try { Directory.Delete(homeA, true); } catch { }
             try { Directory.Delete(homeB, true); } catch { }
         }
+    }
+
+    /// <summary>The shape a WorkBuddy reader publishes: the chat title is in Name/Project, Title stays
+    /// null, and the workspace name it would use without titles is kept on the row.</summary>
+    private static AgentSession ChatRow() =>
+        new("workbuddy:sess-1", "workbuddy", "My Chat Title", "My Chat Title", "idle", null, 1, 1,
+            UntitledName: "workspace-name");
+
+    private ConfigStore TitlesConfig(bool? shareTitles)
+    {
+        Directory.CreateDirectory(_home);
+        var path = Path.Combine(_home, "config-" + Guid.NewGuid().ToString("N") + ".json");
+        // WorkBuddy rows have to be enabled or Snapshot filters them out before any title check
+        File.WriteAllText(path, "{\"workbuddy\":{\"sessions\":true"
+            + (shareTitles is null ? "" : ",\"shareSessionTitles\":" + (shareTitles.Value ? "true" : "false"))
+            + "}}");
+        return new ConfigStore(path);
+    }
+
+    /// <summary>The bug was the two-second window after the switch went off: the published row still
+    /// carried the title because only the next refresh would rewrite it. The read-time projection
+    /// has to drop it now, on both paths that send sessions to the phone.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TurningSharingOffDropsTheChatTitleAtOnce(bool on)
+    {
+        var sessions = new SessionMonitor(NullLogger<SessionMonitor>.Instance, TitlesConfig(on)) { Sessions = [ChatRow()] };
+        var row = Assert.Single(sessions.Snapshot());
+        Assert.Equal(on ? "My Chat Title" : "workspace-name", row.Name);
+        Assert.Equal(on ? "My Chat Title" : "workspace-name", row.Project);
+        Assert.Null(row.Title);
+
+        var (conversation, _) = sessions.ConversationSource("workbuddy:sess-1");
+        Assert.Equal(on ? "My Chat Title" : "workspace-name", Assert.Single(conversation).Name);
+    }
+
+    /// <summary>No saved value for the title switch reads as off, just like the other tools.</summary>
+    [Fact]
+    public void AnUnsavedTitleSwitchFallsBackToTheUntitledName()
+    {
+        var sessions = new SessionMonitor(NullLogger<SessionMonitor>.Instance, TitlesConfig(null)) { Sessions = [ChatRow()] };
+        var row = Assert.Single(sessions.Snapshot());
+        Assert.Equal("workspace-name", row.Name);
+        Assert.Equal("workspace-name", row.Project);
+    }
+
+    /// <summary>With no config at all there are no WorkBuddy rows to carry a title in the first place.</summary>
+    [Fact]
+    public void WithoutAConfigNoWorkBuddyTitleComesOut()
+    {
+        var sessions = new SessionMonitor(NullLogger<SessionMonitor>.Instance) { Sessions = [ChatRow()] };
+        Assert.Empty(sessions.Snapshot());
+    }
+
+    /// <summary>Both readers keep the fallback name on the row even while titles are on — otherwise
+    /// turning the switch off would have nothing to fall back to until the next refresh.</summary>
+    [Fact]
+    public void AStatusFileRowKeepsItsUntitledName()
+    {
+        const string id = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0005";
+        Snapshot((id, "快照标题"));
+        var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
+        File.WriteAllText(Path.Combine(dir.FullName, "37.json"), JsonSerializer.Serialize(new
+        {
+            pid = 37, kind = "interactive", sessionId = id, cwd = "D:/work/status-folder",
+            startedAt = _now - 60_000, lastHeartbeat = _now - 60_000,
+        }));
+        var on = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => true, nowMs: _now, titles: true));
+        Assert.Equal("快照标题", on.Name);
+        Assert.Equal("status-folder", on.UntitledName);
+        var off = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => true, nowMs: _now, titles: false));
+        Assert.Equal("status-folder", off.Name);
+        Assert.Equal("status-folder", off.UntitledName);
+    }
+
+    [Fact]
+    public void ATranscriptRowKeepsItsUntitledName()
+    {
+        const string id = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0006";
+        Snapshot((id, "快照标题"));
+        Write("d-work-transcript", id, _now - 60_000, Record("message", "D:/work/transcript-folder"));
+        var on = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: true));
+        Assert.Equal("快照标题", on.Name);
+        Assert.Equal("transcript-folder", on.UntitledName);
+        var off = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, _ => false, nowMs: _now, titles: false));
+        Assert.Equal("transcript-folder", off.Name);
+        Assert.Equal("transcript-folder", off.UntitledName);
     }
 
     public void Dispose()

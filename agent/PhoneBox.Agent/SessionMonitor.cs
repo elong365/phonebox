@@ -14,13 +14,16 @@ namespace PhoneBox.Agent;
 /// computer's clock — not the phone's. Null for tools that report no feed freshness.</param>
 /// <param name="CodexCompletedAt">When Codex last completed a turn successfully, even if another turn
 /// is already running. Zero before the first completion and null for other tools.</param>
+/// <param name="UntitledName">The name this row should use when no chat title is shared: a WorkBuddy
+/// workspace's display name or its folder. Kept even while titles are on, so the read-time projection can
+/// fall back to it the moment sharing is switched off, without waiting for the next two-second refresh.</param>
 public sealed record AgentSession(string Id, string Tool, string Name, string Project, string Status,
     string? WaitingFor, long Since, long StartedAt, int? Pid = null,
     string? Model = null, string? Effort = null, long? TotalTokens = null, long? InputTokens = null,
     long? OutputTokens = null, long? CachedInputTokens = null, long? ReasoningTokens = null,
     long? LastInputTokens = null, long? ContextWindow = null, long? TurnStartedAt = null,
     string? Outcome = null, string? LastTool = null, string? Title = null,
-    long? Heartbeat = null, bool? Recent = null, long? CodexCompletedAt = null);
+    long? Heartbeat = null, bool? Recent = null, long? CodexCompletedAt = null, string? UntitledName = null);
 
 /// <summary>
 /// Watches running AI coding sessions (local and read-only):
@@ -62,6 +65,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// Settings › General › "Show Pi session titles" is on. An OpenCode row whose sharing was just turned off
     /// also loses the title from its Name — the reader puts the short session id there when titles are off, and the
     /// next monitor refresh (about two seconds) does the same; until then this keeps the title off the phone.
+    /// A WorkBuddy row carries its chat title in Name/Project instead of Title, so it is projected back onto
+    /// UntitledName here as soon as "Show WorkBuddy session titles" is off, without the two-second wait.
     /// </summary>
     public IReadOnlyList<AgentSession> Snapshot() => Shown(_pub.Sessions);
 
@@ -77,14 +82,18 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     {
         if (all.Any(s => s.Tool == "workbuddy") && config?.Get().WorkBuddy.Sessions != true)
             all = all.Where(s => s.Tool != "workbuddy").ToList();
-        if (!all.Any(s => s.Title is not null)) return all;
+        // A WorkBuddy row keeps its chat title in Name/Project and leaves Title null, so neither
+        // shortcut below can see it. Both have to know the WorkBuddy switch: otherwise a title
+        // would stay on the phone until the next two-second refresh replaced the row.
+        var workbuddy = config?.Get().WorkBuddy.ShareSessionTitles ?? false;
+        if (workbuddy && !all.Any(s => s.Title is not null)) return all;
         var claude = ShareTitles;
         var opencode = config?.Get().OpenCode.ShareSessionTitles ?? false;
         var antigravity = config?.Get().Antigravity.ShareSessionTitles ?? false;
         var pi = config?.Get().Pi.ShareSessionTitles ?? false;
         var gentleShell = config?.Get().GentleShell.ShareSessionTitles ?? false;
         var vibe = config?.Get().Vibe.ShareSessionTitles ?? false;
-        if (claude && opencode && antigravity && pi && gentleShell && vibe) return all;
+        if (claude && opencode && antigravity && pi && gentleShell && vibe && workbuddy) return all;
         return all.Select(s => s.Tool switch
         {
             "claude" when !claude => s with { Title = null },
@@ -93,6 +102,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             "pi" when !pi => s with { Title = null },
             "gentle-shell" when !gentleShell => s with { Title = null },
             "vibe" when !vibe => s with { Title = null },
+            "workbuddy" when !workbuddy => s with { Title = null, Name = s.UntitledName ?? s.Name, Project = s.UntitledName ?? s.Project },
             _ => s,
         }).ToList();
     }
@@ -346,12 +356,13 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // share them: with the switch off the row is named the way it was before this
                 // reader knew about titles at all — your display name for the workspace, or its
                 // folder — so an untitled name never rides a stream you did not turn on.
+                var untitled = WorkBuddyNames.For(cwd, home) ?? Path.GetFileName(cwd.TrimEnd('\\', '/'));
                 var project = titles
                     ? WorkBuddyNames.For(cwd, home)
                         ?? WorkBuddyTranscriptTitle(sessionId, home, now)
                         ?? WorkBuddyTitles.For(sessionId, home)
-                        ?? Path.GetFileName(cwd.TrimEnd('\\', '/'))
-                    : WorkBuddyNames.For(cwd, home) ?? Path.GetFileName(cwd.TrimEnd('\\', '/'));
+                        ?? untitled
+                    : untitled;
                 var started = Long(root, "startedAt") ?? 0;
                 var heartbeat = Long(root, "lastHeartbeat") ?? Long(root, "updatedAt") ?? started;
                 var recent = heartbeat > 0 && now >= heartbeat && now - heartbeat < 90_000;
@@ -375,7 +386,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 if (!alive(pid)) continue; // a dead process's file is dropped, as before
                 session = new AgentSession(
                     Id: "workbuddy:" + (string.IsNullOrWhiteSpace(sessionId) ? pid.ToString() : sessionId),
-                    Tool: "workbuddy", Name: project, Project: project, Status: status,
+                    Tool: "workbuddy", Name: project, Project: project, UntitledName: untitled, Status: status,
                     WaitingFor: null, Since: Long(root, "updatedAt") ?? heartbeat, StartedAt: started, Pid: pid,
                     Model: Str(root, "model"), Outcome: outcome,
                     // the heartbeat the row's own freshness is judged on, not the status-change time
@@ -510,15 +521,16 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // name for the workspace, or its folder — so a title never reaches /api/stream or
                 // /api/work on a switch that is off. The oversized branch keeps its own order,
                 // because there the cwd was never read and the folder is all that is left.
-                var project = !titles
+                var untitled = oversized
+                    ? WorkBuddyTranscriptProject(file, null)
+                    : WorkBuddyNames.For(cwd, home) ?? WorkBuddyTranscriptProject(file, cwd);
+                var project = titles
                     ? oversized
-                        ? WorkBuddyTranscriptProject(file, null)
-                        : WorkBuddyNames.For(cwd, home) ?? WorkBuddyTranscriptProject(file, cwd)
-                    : oversized
-                        ? (WorkBuddyTitles.For(id, home) ?? aiTitle ?? WorkBuddyTranscriptProject(file, null))
+                        ? (WorkBuddyTitles.For(id, home) ?? aiTitle ?? untitled)
                         : WorkBuddyNames.For(cwd, home)
                             ?? aiTitle ?? WorkBuddyTitles.For(id, home)
-                            ?? WorkBuddyTranscriptProject(file, cwd);
+                            ?? untitled
+                    : untitled;
                 if (string.IsNullOrWhiteSpace(project)) continue;
                 // A transcript whose end says the turn ended is a finish, and how it ended is the
                 // row's status: a turn WorkBuddy saw through reads completed, one that died on a
@@ -547,7 +559,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     : written;
                 session = new AgentSession(
                     Id: WorkFeed.WorkBuddySessionPrefix + id,
-                    Tool: "workbuddy", Name: project, Project: project,
+                    Tool: "workbuddy", Name: project, Project: project, UntitledName: untitled,
                     Status: status,
                     // StartedAt is 0: the transcript holds no turn or session start, and the last
                     // write is not one — the phone hides an unknown start instead of showing the
