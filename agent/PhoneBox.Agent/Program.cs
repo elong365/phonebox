@@ -1547,10 +1547,14 @@ app.MapDelete("/api/claude/hook", (ConfigStore cfg) => ClaudeHook.ConfigureAll(f
 // opened. A missing/old store degrades to available:false and a bad parameter to 400 — never a 500.
 app.MapGet("/api/work/history", (string? window, long? beforeMs, string? beforeId, ConfigStore cfg) =>
 {
+    // Capture the cache generation before reading the Sessions setting, so a concurrent Forget()
+    // between the setting read and WorkBuddyHistory.Read invalidates the in-flight result.
+    var generation = WorkBuddyHistory.Generation;
     var settings = cfg.Get().WorkBuddy;
     var result = WorkBuddyHistory.Read(
         window ?? "d30", beforeMs, beforeId,
-        settings.Sessions, settings.ShareSessionTitles);
+        settings.Sessions, settings.ShareSessionTitles,
+        capturedGeneration: generation);
     if (result.BadParameter)
         return Results.BadRequest(new { error = "invalid history parameters" });
     return Results.Json(new

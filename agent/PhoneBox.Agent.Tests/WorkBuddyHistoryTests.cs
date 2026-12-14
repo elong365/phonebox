@@ -64,8 +64,9 @@ public sealed class WorkBuddyHistoryTests : IDisposable
     }
 
     private WorkBuddyHistoryResult Read(string? window = Day, long? beforeMs = null, string? beforeId = null,
-        bool enabled = true, bool titles = false) =>
-        WorkBuddyHistory.Read(window, beforeMs, beforeId, enabled, titles, homeDir: _home, nowMs: Now);
+        bool enabled = true, bool titles = false, long? capturedGeneration = null) =>
+        WorkBuddyHistory.Read(window, beforeMs, beforeId, enabled, titles, homeDir: _home, nowMs: Now,
+            capturedGeneration: capturedGeneration);
 
     [Fact]
     public void DisabledNeverOpensTheStore()
@@ -233,6 +234,28 @@ public sealed class WorkBuddyHistoryTests : IDisposable
         WorkBuddyHistory.Forget();
         var r = Read();
         Assert.Equal("workbuddy:second", Assert.Single(r.Items).Id);
+    }
+
+    [Fact]
+    public void SettingsFlipBeforeGenerationCaptureDiscardsBackfill()
+    {
+        CreateStore();
+        Add("stale", "completed", Now - 60_000);
+
+        // Simulate the caller capturing the generation before reading the Sessions setting, then a
+        // concurrent request disabling sessions (Forget) before Read is called. The captured generation
+        // is now stale: Read must detect the mismatch and not backfill the cache.
+        var before = WorkBuddyHistory.Generation;
+        WorkBuddyHistory.Forget(); // another request disabled sessions, bumping the generation
+        Assert.True(WorkBuddyHistory.Generation > before, "Forget must bump generation");
+
+        // Pass the stale capturedGeneration (captured before Forget), as Program.cs would do when it
+        // captures the generation before reading the Sessions setting.
+        var r = Read(enabled: true, capturedGeneration: before);
+        Assert.True(r.Available);
+        Assert.Single(r.Items);
+        // The in-flight result must not be cached because the captured generation is stale
+        Assert.Equal(0, WorkBuddyHistory.CacheCount);
     }
 
     [Fact]

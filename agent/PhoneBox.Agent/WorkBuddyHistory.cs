@@ -79,11 +79,23 @@ public static class WorkBuddyHistory
     /// <param name="beforeMs"/><param name="beforeId">Keyset cursor; both or neither.</param>
     /// <param name="titles">Whether WorkBuddy's own chat titles may be shown (shareSessionTitles switch).</param>
     /// <param name="nowMs">The server clock for the window cutoff and the response's "now".</param>
+    /// <param name="capturedGeneration">A generation captured by the caller before reading the Sessions
+    /// setting, so a concurrent Forget() between the setting read and this method invalidates the cache.
+    /// When null the generation is captured here instead (the test helper path).</param>
     public static WorkBuddyHistoryResult Read(
         string? window, long? beforeMs, string? beforeId,
-        bool enabled, bool titles, string? homeDir = null, long? nowMs = null)
+        bool enabled, bool titles, string? homeDir = null, long? nowMs = null,
+        long? capturedGeneration = null)
     {
         var now = nowMs ?? Now();
+
+        // Capture the generation before the enabled check. When the caller has already read the Sessions
+        // setting and passed it as `enabled`, a concurrent Forget() between the setting read and this
+        // method would bump CacheGeneration; capturing now (or using the caller's capturedGeneration)
+        // means the publish step detects the mismatch and does not backfill a stale cache entry.
+        long generation;
+        lock (Gate) { generation = capturedGeneration ?? CacheGeneration; }
+
         if (!enabled)
         {
             // "off means forgotten": a page cached while the switch was on must not survive the flip.
@@ -99,15 +111,12 @@ public static class WorkBuddyHistory
 
         var stamp = WorkBuddyDb.Stamp(homeDir);
         var key = (homeDir ?? "") + "|" + window + "|" + beforeMs + "|" + beforeId + "|" + titles;
-        long generation;
         lock (Gate)
         {
             if (Cache.TryGetValue(key, out var hit)
                 && hit.Stamp == stamp
                 && (DateTime.UtcNow - hit.Fetched).TotalSeconds < CacheSeconds)
                 return hit.Value;
-            // Capture the generation together with the cache state we just observed, before querying.
-            generation = CacheGeneration;
         }
         OnGenerationCaptured?.Invoke();
 
