@@ -248,4 +248,42 @@ public sealed class WorkBuddyTaskUsageTests : IDisposable
         Assert.Equal(20, u.AllTime.Tokens);
         Assert.Equal(20, u.Today.Tokens);
     }
+
+    [Fact]
+    public void AnUnreadableFolderDoesNotHideAnotherFoldersTranscript()
+    {
+        const string sid = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+        Write(sid, Turn("glm", 10, 0.1, Today)); // .../projects/a-project/<sid>.jsonl — the readable folder
+        var blocked = Directory.CreateDirectory(
+            Path.Combine(_home, ".workbuddy", "projects", "blocked")).FullName;
+
+        var realFiles = WorkBuddyTaskUsage.EnumerateFilesInDir;
+        var realSubs = WorkBuddyTaskUsage.EnumerateSubDirs;
+        try
+        {
+            // Windows ACLs are unreliable in an elevated test process, so simulate the unreadable
+            // folder with hooks: both listings of "blocked" throw, as a denied folder would.
+            WorkBuddyTaskUsage.EnumerateFilesInDir = dir =>
+                dir.Equals(blocked, StringComparison.OrdinalIgnoreCase)
+                    ? throw new UnauthorizedAccessException("simulated")
+                    : realFiles(dir);
+            WorkBuddyTaskUsage.EnumerateSubDirs = dir =>
+                dir.Equals(blocked, StringComparison.OrdinalIgnoreCase)
+                    ? throw new IOException("simulated")
+                    : realSubs(dir);
+
+            WorkBuddyTaskUsage.Forget(); // rebuild the index under the injected hooks
+            var r = Read(sid);
+
+            Assert.True(r.Enabled);
+            Assert.True(r.Available);
+            Assert.True(r.Found); // the transcript in the readable folder is still found
+            Assert.Equal(10, r.Usage!.AllTime.Tokens);
+        }
+        finally
+        {
+            WorkBuddyTaskUsage.EnumerateFilesInDir = realFiles;
+            WorkBuddyTaskUsage.EnumerateSubDirs = realSubs;
+        }
+    }
 }

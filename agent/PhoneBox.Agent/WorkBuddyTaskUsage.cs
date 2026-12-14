@@ -105,6 +105,14 @@ public static class WorkBuddyTaskUsage
         return result;
     }
 
+    // Test-only seams for the directory walk below: making a folder genuinely unreadable on Windows
+    // is unreliable (ACLs are often ignored when the process runs elevated), so a test injects an
+    // enumerator that throws for one folder. Production uses the real Directory calls.
+    internal static Func<string, IEnumerable<string>> EnumerateFilesInDir { get; set; } =
+        dir => Directory.EnumerateFiles(dir, "*.jsonl", SearchOption.TopDirectoryOnly);
+    internal static Func<string, IEnumerable<string>> EnumerateSubDirs { get; set; } =
+        dir => Directory.EnumerateDirectories(dir);
+
     /// <summary>The transcript of one session, or null when the projects tree holds no such file.
     /// The index is keyed by home so a test's temporary tree cannot answer a lookup for the real one.</summary>
     private static string? Find(string home, string sessionId)
@@ -120,21 +128,35 @@ public static class WorkBuddyTaskUsage
             if (Index.TryGetValue(key, out var hit) && File.Exists(hit)) return hit;
             // no entry, or a stale one: rebuild the whole index once and try again
             Index.Clear();
-            try
-            {
-                if (!Directory.Exists(root)) return null;
-                foreach (var file in Directory.EnumerateFiles(root, "*.jsonl", SearchOption.AllDirectories))
-                {
-                    var name = Path.GetFileNameWithoutExtension(file);
-                    Index[home + "|" + name] = file;
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                return null;
-            }
+            if (Directory.Exists(root)) IndexTranscripts(root, home);
+            // A folder that could not be listed costs only its own transcripts: files from every
+            // readable folder were kept, so one unreadable folder cannot hide another's chat.
             return Index.TryGetValue(key, out var found) ? found : null;
         }
+    }
+
+    /// <summary>Index the *.jsonl under one folder, then recurse into its children. Each folder is
+    /// wrapped on its own so an IOException/UnauthorizedAccessException on one folder skips just that
+    /// folder — the way SessionMonitor's DiscoverWorkBuddyTranscripts keeps other folders' chats —
+    /// while everything already indexed stays. All writes are under Find's lock, never concurrent.</summary>
+    private static void IndexTranscripts(string dir, string home)
+    {
+        try
+        {
+            foreach (var file in EnumerateFilesInDir(dir))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                Index[home + "|" + name] = file;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+
+        try
+        {
+            foreach (var sub in EnumerateSubDirs(dir))
+                IndexTranscripts(sub, home);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private static void ForgetPath(string home, string sessionId, string path)

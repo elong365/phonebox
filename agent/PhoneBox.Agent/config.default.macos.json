@@ -85,7 +85,8 @@
   // ~/.workbuddy/phonebox-always.json; while it is off nothing remembered is applied and nothing new is remembered
   // "showUsage" puts what the model calls cost on the phone: today's, this month's and all-time tokens and
   // credit, plus the busiest models, read from one task's own transcript (numbers and model names only). Off by
-  // default: spending is yours alone, and while it (or "sessions") is off no transcript is read at all
+  // default: spending is yours alone. Task-usage transcript reads need both this and "sessions" on; while
+  // either is off those reads stop, but session discovery may still read transcript tails while "sessions" is on.
   "workBuddy": { "sessions": false, "showProgress": false, "shareSessionTitles": false, "showUsage": false, "phoneApprovals": false, "answerElicitations": false, "onlyWhenAway": false, "timeoutSec": 90, "alwaysAllow": false, "alwaysCountdownSec": 10, "progressDetail": "off" },
   // App console widget (Windows): keys and dial bindings per app, matched by the focused window's process name
   "console": { "profiles": [] },
