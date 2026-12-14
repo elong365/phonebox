@@ -111,27 +111,28 @@ public static class WorkBuddyTaskUsage
     {
         var root = Path.Combine(home, ".workbuddy", "projects");
         var key = home + "|" + sessionId;
+        // The miss, Clear, rebuild and final lookup are one critical section: no other reader
+        // (nor Forget/ForgetPath) may observe an index that was emptied but not yet refilled.
+        // Enumerating the tree inside the lock costs a little concurrency on a miss, but a miss
+        // is rare and a torn index would answer a lookup with the wrong file — or none at all.
         lock (Gate)
         {
             if (Index.TryGetValue(key, out var hit) && File.Exists(hit)) return hit;
             // no entry, or a stale one: rebuild the whole index once and try again
             Index.Clear();
-        }
-        try
-        {
-            if (!Directory.Exists(root)) return null;
-            foreach (var file in Directory.EnumerateFiles(root, "*.jsonl", SearchOption.AllDirectories))
+            try
             {
-                var name = Path.GetFileNameWithoutExtension(file);
-                Index[home + "|" + name] = file;
+                if (!Directory.Exists(root)) return null;
+                foreach (var file in Directory.EnumerateFiles(root, "*.jsonl", SearchOption.AllDirectories))
+                {
+                    var name = Path.GetFileNameWithoutExtension(file);
+                    Index[home + "|" + name] = file;
+                }
             }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-        lock (Gate)
-        {
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
             return Index.TryGetValue(key, out var found) ? found : null;
         }
     }

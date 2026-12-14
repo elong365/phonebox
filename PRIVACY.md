@@ -627,6 +627,19 @@ nothing in it is kept or sent, and a model name that looks like a local path is 
 prompt or chat text. The parsed totals are kept in memory and read again only when the file's write time or size
 changes or the date turns; nothing is written to disk.
 
+The per-task usage block in a WorkBuddy chat's details panel is gated by the same two switches: until both *Show
+token and credit totals in the session details* and **Show WorkBuddy sessions** are on, the phone's `/api/work/usage`
+request opens no transcript at all. With both on, the agent lists the transcript file names under
+`~/.workbuddy/projects/` to find its index, then opens only the one transcript named after the chat whose
+details you opened — `~/.workbuddy/projects/<workspace>/<session-id>.jsonl` — and walks it line by line. A file over
+256 MB is skipped unread. The whole file is parsed, but only each assistant turn's total tokens and credit, the day it
+happened, and up to six model names are kept; those numbers and names are all that leaves this computer. Prompt text,
+replies, tool output and every project path in the transcript are parsed past and never kept or sent, and a model name
+that looks like a local path is cut to its last part. Other chats' transcripts are only listed by name, never opened
+for this block. These are that one task's own totals, counted from its transcript, not a slice of the whole-home
+figures above. The parsed answer is held in memory and reused while the file's size, write time and the date stay
+unchanged; nothing is written to disk.
+
 ## Connections made by default
 
 Each of these servers sees your IP address, like any web request. PhoneBox sends none of them an identifier for you

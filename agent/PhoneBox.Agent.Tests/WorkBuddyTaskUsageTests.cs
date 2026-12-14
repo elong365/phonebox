@@ -50,8 +50,11 @@ public sealed class WorkBuddyTaskUsageTests : IDisposable
             type = "message", role = "assistant", timestamp = Ms(day),
             providerData = new { model, rawUsage = new { total_tokens = tokens, credit } },
         })
+        // WorkBuddy's transcript is JSONL: the secret turn must begin on its own line. Running
+        // the two objects together makes the line invalid JSON, so neither is parsed and the old
+        // test passed for the wrong reason — no billing turn, hence no secret in the payload.
         + (secret.Length > 0
-            ? JsonSerializer.Serialize(new { type = "message", role = "user", content = new[] { new { type = "text", text = secret } } })
+            ? "\n" + JsonSerializer.Serialize(new { type = "message", role = "user", content = new[] { new { type = "text", text = secret } } })
             : "");
 
     private WorkBuddyTaskUsageResult Read(string sid, bool enabled = true) =>
@@ -147,7 +150,11 @@ public sealed class WorkBuddyTaskUsageTests : IDisposable
         const string sid = "66666666-6666-4666-8666-666666666666";
         Write(sid, Turn("glm", 10, 0.1, "2026-12-14", secret: "C:\\Users\\yuanl\\secret-project token=abc123"));
 
-        var json = JsonSerializer.Serialize(Read(sid));
+        var result = Read(sid);
+        // Prove the billable line really was parsed first: "no secret in the payload" means
+        // nothing unless the turn carrying the usage made it into the summary.
+        Assert.Equal(10, result.Usage!.AllTime.Tokens);
+        var json = JsonSerializer.Serialize(result);
         Assert.DoesNotContain("secret-project", json);
         Assert.DoesNotContain("yuanl", json);
         Assert.DoesNotContain("abc123", json);
@@ -223,5 +230,22 @@ public sealed class WorkBuddyTaskUsageTests : IDisposable
         Assert.True(result.Enabled);
         Assert.False(result.Available);
         Assert.Null(result.Usage);
+    }
+
+    [Fact]
+    public void AReplayedUsageLineIsCountedAgain()
+    {
+        // WorkBuddy can re-emit a turn. Parse deliberately treats every line as its own turn, so
+        // a replayed line is added twice — no dedup by timestamp or content. This pins the
+        // line-by-line accumulation; the task total is a different measure from the home-wide
+        // card and is not expected to agree with it.
+        const string sid = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+        var line = Turn("glm", 10, 0.1, "2026-12-14");
+        Write(sid, line, line);
+
+        var u = Read(sid).Usage!;
+        Assert.Equal(2, u.AllTime.Calls);
+        Assert.Equal(20, u.AllTime.Tokens);
+        Assert.Equal(20, u.Today.Tokens);
     }
 }

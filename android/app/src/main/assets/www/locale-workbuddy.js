@@ -44,7 +44,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Bu ay",
       "All time": "Tüm zamanlar",
       "Models in this task": "Bu görevde kullanılan modeller",
-      "Busiest models, all time": "En çok kullanılan modeller, tüm zamanlar",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} kredi",
       "{n} calls": "{n} çağrı"
@@ -71,7 +70,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Diesen Monat",
       "All time": "Gesamt",
       "Models in this task": "In dieser Aufgabe verwendete Modelle",
-      "Busiest models, all time": "Meistgenutzte Modelle, gesamt",
       "{n} tokens": "{n} Tokens",
       "{n} credits": "{n} Credits",
       "{n} calls": "{n} Aufrufe"
@@ -98,7 +96,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Ce mois-ci",
       "All time": "Depuis le début",
       "Models in this task": "Modèles utilisés dans cette tâche",
-      "Busiest models, all time": "Modèles les plus utilisés, depuis le début",
       "{n} tokens": "{n} jetons",
       "{n} credits": "{n} crédits",
       "{n} calls": "{n} appels"
@@ -125,7 +122,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Este mes",
       "All time": "Desde siempre",
       "Models in this task": "Modelos usados en esta tarea",
-      "Busiest models, all time": "Modelos más usados, desde siempre",
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} créditos",
       "{n} calls": "{n} llamadas"
@@ -152,7 +148,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Questo mese",
       "All time": "Da sempre",
       "Models in this task": "Modelli usati in questa attività",
-      "Busiest models, all time": "Modelli più usati, da sempre",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} crediti",
       "{n} calls": "{n} chiamate"
@@ -179,7 +174,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Este mês",
       "All time": "Desde sempre",
       "Models in this task": "Modelos usados nesta tarefa",
-      "Busiest models, all time": "Modelos mais usados, desde sempre",
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} créditos",
       "{n} calls": "{n} chamadas"
@@ -206,7 +200,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Este mês",
       "All time": "Desde sempre",
       "Models in this task": "Modelos usados nesta tarefa",
-      "Busiest models, all time": "Modelos mais usados, desde sempre",
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} créditos",
       "{n} calls": "{n} chamadas"
@@ -233,7 +226,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Luna aceasta",
       "All time": "Toată perioada",
       "Models in this task": "Modele folosite în această sarcină",
-      "Busiest models, all time": "Modelele cele mai folosite, din totdeauna",
       "{n} tokens": "{n} tokeni",
       "{n} credits": "{n} credite",
       "{n} calls": "{n} apeluri"
@@ -260,7 +252,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Deze maand",
       "All time": "Alle tijd",
       "Models in this task": "Modellen gebruikt in deze taak",
-      "Busiest models, all time": "Meest gebruikte modellen, altijd",
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} credits",
       "{n} calls": "{n} aanroepen"
@@ -287,7 +278,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "W tym miesiącu",
       "All time": "Cały czas",
       "Models in this task": "Modele użyte w tym zadaniu",
-      "Busiest models, all time": "Najczęściej używane modele, od początku",
       "{n} tokens": "tokeny: {n}",
       "{n} credits": "kredyty: {n}",
       "{n} calls": "wywołania: {n}"
@@ -314,7 +304,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "В этом месяце",
       "All time": "За всё время",
       "Models in this task": "Модели, использованные в этой задаче",
-      "Busiest models, all time": "Самые используемые модели, за всё время",
       "{n} tokens": "токенов: {n}",
       "{n} credits": "кредитов: {n}",
       "{n} calls": "вызовов: {n}"
@@ -341,7 +330,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Αυτόν τον μήνα",
       "All time": "Από την αρχή",
       "Models in this task": "Μοντέλα που χρησιμοποιήθηκαν σε αυτή την εργασία",
-      "Busiest models, all time": "Πιο χρησιμοποιούμενα μοντέλα, συνολικά",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} πιστώσεις",
       "{n} calls": "{n} κλήσεις"
@@ -368,7 +356,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Tháng này",
       "All time": "Toàn bộ thời gian",
       "Models in this task": "Các mô hình đã dùng trong tác vụ này",
-      "Busiest models, all time": "Mô hình dùng nhiều nhất, từ trước đến nay",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} tín dụng",
       "{n} calls": "{n} lượt gọi"
@@ -395,7 +382,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "本月",
       "All time": "全部时间",
       "Models in this task": "此任务使用的模型",
-      "Busiest models, all time": "最常用的模型（全部时间）",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} 额度",
       "{n} calls": "{n} 次调用"
@@ -422,7 +408,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "今月",
       "All time": "全期間",
       "Models in this task": "このタスクで使用されたモデル",
-      "Busiest models, all time": "よく使うモデル（全期間）",
       "{n} tokens": "{n} トークン",
       "{n} credits": "{n} クレジット",
       "{n} calls": "{n} 回の呼び出し"
@@ -449,7 +434,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "이번 달",
       "All time": "전체 기간",
       "Models in this task": "이 작업에서 사용된 모델",
-      "Busiest models, all time": "가장 많이 쓴 모델 (전체 기간)",
       "{n} tokens": "토큰 {n}",
       "{n} credits": "크레딧 {n}",
       "{n} calls": "호출 {n}회"
@@ -476,7 +460,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Bulan ini",
       "All time": "Sepanjang waktu",
       "Models in this task": "Model yang digunakan dalam tugas ini",
-      "Busiest models, all time": "Model paling sering dipakai, sepanjang waktu",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} kredit",
       "{n} calls": "{n} panggilan"
@@ -503,7 +486,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "เดือนนี้",
       "All time": "ตลอดเวลา",
       "Models in this task": "โมเดลที่ใช้ในงานนี้",
-      "Busiest models, all time": "โมเดลที่ใช้มากที่สุด ตลอดเวลา",
       "{n} tokens": "{n} โทเค็น",
       "{n} credits": "{n} เครดิต",
       "{n} calls": "เรียก {n} ครั้ง"
@@ -530,7 +512,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Цього місяця",
       "All time": "За весь час",
       "Models in this task": "Моделі, використані в цьому завданні",
-      "Busiest models, all time": "Найуживаніші моделі, за весь час",
       "{n} tokens": "токенів: {n}",
       "{n} credits": "кредитів: {n}",
       "{n} calls": "викликів: {n}"
@@ -557,7 +538,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "इस महीने",
       "All time": "पूरे समय में",
       "Models in this task": "इस कार्य में उपयोग किए गए मॉडल",
-      "Busiest models, all time": "सबसे अधिक उपयोग किए गए मॉडल, अब तक",
       "{n} tokens": "{n} टोकन",
       "{n} credits": "{n} क्रेडिट",
       "{n} calls": "{n} कॉल"
@@ -584,7 +564,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "Tento měsíc",
       "All time": "Za celou dobu",
       "Models in this task": "Modely použité v této úloze",
-      "Busiest models, all time": "Nejpoužívanější modely, celkově",
       "{n} tokens": "tokeny: {n}",
       "{n} credits": "kredity: {n}",
       "{n} calls": "volání: {n}"
@@ -611,7 +590,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "هذا الشهر",
       "All time": "طوال الوقت",
       "Models in this task": "النماذج المستخدمة في هذه المهمة",
-      "Busiest models, all time": "النماذج الأكثر استخدامًا، منذ البداية",
       "{n} tokens": "{n} رمز",
       "{n} credits": "{n} رصيد",
       "{n} calls": "{n} استدعاء"
@@ -638,7 +616,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "本月",
       "All time": "全部時間",
       "Models in this task": "此工作階段使用的模型",
-      "Busiest models, all time": "最常用的模型（全部時間）",
       "{n} tokens": "{n} token",
       "{n} credits": "{n} 額度",
       "{n} calls": "{n} 次呼叫"
@@ -673,7 +650,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "This month": "این ماه",
       "All time": "تمام مدت",
       "Models in this task": "مدل های استفاده شده در این وظیفه",
-      "Busiest models, all time": "پرکاربردترین مدل‌ها، در کل",
       "{n} tokens": "{n} توکن",
       "{n} credits": "{n} اعتبار",
       "{n} calls": "{n} فراخوانی"

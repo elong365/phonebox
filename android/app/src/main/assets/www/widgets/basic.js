@@ -1191,8 +1191,9 @@ W.sessions = {
         }
         box.replaceChildren(...kids);
       };
-      // fetch once when the panel opens and again every 30s while a live task keeps spending.
-      // A dismissed panel stops asking; a late answer after dismissal is dropped.
+      // fetch once when the panel opens and again every 2 min while a live task keeps spending.
+      // A task-level read parses the whole transcript, so poll sparingly; a dismissed panel stops
+      // asking and a late answer after dismissal is dropped.
       const refresh = () => {
         if (gone || !sid) return;
         api('/work/usage?id=' + encodeURIComponent(sid), 'GET', 8000).then((d) => {
@@ -1201,7 +1202,7 @@ W.sessions = {
       };
       render();
       refresh();
-      const timer = setInterval(refresh, 30000);
+      const timer = setInterval(refresh, 120000);
       return () => { gone = true; clearInterval(timer); };
     };
     const openDetails = (s) => {
