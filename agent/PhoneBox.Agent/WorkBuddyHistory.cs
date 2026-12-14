@@ -74,7 +74,12 @@ public static class WorkBuddyHistory
         bool enabled, bool titles, string? homeDir = null, long? nowMs = null)
     {
         var now = nowMs ?? Now();
-        if (!enabled) return WorkBuddyHistoryResult.Disabled(now);
+        if (!enabled)
+        {
+            // "off means forgotten": a page cached while the switch was on must not survive the flip.
+            Forget();
+            return WorkBuddyHistoryResult.Disabled(now);
+        }
         if (!TryWindow(window, out var span)) return WorkBuddyHistoryResult.Invalid(now);
         if ((beforeMs.HasValue) != (!string.IsNullOrEmpty(beforeId)))
             return WorkBuddyHistoryResult.Invalid(now);
@@ -100,13 +105,19 @@ public static class WorkBuddyHistory
         }
         else
         {
-            result = Query(con, window!, span, beforeMs, beforeId, titles, now, homeDir);
+            result = Query(con, window!, span, beforeMs, beforeId, titles, now);
         }
 
-        lock (Gate)
+        // Only successful reads are cached. Caching Unavailable would pin a transient lock or a busy
+        // WorkBuddy write for the full TTL; a failed read must be retried on the next request.
+        // The enabled guard stops a read that was in flight when the switch flipped off from backfilling.
+        if (enabled && result.Available)
         {
-            if (Cache.Count >= MaxCached) Cache.Clear();
-            Cache[key] = (stamp, DateTime.UtcNow, result);
+            lock (Gate)
+            {
+                if (Cache.Count >= MaxCached) Cache.Clear();
+                Cache[key] = (stamp, DateTime.UtcNow, result);
+            }
         }
         return result;
     }
@@ -119,11 +130,11 @@ public static class WorkBuddyHistory
 
     private static WorkBuddyHistoryResult Query(
         SqliteConnection con, string window, long span, long? beforeMs, string? beforeId,
-        bool titles, long now, string? homeDir)
+        bool titles, long now)
     {
-        const string needed = "id,status,last_activity_at";
+        // A store without is_playground is a perfectly good store: this reader never filters on it.
         var schema = WorkBuddyDb.Probe(con, "sessions",
-            "id", "status", "last_activity_at", "deleted_at", "is_playground");
+            "id", "status", "last_activity_at", "deleted_at");
         if (!schema.Usable) return WorkBuddyHistoryResult.Unavailable(now);
 
         // title is optional in the SELECT: an older store lacking it still answers, just without titles
@@ -141,49 +152,60 @@ public static class WorkBuddyHistory
         var rows = new List<WorkBuddyHistoryRow>();
         try
         {
-            using var cmd = con.CreateCommand();
-            cmd.CommandText = sql;
-            cmd.Parameters.AddWithValue("$cutoff", cutoff);
-            cmd.Parameters.AddWithValue("$page", PageSize);
-            if (beforeMs.HasValue)
+            // Deferred, not IMMEDIATE: Open() sets query_only=1 and this handle must never write. A plain
+            // BEGIN gives the page and the COUNT one snapshot without trying to take a write lock.
+            using var tx = con.BeginTransaction(deferred: true);
+
+            using (var cmd = con.CreateCommand())
             {
-                cmd.Parameters.AddWithValue("$beforeMs", beforeMs.Value);
-                cmd.Parameters.AddWithValue("$beforeId", beforeId!);
-            }
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                var id = reader.GetString(0);
-                var status = Fold(reader.IsDBNull(1) ? null : reader.GetString(1));
-                var since = reader.GetInt64(2);
-                string? title = null;
-                if (titles && hasTitle && !reader.IsDBNull(3)) title = Clip(reader.GetString(3));
-                rows.Add(new WorkBuddyHistoryRow("workbuddy:" + id, status, since, title));
-            }
+                cmd.Transaction = tx;
+                cmd.CommandText = sql;
+                cmd.Parameters.AddWithValue("$cutoff", cutoff);
+                cmd.Parameters.AddWithValue("$page", PageSize);
+                if (beforeMs.HasValue)
+                {
+                    cmd.Parameters.AddWithValue("$beforeMs", beforeMs.Value);
+                    cmd.Parameters.AddWithValue("$beforeId", beforeId!);
+                }
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var id = reader.GetString(0);
+                    var status = Fold(reader.IsDBNull(1) ? null : reader.GetString(1));
+                    var since = reader.GetInt64(2);
+                    string? title = null;
+                    if (titles && hasTitle && !reader.IsDBNull(3)) title = Clip(reader.GetString(3));
+                    rows.Add(new WorkBuddyHistoryRow("workbuddy:" + id, status, since, title));
+                }
+            } // reader is closed before the COUNT runs on the same connection
+
+            // Total is the count of surviving rows in the whole window, not the page count and not the count
+            // from the cursor. The phone keeps loaded ids and uses remain = max(0, total - loaded), so a "more"
+            // button disappears on the last page even when pages overlap — a count from the cursor would make
+            // "more" depend on how many rows this particular page returned.
+            var total = Count(con, tx, windowWhere, cutoff);
+            tx.Commit();
+
+            var next = rows.Count == PageSize
+                ? "m:" + rows[^1].Since + ":" + rows[^1].Id["workbuddy:".Length..]
+                : null;
+            return new WorkBuddyHistoryResult(true, true, now, total, rows, next, false);
         }
         catch (SqliteException)
         {
+            // Anything that fails — beginning the transaction, the page, the COUNT or the commit — must
+            // degrade to Unavailable. Never hand the phone a success carrying a swallowed zero total.
             return WorkBuddyHistoryResult.Unavailable(now);
         }
-
-        // Total is the count of surviving rows in the whole window, not the page count and not the count
-        // from the cursor. The phone keeps loaded ids and uses remain = max(0, total - loaded), so a "more"
-        // button disappears on the last page even when pages overlap — a count from the cursor would make
-        // "more" depend on how many rows this particular page returned.
-        var total = Count(con, windowWhere, cutoff);
-        var next = rows.Count == PageSize
-            ? "m:" + rows[^1].Since + ":" + rows[^1].Id["workbuddy:".Length..]
-            : null;
-        return new WorkBuddyHistoryResult(true, true, now, total, rows, next, false);
     }
 
-    private static int Count(SqliteConnection con, string windowWhere, long cutoff)
+    private static int Count(SqliteConnection con, SqliteTransaction tx, string windowWhere, long cutoff)
     {
         using var cmd = con.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = $"SELECT COUNT(*) FROM sessions WHERE {windowWhere}";
         cmd.Parameters.AddWithValue("$cutoff", cutoff);
-        try { return Convert.ToInt32(cmd.ExecuteScalar()); }
-        catch (SqliteException) { return 0; }
+        return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
     private static string Clip(string? title)

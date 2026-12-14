@@ -133,26 +133,57 @@ public sealed class WorkBuddyHistoryTests : IDisposable
     }
 
     [Fact]
+    public void StoreWithoutIsPlaygroundColumnIsStillAvailable()
+    {
+        // An older WorkBuddy store can lack is_playground; this reader never filters on it, so the
+        // probe must not demand it. Title stays optional in the same way.
+        Directory.CreateDirectory(DbDir);
+        using (var con = new SqliteConnection("Data Source=" + DbPath))
+        {
+            con.Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"CREATE TABLE sessions (
+                id TEXT, title TEXT, status TEXT, last_activity_at INTEGER, deleted_at INTEGER);
+                INSERT INTO sessions(id,title,status,last_activity_at,deleted_at)
+                VALUES('legacy','legacy title','completed',$la,0);";
+            cmd.Parameters.AddWithValue("$la", Now - 60_000);
+            cmd.ExecuteNonQuery();
+        }
+        var r = Read(titles: true);
+        Assert.True(r.Available);
+        var row = Assert.Single(r.Items);
+        Assert.Equal("workbuddy:legacy", row.Id);
+        Assert.Equal("legacy title", row.Title);
+        Assert.Equal(1, r.Total);
+    }
+
+    [Fact]
     public void KeysetPagesOnIdTieBreakWithoutDropOrRepeat()
     {
         CreateStore();
-        // id tie-break: five rows share the exact same last_activity_at. A page sorted only by time
-        // would drop or repeat rows across pages; the id tie-break keeps each row exactly once.
-        for (var i = 0; i < 5; i++) Add("tie-" + i, "completed", Now - 60_000);
+        // 45 rows share the exact same last_activity_at, forcing several pages of 20. A page sorted
+        // only by time would drop or repeat rows at the tie; the id tie-break keeps each row once.
+        const int count = 45;
+        for (var i = 0; i < count; i++) Add("tie-" + i.ToString("D2"), "completed", Now - 60_000);
         var seen = new List<string>();
         long? beforeMs = null;
         string? beforeId = null;
-        for (var page = 0; page < 5; page++)
+        var pages = 0;
+        for (; pages < count + 1; pages++)
         {
             var r = Read(beforeMs: beforeMs, beforeId: beforeId);
+            Assert.True(r.Available);
+            Assert.Equal(count, r.Total); // window-wide COUNT must not drift with the cursor
             seen.AddRange(r.Items.Select(x => x.Id));
             if (r.Next is null) break;
             var parts = r.Next.Split(':');
             beforeMs = long.Parse(parts[1]);
             beforeId = parts[2];
         }
-        Assert.Equal(5, seen.Count);
-        Assert.Equal(5, seen.Distinct().Count());
+        Assert.True(pages > 1, "the tie must have spanned more than one page");
+        Assert.True(pages < count + 1, "paging must terminate");
+        Assert.Equal(count, seen.Count);
+        Assert.Equal(count, seen.Distinct().Count());
     }
 
     [Fact]
