@@ -564,13 +564,13 @@ prompt details (session ID, workspace, working directory, tool, action details a
 agent. The paired phone receives the prompt and replies over USB or pinned TLS over Wi-Fi. Turn off **Ask on
 the phone** in WorkBuddy's settings section, disable the widget's approval option or remove the hook to stop it.
 
-When **Show WorkBuddy sessions** is on, the session-history and live-status readers also open WorkBuddy's own
-SQLite store at `~/.workbuddy/workbuddy.db`, together with its `workbuddy.db-wal` write-ahead log when one is
-present (committed writes may live there). The agent opens it read-only with `query_only` set — it never writes,
-migrates or checkpoints the store. Only the `sessions` table's own fields are used: status, timestamps and
-identifiers to list past sessions and tell whether a chat is still running, and the chat's title only while
-chat-title sharing is on. No prompt text or chat content is read from the database, and nothing from it is
-written to disk by PhoneBox.
+When **Show WorkBuddy sessions** is on, the session-history reader also opens WorkBuddy's own SQLite store at
+`~/.workbuddy/workbuddy.db`, together with its `workbuddy.db-wal` write-ahead log when one is present (committed
+writes may live there). The agent opens it read-only with `query_only` set — it never writes, migrates or
+checkpoints the store. Only the `sessions` table's own fields are used: status, timestamps and identifiers to
+list past sessions, and the chat's title only while chat-title sharing is on. The live-status reader does not
+open this database; it uses status files and transcripts to tell whether a chat is still running. No prompt
+text or chat content is read from the database, and nothing from it is written to disk by PhoneBox.
 
 WorkBuddy's **Always allow** is off by default (Settings › General › WorkBuddy › *Offer Always allow on the phone for
 requests that only read files on this computer*). With it on, the card of a request that only reads files here

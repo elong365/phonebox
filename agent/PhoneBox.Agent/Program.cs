@@ -650,7 +650,12 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
     lock (IconCommit)
     {
         var pagesBefore = cfg.Get().Pages.Select(p => p.Id).ToList();
+        var workbuddySessionsBefore = cfg.Get().WorkBuddy.Sessions;
         err = cfg.Save(body, expected, out savedVersion);
+        // Turning the WorkBuddy sessions switch off must drop any cached history immediately, just as a
+        // disabled read does — otherwise a stale page could answer until the stamp or TTL invalidates it.
+        if (err is null && workbuddySessionsBefore && !cfg.Get().WorkBuddy.Sessions)
+            WorkBuddyHistory.Forget();
         // a removed page's picture goes with it, even when a new page in the same save is given its freed id
         if (err is null)
             pagePictures.SettingsSaved(pagesBefore,

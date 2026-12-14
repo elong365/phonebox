@@ -59,9 +59,19 @@ public static class WorkBuddyHistory
     // WorkBuddy write invalidates it, and bounded so a phone paging through months cannot grow it forever.
     private const int MaxCached = 64;
     private static readonly Dictionary<string, (string Stamp, DateTime Fetched, WorkBuddyHistoryResult Value)> Cache = new(StringComparer.Ordinal);
+    // Bumped by Forget() under Gate. A read captures it before querying and only publishes its page if it is
+    // still current, so a settings change during the query cannot be resurrected by a late cache write.
+    private static long CacheGeneration;
 
     // Injectable so tests can pin "now" without depending on the machine's clock.
     internal static Func<long> Now { get; set; } = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    // Test-only hooks. Production leaves them null. OnGenerationCaptured fires after a read has captured the
+    // generation and before it queries, letting a test simulate a settings flip (Forget) mid-flight without
+    // depending on sleeps or real concurrency.
+    internal static Action? OnGenerationCaptured { get; set; }
+    internal static int CacheCount { get { lock (Gate) return Cache.Count; } }
+    internal static long Generation { get { lock (Gate) return CacheGeneration; } }
 
     /// <summary>Read one page. <paramref name="enabled"/> is the workbuddy.sessions switch: while it is off
     /// the store is not even opened, which is the "off means forgotten" privacy promise.</summary>
@@ -89,13 +99,17 @@ public static class WorkBuddyHistory
 
         var stamp = WorkBuddyDb.Stamp(homeDir);
         var key = (homeDir ?? "") + "|" + window + "|" + beforeMs + "|" + beforeId + "|" + titles;
+        long generation;
         lock (Gate)
         {
             if (Cache.TryGetValue(key, out var hit)
                 && hit.Stamp == stamp
                 && (DateTime.UtcNow - hit.Fetched).TotalSeconds < CacheSeconds)
                 return hit.Value;
+            // Capture the generation together with the cache state we just observed, before querying.
+            generation = CacheGeneration;
         }
+        OnGenerationCaptured?.Invoke();
 
         WorkBuddyHistoryResult result;
         using var con = WorkBuddyDb.Open(homeDir, 5, out var why);
@@ -110,11 +124,13 @@ public static class WorkBuddyHistory
 
         // Only successful reads are cached. Caching Unavailable would pin a transient lock or a busy
         // WorkBuddy write for the full TTL; a failed read must be retried on the next request.
-        // The enabled guard stops a read that was in flight when the switch flipped off from backfilling.
+        // The enabled guard stops a read that was in flight when the switch flipped off from backfilling;
+        // the generation check also drops it when Forget() ran any time between capture and publish.
         if (enabled && result.Available)
         {
             lock (Gate)
             {
+                if (generation != CacheGeneration) return result;
                 if (Cache.Count >= MaxCached) Cache.Clear();
                 Cache[key] = (stamp, DateTime.UtcNow, result);
             }
@@ -146,7 +162,9 @@ public static class WorkBuddyHistory
         if (beforeMs.HasValue)
             where += " AND (last_activity_at < $beforeMs OR (last_activity_at = $beforeMs AND id < $beforeId))";
 
-        var sql = $"SELECT id, status, last_activity_at{(hasTitle ? ", title" : ", NULL AS title")} "
+        // Never SELECT the title column when the share switch is off, even if the store has one: not reading it
+        // is the privacy promise, not just hiding it after the read.
+        var sql = $"SELECT id, status, last_activity_at{(titles && hasTitle ? ", title" : ", NULL AS title")} "
                 + $"FROM sessions WHERE {where} "
                 + "ORDER BY last_activity_at DESC, id DESC LIMIT $page";
         var rows = new List<WorkBuddyHistoryRow>();
@@ -236,6 +254,10 @@ public static class WorkBuddyHistory
     /// later fixture with the same home path; production never needs it (the stamp already invalidates).</summary>
     internal static void Forget()
     {
-        lock (Gate) Cache.Clear();
+        lock (Gate)
+        {
+            Cache.Clear();
+            CacheGeneration++;
+        }
     }
 }

@@ -234,4 +234,48 @@ public sealed class WorkBuddyHistoryTests : IDisposable
         var r = Read();
         Assert.Equal("workbuddy:second", Assert.Single(r.Items).Id);
     }
+
+    [Fact]
+    public void SettingsFlipDuringReadDiscardsBackfill()
+    {
+        CreateStore();
+        Add("stale", "completed", Now - 60_000);
+        var before = WorkBuddyHistory.Generation;
+
+        // Simulate the settings switch flipping off while a read is already in flight: the hook fires after
+        // the read captured its generation and before it publishes. The disabled read calls Forget(), which
+        // must bump the generation so the in-flight result is dropped rather than cached.
+        var prior = WorkBuddyHistory.OnGenerationCaptured;
+        WorkBuddyHistory.OnGenerationCaptured = () => Read(enabled: false);
+        try
+        {
+            var r = Read();
+            Assert.True(r.Available);
+            Assert.Single(r.Items);
+            Assert.True(WorkBuddyHistory.Generation > before, "disabled read must bump generation via Forget");
+            Assert.Equal(0, WorkBuddyHistory.CacheCount); // stale in-flight result must not backfill the cache
+        }
+        finally
+        {
+            WorkBuddyHistory.OnGenerationCaptured = prior;
+        }
+    }
+
+    [Fact]
+    public void TitlesOffNeverSelectsOrReturnsTitle()
+    {
+        CreateStore();
+        Add("t", "completed", Now - 60_000, title: "PRIVATE TITLE");
+
+        var off = Read(titles: false);
+        Assert.True(off.Available);
+        Assert.Null(Assert.Single(off.Items).Title);
+        Assert.DoesNotContain("PRIVATE TITLE", System.Text.Json.JsonSerializer.Serialize(off));
+
+        // With titles=false, Query() selects "NULL AS title" instead of the title column (see the
+        // `titles && hasTitle` guard in WorkBuddyHistory.Query); the column is never read from the store.
+        // That SQL shape is verified by code review, the assertion above verifies its effect.
+        var on = Read(titles: true);
+        Assert.Equal("PRIVATE TITLE", Assert.Single(on.Items).Title);
+    }
 }
