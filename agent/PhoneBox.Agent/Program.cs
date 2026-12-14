@@ -1537,6 +1537,28 @@ app.MapGet("/api/claude/hook", (ConfigStore cfg) =>
 app.MapPost("/api/claude/hook", (ConfigStore cfg) => ClaudeHook.ConfigureAll(true, Port, cfg.Get().Claude) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 app.MapDelete("/api/claude/hook", (ConfigStore cfg) => ClaudeHook.ConfigureAll(false, Port, cfg.Get().Claude) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 
+// Recent WorkBuddy chats for the phone's history fold-out, read read-only from ~/.workbuddy/workbuddy.db.
+// Off until Settings › General › WorkBuddy › "Show WorkBuddy sessions" is on; while off the store is never
+// opened. A missing/old store degrades to available:false and a bad parameter to 400 — never a 500.
+app.MapGet("/api/work/history", (string? window, long? beforeMs, string? beforeId, ConfigStore cfg) =>
+{
+    var settings = cfg.Get().WorkBuddy;
+    var result = WorkBuddyHistory.Read(
+        window ?? "d30", beforeMs, beforeId,
+        settings.Sessions, settings.ShareSessionTitles);
+    if (result.BadParameter)
+        return Results.BadRequest(new { error = "invalid history parameters" });
+    return Results.Json(new
+    {
+        enabled = result.Enabled,
+        available = result.Available,
+        now = result.Now,
+        total = result.Total,
+        items = result.Items.Select(r => new { id = r.Id, status = r.Status, since = r.Since, title = r.Title }),
+        next = result.Next,
+    });
+});
+
 // The recent messages and steps of one running Claude Code session, for the phone's session details. Off until the user
 // turns on Settings › Claude Code › "Show the conversation on the phone"; only a session the monitor currently sees.
 app.MapGet("/api/work/conversation", (string id, ConfigStore cfg, SessionMonitor sessions) =>
