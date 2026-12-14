@@ -127,14 +127,13 @@ public sealed class WorkBuddyUsageTests : IDisposable
         Assert.DoesNotContain("secret-project", json);
         Assert.DoesNotContain("Users", json);
 
-        // and the same holds for the frame the phone actually reads, with the switch really on
+        // and the same holds for the frame the phone actually reads: it carries no whole-home usage
         var cfg = Store(showUsage: true);
         var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
         { Sessions = [new("workbuddy:conv-1", "workbuddy", "project", "project", "idle", null, 0, 0)] };
         var work = WorkFeed.Build(monitor, new GitHubMonitor(NullLogger<GitHubMonitor>.Instance), cfg.Get().WorkBuddy, homeDir: _home);
         var frame = JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        using (var doc = JsonDocument.Parse(frame))
-            Assert.Equal(JsonValueKind.Object, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
+        using (var doc = JsonDocument.Parse(frame)) AssertNoFrameUsage(doc);
         Assert.DoesNotContain("yuanl", frame);
         Assert.DoesNotContain("secret-project", frame);
     }
@@ -156,8 +155,14 @@ public sealed class WorkBuddyUsageTests : IDisposable
         return JsonDocument.Parse(JsonSerializer.Serialize(work, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
     }
 
-    /// <summary>The card is drawn in a WorkBuddy row's details panel: with the sessions switch off
-    /// there are no rows, so the usage switch alone reads nothing and sends nothing.</summary>
+    /// <summary>Whole-home usage is no longer read or sent per frame: the phone asks for one
+    /// task's own usage through /api/work/usage?id= instead. The class below stays independently
+    /// useful, but the frame must not carry it under any switch combination.</summary>
+    private static void AssertNoFrameUsage(JsonDocument doc) =>
+        Assert.False(doc.RootElement.GetProperty("workbuddy").TryGetProperty("usage", out _));
+
+    /// <summary>No frame carries whole-home usage under any switch combination: the phone
+    /// fetches one task's own usage on demand, so no switch makes the agent read it per frame.</summary>
     [Fact]
     public void TheUsageSwitchWithoutSessionsCarriesNoUsage()
     {
@@ -165,26 +170,23 @@ public sealed class WorkBuddyUsageTests : IDisposable
         var cfg = Store(showUsage: true, sessions: false);
         Assert.True(cfg.Get().WorkBuddy.ShowUsage);
         using var doc = Frame(cfg);
-        Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
+        AssertNoFrameUsage(doc);
     }
 
-    /// <summary>Both switches on but no WorkBuddy row in the frame: no details panel can be open on one,
-    /// so the file is not read and no usage is sent.</summary>
+    /// <summary>No frame carries whole-home usage, whether or not a WorkBuddy row is present:
+    /// the details panel fetches its task's usage on demand instead of reading it from the frame.</summary>
     [Fact]
     public void AFrameWithoutAWorkBuddyRowCarriesNoUsage()
     {
         Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
         var cfg = Store(showUsage: true);
-        using (var doc = Frame(cfg, tool: "claude"))
-            Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
-        // the same switches with a WorkBuddy row do carry it, so the null above is the row's doing
-        using (var doc = Frame(cfg))
-            Assert.Equal(JsonValueKind.Object, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
+        using (var doc = Frame(cfg, tool: "claude")) AssertNoFrameUsage(doc);
+        using (var doc = Frame(cfg)) AssertNoFrameUsage(doc);
     }
 
-    /// <summary>Credits past double's range parse as infinity, and the frame's serializer refuses a
-    /// non-finite number: one such file must not take the work frame down. Counts that are negative
-    /// or past long's range are not counts either.</summary>
+    /// <summary>Credits past double's range parse as infinity; such a file is rejected rather than
+    /// yielding a total that cannot be serialized. Counts that are negative or past long's range
+    /// are not counts either. The frame never reads the file, so it cannot be broken by it.</summary>
     [Fact]
     public void NumbersThatAreNotTotalsCannotBreakTheFrame()
     {
@@ -196,8 +198,7 @@ public sealed class WorkBuddyUsageTests : IDisposable
              "byModel":[{"calls":-1,"total":1,"credit":-2,"model":"m"}]}
             """);
         Assert.Null(Read(_home)); // 1.5e308 twice is infinity: not a total to show
-        using (var doc = Frame(Store(showUsage: true)))
-            Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
+        using (var doc = Frame(Store(showUsage: true))) AssertNoFrameUsage(doc);
 
         Write($$"""
             {"byDay":[
@@ -263,22 +264,18 @@ public sealed class WorkBuddyUsageTests : IDisposable
         var cfg = Store(showUsage: false);
         Assert.False(cfg.Get().WorkBuddy.ShowUsage);
         using var doc = Frame(cfg);
-        // the block is null rather than an empty object: an empty object would read as "you used nothing".
-        // It rides inside the workbuddy block, where the panel reads it, not at the frame's root.
-        Assert.Equal(JsonValueKind.Null, doc.RootElement.GetProperty("workbuddy").GetProperty("usage").ValueKind);
+        AssertNoFrameUsage(doc);
     }
 
+    /// <summary>The aggregates are still parsed for callers that ask explicitly (Read above);
+    /// the frame never carries them, even with every switch on and a file on disk.</summary>
     [Fact]
-    public void TheSwitchOnCarriesTheAggregates()
+    public void TheFrameNeverCarriesTheAggregates()
     {
         Write(Doc(Today, "2026-12-01", "glm-5.3-flash", @"C:\Users\me\proj"));
 
         using var doc = Frame(Store(showUsage: true));
-        var usage = doc.RootElement.GetProperty("workbuddy").GetProperty("usage");
-        Assert.Equal(876, usage.GetProperty("today").GetProperty("calls").GetInt64());
-        Assert.Equal(100371128, usage.GetProperty("today").GetProperty("tokens").GetInt64());
-        Assert.Equal(886, usage.GetProperty("month").GetProperty("calls").GetInt64());
-        Assert.Equal("glm-5.3-flash", usage.GetProperty("models")[0].GetProperty("name").GetString());
+        AssertNoFrameUsage(doc);
     }
 
     /// <summary>A file being written by another program, bytes that are not a document, and
