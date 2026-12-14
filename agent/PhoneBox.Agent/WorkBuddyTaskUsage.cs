@@ -228,11 +228,17 @@ public static class WorkBuddyTaskUsage
     }
 
     /// <summary>The turn's own local date, or the pinned "today" when the timestamp is absent or
-    /// absurd. A future clock is not today and must not inflate the day's figure.</summary>
+    /// absurd. A future clock is not today and must not inflate the day's figure.
+    /// <para>The unit is decided by size, the way <see cref="SessionMonitor.TranscriptStampMs"/> does it:
+    /// WorkBuddy writes timestamps in Unix milliseconds, but nothing in the record pins the unit, and a
+    /// seconds-sized stamp read as milliseconds would file the turn in 1970 — every period but "all
+    /// time" would then report it as nothing. The boundary 1e11 is 1973-03-03 read as milliseconds and
+    /// 5138 read as seconds, so any real timestamp lands on the right side of it.</para></summary>
     private static string DayOf(JsonElement root, string today)
     {
         if (!root.TryGetProperty("timestamp", out var ts) || ts.ValueKind != JsonValueKind.Number
-            || !ts.TryGetInt64(out var ms) || ms <= 0) return today;
+            || !ts.TryGetInt64(out var raw) || raw <= 0) return today;
+        var ms = raw < 100_000_000_000L ? raw * 1000 : raw;
         try
         {
             var dt = DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime;

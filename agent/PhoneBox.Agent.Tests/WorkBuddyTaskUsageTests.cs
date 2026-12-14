@@ -250,6 +250,30 @@ public sealed class WorkBuddyTaskUsageTests : IDisposable
     }
 
     [Fact]
+    public void ASecondsTimestampIsScaledToMilliseconds()
+    {
+        // Nothing in a transcript record pins the timestamp's unit. A transcript that
+        // writes Unix seconds would otherwise be read as 1970 milliseconds: every turn
+        // falls out of today and this month, and the panel claims the task spent
+        // nothing. The unit is decided by size, as SessionMonitor's TranscriptStampMs
+        // does for the same field elsewhere.
+        const string sid = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+        var seconds = Ms("2026-12-14") / 1000;
+        Write(sid,
+            JsonSerializer.Serialize(new
+            {
+                type = "message", role = "assistant", timestamp = seconds,
+                providerData = new { model = "glm", rawUsage = new { total_tokens = 30, credit = 0.3 } },
+            }));
+
+        var u = Read(sid).Usage!;
+        Assert.Equal(30, u.Today.Tokens);
+        Assert.Equal(30, u.Month.Tokens);
+        Assert.Equal(30, u.AllTime.Tokens);
+        Assert.Equal(1, u.AllTime.Calls);
+    }
+
+    [Fact]
     public void AnUnreadableFolderDoesNotHideAnotherFoldersTranscript()
     {
         const string sid = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
