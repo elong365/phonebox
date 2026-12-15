@@ -96,7 +96,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Unit tests
-        run: dotnet test agent/PhoneBox.Agent.Tests --nologo
+        # Run test classes one at a time: the plugin tests write to the temp directory, and
+        # parallel classes occasionally hit a transient IOException (install.writeFailed) on
+        # the slower arm64 runner. The suite is ~8 minutes either way.
+        run: dotnet test agent/PhoneBox.Agent.Tests --nologo -- -maxCpuCount 1
       - name: Local packaging staging cleanup
         if: matrix.rid == 'win-x64'
         shell: pwsh
