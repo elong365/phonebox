@@ -657,7 +657,6 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
         // disabled read does — otherwise a stale page could answer until the stamp or TTL invalidates it.
         if (err is null && workbuddySessionsBefore && !cfg.Get().WorkBuddy.Sessions)
             WorkBuddyHistory.Forget();
-        // a removed page's picture goes with it, even when a new page in the same save is given its freed id
         if (err is null)
         {
             outputIcons.Cleanup(cfg.Get());
