@@ -916,10 +916,14 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
    red carries the white 9px text at a 4.83:1 contrast, where #ef4444 misses it. */
 .edition-badge { flex: 0 0 auto; padding: 1px 6px; border-radius: 8px; background: #3b82f6; color: #fff; font-size: 9px; font-weight: 600; letter-spacing: .04em; }
 .edition-badge.edition-cn { background: #dc2626; }
-/* The badge never shrinks and the title can (min-width: 0), so a narrow
-   column lets the badge eat the title's whole width — the title keeps a
-   few characters' worth before the ellipsis starts. */
-.sess .nm { min-width: 8ch; }
+/* The badge never shrinks and the name column can (min-width: 0),
+   so a narrow column lets the badge eat the name's whole width —
+   the column keeps a few characters' worth before the ellipsis
+   starts. The floor sits on .sess-main, not the name: a min-width
+   on the name alone is outgrown by its shrinkable parent, and the
+   name then draws across the duration and the badge. */
+.sess-main { min-width: 8ch; }
+.sess .nm { min-width: 0; }
 /* The edition filter between the headline and the session list: three small
    toggles (all / China Edition / Global Edition), shown only where the agent
    reports both editions installed (#1979). Reuses the row-dot palette. */
