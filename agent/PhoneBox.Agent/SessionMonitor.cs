@@ -61,7 +61,8 @@ public sealed record AgentSession(string Id, string Tool, string Name, string Pr
 ///  - GitHub Copilot (opt-in): app and CLI sessions from ~/.copilot/data.db and session-store.db; host and
 ///    running WSL distributions on Windows are independent switches, and titles are shared only when enabled
 /// </summary>
-public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigStore? config = null) : BackgroundService
+public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigStore? config = null,
+    PushStore? pushes = null) : BackgroundService
 {
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private readonly ConcurrentDictionary<string, (DateTime LastWrite, long Length, string Cwd, bool AutoReview)> _codexMetadata = new();
@@ -313,6 +314,13 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             list.AddRange(copilotRows);
             list.AddRange(wslRows);
             _pub = new(list, extraDirs);
+            // WorkBuddy's state changes become phone notifications from the
+            // snapshot just published; both telling switches stay off until the
+            // settings turn them on (with no PushStore — a plain test
+            // constructor — nothing is emitted).
+            if (pushes is not null)
+                try { WorkBuddyEvents.Watch(_pub.Sessions, config?.Get().WorkBuddy ?? new WorkBuddyConfig(), pushes, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()); }
+                catch (Exception ex) { log.LogDebug("workbuddy events: {Msg}", ex.Message); }
             ClaudeTranscript.Trim(list.Where(s => s.Tool == "claude").Select(s => s.Id["claude:".Length..]), config?.Get().Claude.ShareConversation ?? false);
             KiroTranscript.Trim(list.Where(s => s.Tool == "kiro").Select(s => s.Id["kiro:".Length..]), config?.Get().Kiro.ShareConversation ?? false);
             await Task.Delay(2000, ct);

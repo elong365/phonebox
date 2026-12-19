@@ -800,6 +800,15 @@ Both are per-chat facts about your own work, so both switches start off. `~/.wor
 holds API keys in plain text, and no part of PhoneBox reads it — not even the model names in it. The model names the
 per-task usage block below shows come from that task's own transcript, not from it.
 
+The turn-end notifications are their own pair of switches, both off by default: **Settings › General › WorkBuddy ›
+*Tell the phone when a watched chat's turn ends*** (completed or stopped) and *Wake the phone when a watched chat's
+turn fails*, and the first only works while **Show WorkBuddy sessions** is on too. They read nothing new — only the
+session rows the sessions switch already published — and go out over the phone's own notification channel, which
+stays on your USB or pinned Wi-Fi pairing and reaches no outside service. A notification names only the workspace's
+display name (the same name a session row shows with chat-title sharing off): no chat title is read for it, shared or
+not. Only a chat the agent saw turn busy and then reach its end is told about, once per state within a minute — a
+chat already finished when the agent first looked is never announced, and a state that cannot be judged says nothing.
+
 The per-task usage block in a WorkBuddy chat's details panel is gated by two switches: until both *Show
 token and credit totals in the session details* and **Show WorkBuddy sessions** are on, the phone's `/api/work/usage`
 request opens no transcript at all. With both on, the agent lists the transcript file names under

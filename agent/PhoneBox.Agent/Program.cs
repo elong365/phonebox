@@ -182,6 +182,9 @@ AddMonitor<QuotaMonitor>(builder.Services);
 AddMonitor<LlamaSwapMonitor>(builder.Services);
 AddMonitor<ProcessMonitor>(builder.Services);
 AddMonitor<SessionMonitor>(builder.Services);
+// the SessionMonitor takes the PushStore through DI (an optional parameter): the
+// WorkBuddy state-change notifications go out over the same channel the phone
+// already listens on, with the telling switches off until the settings turn them on
 AddMonitor<OpenCodeApprovals>(builder.Services);
 AddMonitor<VibeApprovals>(builder.Services);
 AddMonitor<FeedMonitor>(builder.Services);

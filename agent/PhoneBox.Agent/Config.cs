@@ -1145,6 +1145,19 @@ public sealed class WorkBuddyConfig
     /// <summary>Show WorkBuddy's live sessions on the AI sessions widget (off by default: sharing
     /// what you chat about is opt-in, like OpenCode's and Cursor's).</summary>
     public bool Sessions { get; set; }
+    /// <summary>Tell the phone when a watched chat's turn completes or is stopped: a notification
+    /// on the phone's own channel, the workspace's display name only — no chat title is read for
+    /// the events, shared or not. Only a chat the agent saw turn busy and then reach its end is
+    /// told about; a chat that was already finished when the agent first looked is not. Off by
+    /// default, and off while <see cref="Sessions"/> is off — no rows, nothing to tell about.
+    /// A hand-edited 0 reads as off rather than failing the whole file.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool NotifyFinished { get; set; }
+    /// <summary>Tell the phone when a watched chat's turn fails, like <see cref="NotifyFinished"/>
+    /// for completed ones: the failure wakes the phone (vibrate and screen), a completed one is
+    /// only a quiet note. Off by default, and off while <see cref="Sessions"/> is off.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool NotifyFailed { get; set; }
     /// <summary>Show each WorkBuddy chat's own task progress on the phone: how many of its tasks are done, the total,
     /// and the step running now. Off by default — a chat's task list is its plan, which says what you are working on,
     /// so it stays here until you ask for it (like the sessions themselves).</summary>
@@ -1499,7 +1512,7 @@ public sealed class RuleConfig : RuleCondition
     [JsonIgnore]
     public string? LoadProblem { get; set; }
 
-    public static readonly string[] Triggers = ["session-waiting", "session-busy", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
+    public static readonly string[] Triggers = ["session-waiting", "session-busy", "wb-status", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
         "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always", "discord-joined", "discord-left"];
     public static readonly string[] Actions = ["goto", "notify", "push", "shortcut", "night"];
 }

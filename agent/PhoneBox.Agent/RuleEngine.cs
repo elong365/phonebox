@@ -393,6 +393,18 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
                     || names.Any(n => s.Project.Contains(n, StringComparison.OrdinalIgnoreCase) || s.Tool.Equals(n, StringComparison.OrdinalIgnoreCase))));
                 return s is null ? (false, "") : (true, status == "waiting" ? $"{s.Project}: {s.WaitingFor ?? "needs you"}" : $"{s.Project} is working");
             }
+            case "wb-status":
+            {
+                // WorkBuddy's states as one trigger: the Match lists the states to react to
+                // ("completed|failed|stopped|busy|unknown"), any of them holds the rule; an
+                // empty Match defaults to failed — the state worth reacting to. The detail is
+                // the workspace's display name only, so a rule's notification never carries a
+                // chat title whatever the title switches say.
+                var wanted = names.Length == 0 ? ["failed"] : names.Select(n => n.ToLowerInvariant()).ToArray();
+                var s = sessions.Snapshot().FirstOrDefault(s => s.Tool == "workbuddy"
+                    && wanted.Contains(s.Status?.Trim().ToLowerInvariant()));
+                return s is null ? (false, "") : (true, $"{s.UntitledName ?? s.Project} is now {s.Status}");
+            }
             case "media-playing":
             {
                 var m = media.Snapshot();

@@ -28,7 +28,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nothing is remembered.",
       "s.workbuddy.alwaysForget": "Forget",
       "s.workbuddy.alwaysForgetAll": "Forget all",
-      "s.workbuddy.alwaysError": "Could not read or change the list of what is allowed always"
+      "s.workbuddy.alwaysError": "Could not read or change the list of what is allowed always",
+      "wbEvents.completed": "{name} finished",
+      "wbEvents.failed": "{name} failed",
+      "wbEvents.stopped": "{name} stopped",
+      "s.workbuddy.notifyFinished": "Tell the phone when a watched chat's turn ends (completed or stopped)",
+      "s.workbuddy.notifyFailed": "Wake the phone when a watched chat's turn fails"
     }
   },
   "tr": {
@@ -62,7 +67,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Hatırlanan bir şey yok.",
       "s.workbuddy.alwaysForget": "Unut",
       "s.workbuddy.alwaysForgetAll": "Tümünü unut",
-      "s.workbuddy.alwaysError": "Her zaman izin verilenler listesi okunamadı veya değiştirilemedi"
+      "s.workbuddy.alwaysError": "Her zaman izin verilenler listesi okunamadı veya değiştirilemedi",
+      "wbEvents.completed": "{name} tamamlandı",
+      "wbEvents.failed": "{name} başarısız oldu",
+      "wbEvents.stopped": "{name} durduruldu",
+      "s.workbuddy.notifyFinished": "İzlenen bir sohbetin turu bittiğinde telefonu haberdar et (tamamlandı veya durduruldu)",
+      "s.workbuddy.notifyFailed": "İzlenen bir sohbetin turu başarısız olduğunda telefonu uyandır"
     }
   },
   "de": {
@@ -96,7 +106,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nichts gemerkt.",
       "s.workbuddy.alwaysForget": "Vergessen",
       "s.workbuddy.alwaysForgetAll": "Alle vergessen",
-      "s.workbuddy.alwaysError": "Die Liste der immer erlaubten Anfragen konnte nicht gelesen oder geändert werden"
+      "s.workbuddy.alwaysError": "Die Liste der immer erlaubten Anfragen konnte nicht gelesen oder geändert werden",
+      "wbEvents.completed": "{name} fertig",
+      "wbEvents.failed": "{name} fehlgeschlagen",
+      "wbEvents.stopped": "{name} gestoppt",
+      "s.workbuddy.notifyFinished": "Das Telefon informieren, wenn ein beobachteter Chat seinen Durchlauf beendet (abgeschlossen oder gestoppt)",
+      "s.workbuddy.notifyFailed": "Das Telefon wecken, wenn ein beobachteter Chat fehlschlägt"
     }
   },
   "fr": {
@@ -130,7 +145,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Rien n'est mémorisé.",
       "s.workbuddy.alwaysForget": "Oublier",
       "s.workbuddy.alwaysForgetAll": "Tout oublier",
-      "s.workbuddy.alwaysError": "Impossible de lire ou de modifier la liste des autorisations permanentes"
+      "s.workbuddy.alwaysError": "Impossible de lire ou de modifier la liste des autorisations permanentes",
+      "wbEvents.completed": "{name} terminé",
+      "wbEvents.failed": "{name} a échoué",
+      "wbEvents.stopped": "{name} arrêté",
+      "s.workbuddy.notifyFinished": "Prévenir le téléphone quand une conversation suivie termine son tour (terminée ou arrêtée)",
+      "s.workbuddy.notifyFailed": "Réveiller le téléphone quand une conversation suivie échoue"
     }
   },
   "es": {
@@ -164,7 +184,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "No hay nada recordado.",
       "s.workbuddy.alwaysForget": "Olvidar",
       "s.workbuddy.alwaysForgetAll": "Olvidar todo",
-      "s.workbuddy.alwaysError": "No se pudo leer ni cambiar la lista de lo permitido siempre"
+      "s.workbuddy.alwaysError": "No se pudo leer ni cambiar la lista de lo permitido siempre",
+      "wbEvents.completed": "{name} terminó",
+      "wbEvents.failed": "{name} falló",
+      "wbEvents.stopped": "{name} detenido",
+      "s.workbuddy.notifyFinished": "Avisar al teléfono cuando un chat vigilado termina su turno (completado o detenido)",
+      "s.workbuddy.notifyFailed": "Despertar el teléfono cuando un chat vigilado falla"
     }
   },
   "it": {
@@ -198,7 +223,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nulla è memorizzato.",
       "s.workbuddy.alwaysForget": "Dimentica",
       "s.workbuddy.alwaysForgetAll": "Dimentica tutto",
-      "s.workbuddy.alwaysError": "Impossibile leggere o modificare l'elenco di ciò che è consentito sempre"
+      "s.workbuddy.alwaysError": "Impossibile leggere o modificare l'elenco di ciò che è consentito sempre",
+      "wbEvents.completed": "{name} completato",
+      "wbEvents.failed": "{name} non riuscito",
+      "wbEvents.stopped": "{name} interrotto",
+      "s.workbuddy.notifyFinished": "Avvisa il telefono quando una chat seguita termina il suo turno (completato o interrotto)",
+      "s.workbuddy.notifyFailed": "Sveglia il telefono quando una chat seguita fallisce"
     }
   },
   "pt": {
@@ -232,7 +262,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nada memorizado.",
       "s.workbuddy.alwaysForget": "Esquecer",
       "s.workbuddy.alwaysForgetAll": "Esquecer tudo",
-      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre"
+      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre",
+      "wbEvents.completed": "{name} terminou",
+      "wbEvents.failed": "{name} falhou",
+      "wbEvents.stopped": "{name} parado",
+      "s.workbuddy.notifyFinished": "Avisar o telefone quando uma conversa seguida termina a sua ronda (concluída ou parada)",
+      "s.workbuddy.notifyFailed": "Acordar o telefone quando uma conversa seguida falha"
     }
   },
   "pt-BR": {
@@ -266,7 +301,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nada lembrado.",
       "s.workbuddy.alwaysForget": "Esquecer",
       "s.workbuddy.alwaysForgetAll": "Esquecer tudo",
-      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre"
+      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre",
+      "wbEvents.completed": "{name} terminou",
+      "wbEvents.failed": "{name} falhou",
+      "wbEvents.stopped": "{name} parado",
+      "s.workbuddy.notifyFinished": "Avisar o telefone quando um chat acompanhado termina sua rodada (concluído ou parado)",
+      "s.workbuddy.notifyFailed": "Acordar o telefone quando um chat acompanhado falha"
     }
   },
   "ro": {
@@ -300,7 +340,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nu este reținut nimic.",
       "s.workbuddy.alwaysForget": "Uită",
       "s.workbuddy.alwaysForgetAll": "Uită tot",
-      "s.workbuddy.alwaysError": "Lista celor permise mereu nu a putut fi citită sau modificată"
+      "s.workbuddy.alwaysError": "Lista celor permise mereu nu a putut fi citită sau modificată",
+      "wbEvents.completed": "{name} s-a încheiat",
+      "wbEvents.failed": "{name} a eșuat",
+      "wbEvents.stopped": "{name} oprit",
+      "s.workbuddy.notifyFinished": "Spune telefonului când o conversație urmărită își încheie turul (completată sau oprită)",
+      "s.workbuddy.notifyFailed": "Trezește telefonul când o conversație urmărită eșuează"
     }
   },
   "nl": {
@@ -334,7 +379,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Er is niets onthouden.",
       "s.workbuddy.alwaysForget": "Vergeten",
       "s.workbuddy.alwaysForgetAll": "Alles vergeten",
-      "s.workbuddy.alwaysError": "De lijst van wat altijd is toegestaan kon niet worden gelezen of gewijzigd"
+      "s.workbuddy.alwaysError": "De lijst van wat altijd is toegestaan kon niet worden gelezen of gewijzigd",
+      "wbEvents.completed": "{name} voltooid",
+      "wbEvents.failed": "{name} mislukt",
+      "wbEvents.stopped": "{name} gestopt",
+      "s.workbuddy.notifyFinished": "Laat de telefoon weten wanneer een gevolgde chat zijn beurt eindigt (voltooid of gestopt)",
+      "s.workbuddy.notifyFailed": "Wake de telefoon wanneer een gevolgde chat mislukt"
     }
   },
   "pl": {
@@ -368,7 +418,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nic nie jest zapamiętane.",
       "s.workbuddy.alwaysForget": "Zapomnij",
       "s.workbuddy.alwaysForgetAll": "Zapomnij wszystko",
-      "s.workbuddy.alwaysError": "Nie udało się odczytać ani zmienić listy tego, co jest zawsze dozwolone"
+      "s.workbuddy.alwaysError": "Nie udało się odczytać ani zmienić listy tego, co jest zawsze dozwolone",
+      "wbEvents.completed": "{name} zakończono",
+      "wbEvents.failed": "{name} nie powiodło się",
+      "wbEvents.stopped": "{name} zatrzymano",
+      "s.workbuddy.notifyFinished": "Powiadom telefon, gdy obserwowana rozmowa zakończy przebieg (ukończona lub zatrzymana)",
+      "s.workbuddy.notifyFailed": "Obudź telefon, gdy obserwowana rozmowa zakończy się niepowodzeniem"
     }
   },
   "ru": {
@@ -402,7 +457,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Ничего не запомнено.",
       "s.workbuddy.alwaysForget": "Забыть",
       "s.workbuddy.alwaysForgetAll": "Забыть всё",
-      "s.workbuddy.alwaysError": "Не удалось прочитать или изменить список того, что разрешено всегда"
+      "s.workbuddy.alwaysError": "Не удалось прочитать или изменить список того, что разрешено всегда",
+      "wbEvents.completed": "{name}: готово",
+      "wbEvents.failed": "{name}: сбой",
+      "wbEvents.stopped": "{name}: остановлено",
+      "s.workbuddy.notifyFinished": "Сообщать телефону, когда отслеженный чат завершает ход (готово или остановлено)",
+      "s.workbuddy.notifyFailed": "Будить телефон, когда отслеженный чат завершился сбоем"
     }
   },
   "el": {
@@ -436,7 +496,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Δεν έχει απομνημονευτεί τίποτα.",
       "s.workbuddy.alwaysForget": "Διαγραφή",
       "s.workbuddy.alwaysForgetAll": "Διαγραφή όλων",
-      "s.workbuddy.alwaysError": "Δεν ήταν δυνατή η ανάγνωση ή η αλλαγή της λίστας όσων επιτρέπονται πάντα"
+      "s.workbuddy.alwaysError": "Δεν ήταν δυνατή η ανάγνωση ή η αλλαγή της λίστας όσων επιτρέπονται πάντα",
+      "wbEvents.completed": "{name}: ολοκληρώθηκε",
+      "wbEvents.failed": "{name}: απέτυχε",
+      "wbEvents.stopped": "{name}: διακόπηκε",
+      "s.workbuddy.notifyFinished": "Πες στο τηλέφωνο όταν μια παρακολουθούμενη κουβέντα τελειώσει τη σειρά της (ολοκληρώθηκε ή διακόπηκε)",
+      "s.workbuddy.notifyFailed": "Ξύπνα το τηλέφωνο όταν μια παρακολουθούμενη κουβέντα αποτύχει"
     }
   },
   "vi": {
@@ -470,7 +535,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Chưa ghi nhớ mục nào.",
       "s.workbuddy.alwaysForget": "Quên",
       "s.workbuddy.alwaysForgetAll": "Quên tất cả",
-      "s.workbuddy.alwaysError": "Không đọc hoặc thay đổi được danh sách những mục luôn cho phép"
+      "s.workbuddy.alwaysError": "Không đọc hoặc thay đổi được danh sách những mục luôn cho phép",
+      "wbEvents.completed": "{name} đã kết thúc",
+      "wbEvents.failed": "{name} thất bại",
+      "wbEvents.stopped": "{name} đã dừng",
+      "s.workbuddy.notifyFinished": "Báo cho điện thoại khi một cuộc trò chuyện đang theo dõi kết thúc lượt (hoàn thành hoặc đã dừng)",
+      "s.workbuddy.notifyFailed": "Đánh thức điện thoại khi một cuộc trò chuyện đang theo dõi thất bại"
     }
   },
   "zh": {
@@ -504,7 +574,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "没有记住任何内容。",
       "s.workbuddy.alwaysForget": "忘记",
       "s.workbuddy.alwaysForgetAll": "全部忘记",
-      "s.workbuddy.alwaysError": "无法读取或更改始终允许的列表"
+      "s.workbuddy.alwaysError": "无法读取或更改始终允许的列表",
+      "wbEvents.completed": "{name} 已完成",
+      "wbEvents.failed": "{name} 失败",
+      "wbEvents.stopped": "{name} 已停止",
+      "s.workbuddy.notifyFinished": "被监视的对话结束一轮时通知手机（完成或已停止）",
+      "s.workbuddy.notifyFailed": "被监视的对话一轮失败时唤醒手机"
     }
   },
   "ja": {
@@ -538,7 +613,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "記録されているものはありません。",
       "s.workbuddy.alwaysForget": "削除",
       "s.workbuddy.alwaysForgetAll": "すべて削除",
-      "s.workbuddy.alwaysError": "常に許可の一覧を読み取りまたは変更できませんでした"
+      "s.workbuddy.alwaysError": "常に許可の一覧を読み取りまたは変更できませんでした",
+      "wbEvents.completed": "{name} が完了しました",
+      "wbEvents.failed": "{name} が失敗しました",
+      "wbEvents.stopped": "{name} が停止しました",
+      "s.workbuddy.notifyFinished": "監視中のチャットのターンが終わったら電話に知らせる（完了または停止）",
+      "s.workbuddy.notifyFailed": "監視中のチャットのターンが失敗したら電話を起こす"
     }
   },
   "ko": {
@@ -572,7 +652,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "기억된 항목이 없습니다.",
       "s.workbuddy.alwaysForget": "삭제",
       "s.workbuddy.alwaysForgetAll": "모두 삭제",
-      "s.workbuddy.alwaysError": "항상 허용 목록을 읽거나 변경할 수 없습니다"
+      "s.workbuddy.alwaysError": "항상 허용 목록을 읽거나 변경할 수 없습니다",
+      "wbEvents.completed": "{name} 완료됨",
+      "wbEvents.failed": "{name} 실패",
+      "wbEvents.stopped": "{name} 중지됨",
+      "s.workbuddy.notifyFinished": "감시 중인 채팅의 턴이 끝나면 휴대폰에 알리기(완료 또는 중지)",
+      "s.workbuddy.notifyFailed": "감시 중인 채팅의 턴이 실패하면 휴대폰 깨우기"
     }
   },
   "id": {
@@ -606,7 +691,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Belum ada yang diingat.",
       "s.workbuddy.alwaysForget": "Lupakan",
       "s.workbuddy.alwaysForgetAll": "Lupakan semua",
-      "s.workbuddy.alwaysError": "Tidak dapat membaca atau mengubah daftar yang selalu diizinkan"
+      "s.workbuddy.alwaysError": "Tidak dapat membaca atau mengubah daftar yang selalu diizinkan",
+      "wbEvents.completed": "{name} selesai",
+      "wbEvents.failed": "{name} gagal",
+      "wbEvents.stopped": "{name} dihentikan",
+      "s.workbuddy.notifyFinished": "Beri tahu ke ponsel saat giliran obrolan yang dipantau berakhir (selesai atau dihentikan)",
+      "s.workbuddy.notifyFailed": "Bangunkan ponsel saat giliran obrolan yang dipantau gagal"
     }
   },
   "th": {
@@ -640,7 +730,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "ยังไม่มีสิ่งที่จดจำไว้",
       "s.workbuddy.alwaysForget": "ลืม",
       "s.workbuddy.alwaysForgetAll": "ลืมทั้งหมด",
-      "s.workbuddy.alwaysError": "ไม่สามารถอ่านหรือเปลี่ยนรายการที่อนุญาตเสมอได้"
+      "s.workbuddy.alwaysError": "ไม่สามารถอ่านหรือเปลี่ยนรายการที่อนุญาตเสมอได้",
+      "wbEvents.completed": "{name} เสร็จแล้ว",
+      "wbEvents.failed": "{name} ล้มเหลว",
+      "wbEvents.stopped": "{name} ถูกหยุด",
+      "s.workbuddy.notifyFinished": "บอกโทรศัพท์เมื่อรอบของแชทที่เฝ้าดูจบลง (เสร็จสิ้นหรือถูกหยุด)",
+      "s.workbuddy.notifyFailed": "ปลุกโทรศัพท์เมื่อรอบของแชทที่เฝ้าดูล้มเหลว"
     }
   },
   "uk": {
@@ -674,7 +769,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Нічого не запам'ятовано.",
       "s.workbuddy.alwaysForget": "Забути",
       "s.workbuddy.alwaysForgetAll": "Забути все",
-      "s.workbuddy.alwaysError": "Не вдалося прочитати або змінити список того, що дозволено завжди"
+      "s.workbuddy.alwaysError": "Не вдалося прочитати або змінити список того, що дозволено завжди",
+      "wbEvents.completed": "{name}: готово",
+      "wbEvents.failed": "{name}: збій",
+      "wbEvents.stopped": "{name}: зупинено",
+      "s.workbuddy.notifyFinished": "Повідомляти телефон, коли відстежений чат завершує хід (готово або зупинено)",
+      "s.workbuddy.notifyFailed": "Будити телефон, коли відстежений чат завершився збоєм"
     }
   },
   "hi": {
@@ -708,7 +808,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "कुछ भी याद नहीं रखा गया है।",
       "s.workbuddy.alwaysForget": "भूलें",
       "s.workbuddy.alwaysForgetAll": "सब भूलें",
-      "s.workbuddy.alwaysError": "हमेशा अनुमत सूची पढ़ी या बदली नहीं जा सकी"
+      "s.workbuddy.alwaysError": "हमेशा अनुमत सूची पढ़ी या बदली नहीं जा सकी",
+      "wbEvents.completed": "{name} पूरा हुआ",
+      "wbEvents.failed": "{name} विफल",
+      "wbEvents.stopped": "{name} रुका",
+      "s.workbuddy.notifyFinished": "जब कोई देखा जा रहा चैट अपना चरण पूरा करे तो फ़ोन को बताएँ (पूरा हुआ या रुका)",
+      "s.workbuddy.notifyFailed": "जब कोई देखा जा रहा चैट विफल हो तो फ़ोन जगाएँ"
     }
   },
   "cs": {
@@ -742,7 +847,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nic není zapamatováno.",
       "s.workbuddy.alwaysForget": "Zapomenout",
       "s.workbuddy.alwaysForgetAll": "Zapomenout vše",
-      "s.workbuddy.alwaysError": "Seznam vždy povoleného se nepodařilo přečíst ani změnit"
+      "s.workbuddy.alwaysError": "Seznam vždy povoleného se nepodařilo přečíst ani změnit",
+      "wbEvents.completed": "{name} dokončeno",
+      "wbEvents.failed": "{name} selhalo",
+      "wbEvents.stopped": "{name} zastaveno",
+      "s.workbuddy.notifyFinished": "Říct telefonu, když sledovaný chat ukončí svůj běh (dokončeno nebo zastaveno)",
+      "s.workbuddy.notifyFailed": "Vzbudit telefon, když sledovaný chat selže"
     }
   },
   "ar": {
@@ -776,7 +886,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "لا شيء محفوظ.",
       "s.workbuddy.alwaysForget": "نسيان",
       "s.workbuddy.alwaysForgetAll": "نسيان الكل",
-      "s.workbuddy.alwaysError": "تعذّرت قراءة قائمة المسموح دائمًا أو تغييرها"
+      "s.workbuddy.alwaysError": "تعذّرت قراءة قائمة المسموح دائمًا أو تغييرها",
+      "wbEvents.completed": "{name} اكتمل",
+      "wbEvents.failed": "{name} فشل",
+      "wbEvents.stopped": "{name} توقف",
+      "s.workbuddy.notifyFinished": "أخبر الهاتف عندما تنتهي جولة محادثة مراقَبة (اكتملت أو توقفت)",
+      "s.workbuddy.notifyFailed": "أيقظ الهاتف عندما تفشل جولة محادثة مراقَبة"
     }
   },
   "zh-Hant": {
@@ -810,7 +925,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "沒有記住任何內容。",
       "s.workbuddy.alwaysForget": "忘記",
       "s.workbuddy.alwaysForgetAll": "全部忘記",
-      "s.workbuddy.alwaysError": "無法讀取或變更始終允許的清單"
+      "s.workbuddy.alwaysError": "無法讀取或變更始終允許的清單",
+      "wbEvents.completed": "{name} 已完成",
+      "wbEvents.failed": "{name} 失敗",
+      "wbEvents.stopped": "{name} 已停止",
+      "s.workbuddy.notifyFinished": "被監視的對話結束一輪時通知手機（完成或已停止）",
+      "s.workbuddy.notifyFailed": "被監視的對話一輪失敗時喚醒手機"
     }
   },
   "fa": {
@@ -820,7 +940,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "چیزی ذخیره نشده است.",
       "s.workbuddy.alwaysForget": "فراموش کردن",
       "s.workbuddy.alwaysForgetAll": "فراموش کردن همه",
-      "s.workbuddy.alwaysError": "خواندن یا تغییر فهرست موارد همیشه مجاز ممکن نشد"
+      "s.workbuddy.alwaysError": "خواندن یا تغییر فهرست موارد همیشه مجاز ممکن نشد",
+      "wbEvents.completed": "{name} کامل شد",
+      "wbEvents.failed": "{name} ناموفق بود",
+      "wbEvents.stopped": "{name} متوقف شد",
+      "s.workbuddy.notifyFinished": "وقتی نوبت گفتگوی زیر نظر تمام شد به گوشی بگو (کامل یا متوقف)",
+      "s.workbuddy.notifyFailed": "وقتی نوبت گفتگوی زیر نظر شکست خورد گوشی را بیدار کن"
     },
     "panel": {
       "WorkBuddy history": "تاریخچه WorkBuddy",

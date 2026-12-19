@@ -2508,6 +2508,15 @@ export function handleNotify(d) {
   }
   if (d.wake && nightOn) { wakeUntil = Date.now() + 30_000; setNight(false); }
   undim();
+  // a WorkBuddy turn event speaks a key, not English prose: "wbEvents.completed|Report"
+  // carries the workspace's display name after the pipe, and this phone's dictionary
+  // says the words (a phone without the key shows the key — never a wrong fact)
+  if (typeof d.text === 'string' && d.text.startsWith('wbEvents.')) {
+    const pipe = d.text.indexOf('|');
+    const key = pipe < 0 ? d.text : d.text.slice(0, pipe);
+    const name = pipe < 0 ? '' : d.text.slice(pipe + 1);
+    d = { ...d, text: t(key, { name }) };
+  }
   // the computer's summary of notifications held back by its burst limit, in this phone's language
   if (d.source === 'computer' && Number.isInteger(d.more) && d.more > 0 && typeof d.app === 'string')
     d = { ...d, title: t('computerNotifications.more', { n: d.more, app: d.app }) };
