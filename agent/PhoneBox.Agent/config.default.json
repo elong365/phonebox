@@ -98,7 +98,7 @@
   // credit, plus the busiest models, read from one task's own transcript (numbers and model names only). Off by
   // default: spending is yours alone. Task-usage transcript reads need both this and "sessions" on; while
   // either is off those reads stop, but session discovery may still read transcript tails while "sessions" is on.
-  "workBuddy": { "sessions": false, "showProgress": false, "shareSessionTitles": false, "showUsage": false, "phoneApprovals": false, "answerElicitations": false, "onlyWhenAway": false, "timeoutSec": 90, "alwaysAllow": false, "alwaysCountdownSec": 10, "progressDetail": "off" },
+  "workBuddy": { "sessions": false, "showProgress": false, "shareSessionTitles": false, "showUsage": false, "phoneApprovals": false, "answerElicitations": false, "onlyWhenAway": false, "timeoutSec": 90, "alwaysAllow": false, "alwaysCountdownSec": 10, "progressDetail": "off", "elicitationQuickReplies": false, "elicitationTemplates": false, "elicitationDrafts": false },
   // App console widget (Windows): keys and dial bindings per app, matched by the focused window's process name.
   // "gameMode" (off) sends the keys as hardware scan codes, for games that ignore ordinary key events (#1647)
   "console": { "profiles": [], "gameMode": false },

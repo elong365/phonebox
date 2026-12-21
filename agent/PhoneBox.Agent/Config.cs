@@ -1191,6 +1191,22 @@ public sealed class WorkBuddyConfig
     /// the workspace); 0 arms it at once. A value that is not a number reads as 10 instead of failing the whole file.</summary>
     [JsonConverter(typeof(AlwaysCountdownSecJsonConverter))]
     public int AlwaysCountdownSec { get; set; } = 10;
+    /// <summary>FR-07: offer quick replies on elicitation cards — per-workspace predefined
+    /// answer texts the phone can pick from. Stored in the PhoneBox config directory, never
+    /// under ~/.workbuddy. Off by default, like everything here.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ElicitationQuickReplies { get; set; }
+    /// <summary>FR-07: save and match elicitation form templates — when a question matches a
+    /// saved template, the template's answer is offered as the first choice on the card.
+    /// Stored in the PhoneBox config directory, never under ~/.workbuddy. Off by default.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ElicitationTemplates { get; set; }
+    /// <summary>FR-07: save and restore elicitation drafts — a form that was not finished
+    /// (the card ran out or the phone was gone) is offered back with the previous answer
+    /// as a "Resume" option. The draft lives in the PhoneBox config directory, never under
+    /// ~/.workbuddy, and is cleared once answered. Off by default.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ElicitationDrafts { get; set; }
 }
 
 /// <summary>How far a session row itself draws a chat's step list: not at all (the details panel

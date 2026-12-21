@@ -25,6 +25,11 @@ internal static class WorkBuddyElicitation
     /// form that does not fit a card is left to WorkBuddy.</summary>
     internal const int MaxQuestion = 300, MaxLabel = 80, MaxOptions = 6;
 
+    /// <summary>The suffix on a draft's option label, telling the phone the choice
+    /// resumes a form that was not finished the last time it was asked. The phone
+    /// translates it; this is the English fallback.</summary>
+    internal const string Resume = "resume";
+
     internal static async Task<object?> HandleAsync(JsonElement input, ConfigStore cfg, ApprovalStore approvals,
         SessionMonitor sessions, CancellationToken aborted)
     {
@@ -80,14 +85,50 @@ internal static class WorkBuddyElicitation
         var project = row?.Name ?? "";
         var untitled = row?.UntitledName ?? project;
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        // FR-07: a draft from a form that was not finished the last time it was asked
+        // (the card ran out, or the phone was gone) is offered back as a "Resume"
+        // option, so a long typed answer is not lost to a missed card. The draft is
+        // the answer text only, keyed by the session and the question; it lives under
+        // the PhoneBox config directory, never under ~/.workbuddy, and is cleared the
+        // moment the form is answered again.
+        var draft = w.ElicitationDrafts ? WorkBuddyElicitationEnhance.ReadDraft(sessionId, question) : null;
+        // FR-07: a saved template whose question text matches is offered as the first
+        // choice, and the workspace's quick replies follow it — both only as options
+        // the phone can pick, never as an answer sent on their own.
+        var template = w.ElicitationTemplates ? WorkBuddyElicitationEnhance.MatchTemplate(question) : null;
+        var options = choices is { Count: > 0 } ? choices.ToList() : new List<ApprovalOption>();
+        if (w.ElicitationTemplates && template is { Length: > 0 } && options.Count < MaxOptions
+            && options.All(x => x.Value != template))
+            options.Insert(0, new ApprovalOption(template, template, null));
+        if (w.ElicitationQuickReplies && project.Length > 0)
+        {
+            foreach (var reply in WorkBuddyElicitationEnhance.QuickReplies(project))
+            {
+                if (options.Count >= MaxOptions) break; // a card offers at most MaxOptions choices
+                if (options.Any(x => x.Value == reply)) continue;
+                options.Add(new ApprovalOption(reply, reply, null));
+            }
+        }
+        if (draft is { Length: > 0 } && options.Count < MaxOptions
+            && options.All(x => x.Value != draft))
+            options.Add(new ApprovalOption(draft, draft + " · " + Resume, null));
         var a = new Approval(ApprovalStore.NewId(), "WorkBuddy", "", project,
             "", "WorkBuddy has a question", question, null,
             now, now + Math.Clamp(w.TimeoutSec, 10, 3600) * 1000L, "question",
-            Options: choices is { Count: > 0 } ? choices.ToArray() : null, Custom: choices is null,
+            Options: options.Count > 0 ? options.ToArray() : null, Custom: choices is null || options.Count == 0,
             UntitledProject: untitled);
         // no phone, or no answer in time: null, and the engine cancels the form
         var answer = await approvals.AskAsync(a, aborted);
-        if (answer is null) return null;
+        if (answer is null)
+        {
+            // FR-07: the form was not answered — the card ran out or the phone was
+            // gone. Nothing was typed on this computer (the answer never leaves the
+            // phone), so there is no text to save; a draft is only written when the
+            // phone sends one back through the draft endpoint. Marking the form as
+            // unfinished here is the phone's own memory, not this computer's.
+            return null;
+        }
+        if (w.ElicitationDrafts) WorkBuddyElicitationEnhance.ClearDraft(sessionId, question);
         var after = cfg.Get().WorkBuddy;
         if (!after.PhoneApprovals || !after.AnswerElicitations || !WorkBuddyHook.Allowed(cfg.Get()))
         {

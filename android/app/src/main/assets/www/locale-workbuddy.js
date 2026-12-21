@@ -29,6 +29,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Forget",
       "s.workbuddy.alwaysForgetAll": "Forget all",
       "s.workbuddy.alwaysError": "Could not read or change the list of what is allowed always"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "tr": {
@@ -63,6 +70,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Unut",
       "s.workbuddy.alwaysForgetAll": "Tümünü unut",
       "s.workbuddy.alwaysError": "Her zaman izin verilenler listesi okunamadı veya değiştirilemedi"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "de": {
@@ -97,6 +111,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Vergessen",
       "s.workbuddy.alwaysForgetAll": "Alle vergessen",
       "s.workbuddy.alwaysError": "Die Liste der immer erlaubten Anfragen konnte nicht gelesen oder geändert werden"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "fr": {
@@ -131,6 +152,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Oublier",
       "s.workbuddy.alwaysForgetAll": "Tout oublier",
       "s.workbuddy.alwaysError": "Impossible de lire ou de modifier la liste des autorisations permanentes"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "es": {
@@ -165,6 +193,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Olvidar",
       "s.workbuddy.alwaysForgetAll": "Olvidar todo",
       "s.workbuddy.alwaysError": "No se pudo leer ni cambiar la lista de lo permitido siempre"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "it": {
@@ -199,6 +234,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Dimentica",
       "s.workbuddy.alwaysForgetAll": "Dimentica tutto",
       "s.workbuddy.alwaysError": "Impossibile leggere o modificare l'elenco di ciò che è consentito sempre"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "pt": {
@@ -233,6 +275,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Esquecer",
       "s.workbuddy.alwaysForgetAll": "Esquecer tudo",
       "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "pt-BR": {
@@ -267,6 +316,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Esquecer",
       "s.workbuddy.alwaysForgetAll": "Esquecer tudo",
       "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "ro": {
@@ -301,6 +357,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Uită",
       "s.workbuddy.alwaysForgetAll": "Uită tot",
       "s.workbuddy.alwaysError": "Lista celor permise mereu nu a putut fi citită sau modificată"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "nl": {
@@ -335,6 +398,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Vergeten",
       "s.workbuddy.alwaysForgetAll": "Alles vergeten",
       "s.workbuddy.alwaysError": "De lijst van wat altijd is toegestaan kon niet worden gelezen of gewijzigd"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "pl": {
@@ -369,6 +439,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Zapomnij",
       "s.workbuddy.alwaysForgetAll": "Zapomnij wszystko",
       "s.workbuddy.alwaysError": "Nie udało się odczytać ani zmienić listy tego, co jest zawsze dozwolone"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "ru": {
@@ -403,6 +480,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Забыть",
       "s.workbuddy.alwaysForgetAll": "Забыть всё",
       "s.workbuddy.alwaysError": "Не удалось прочитать или изменить список того, что разрешено всегда"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "el": {
@@ -437,6 +521,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Διαγραφή",
       "s.workbuddy.alwaysForgetAll": "Διαγραφή όλων",
       "s.workbuddy.alwaysError": "Δεν ήταν δυνατή η ανάγνωση ή η αλλαγή της λίστας όσων επιτρέπονται πάντα"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "vi": {
@@ -471,6 +562,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Quên",
       "s.workbuddy.alwaysForgetAll": "Quên tất cả",
       "s.workbuddy.alwaysError": "Không đọc hoặc thay đổi được danh sách những mục luôn cho phép"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "zh": {
@@ -505,6 +603,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "忘记",
       "s.workbuddy.alwaysForgetAll": "全部忘记",
       "s.workbuddy.alwaysError": "无法读取或更改始终允许的列表"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "ja": {
@@ -539,6 +644,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "削除",
       "s.workbuddy.alwaysForgetAll": "すべて削除",
       "s.workbuddy.alwaysError": "常に許可の一覧を読み取りまたは変更できませんでした"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "ko": {
@@ -573,6 +685,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "삭제",
       "s.workbuddy.alwaysForgetAll": "모두 삭제",
       "s.workbuddy.alwaysError": "항상 허용 목록을 읽거나 변경할 수 없습니다"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "id": {
@@ -607,6 +726,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Lupakan",
       "s.workbuddy.alwaysForgetAll": "Lupakan semua",
       "s.workbuddy.alwaysError": "Tidak dapat membaca atau mengubah daftar yang selalu diizinkan"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "th": {
@@ -641,6 +767,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "ลืม",
       "s.workbuddy.alwaysForgetAll": "ลืมทั้งหมด",
       "s.workbuddy.alwaysError": "ไม่สามารถอ่านหรือเปลี่ยนรายการที่อนุญาตเสมอได้"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "uk": {
@@ -675,6 +808,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Забути",
       "s.workbuddy.alwaysForgetAll": "Забути все",
       "s.workbuddy.alwaysError": "Не вдалося прочитати або змінити список того, що дозволено завжди"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "hi": {
@@ -709,6 +849,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "भूलें",
       "s.workbuddy.alwaysForgetAll": "सब भूलें",
       "s.workbuddy.alwaysError": "हमेशा अनुमत सूची पढ़ी या बदली नहीं जा सकी"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "cs": {
@@ -743,6 +890,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "Zapomenout",
       "s.workbuddy.alwaysForgetAll": "Zapomenout vše",
       "s.workbuddy.alwaysError": "Seznam vždy povoleného se nepodařilo přečíst ani změnit"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "ar": {
@@ -777,6 +931,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "نسيان",
       "s.workbuddy.alwaysForgetAll": "نسيان الكل",
       "s.workbuddy.alwaysError": "تعذّرت قراءة قائمة المسموح دائمًا أو تغييرها"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "zh-Hant": {
@@ -811,6 +972,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "忘記",
       "s.workbuddy.alwaysForgetAll": "全部忘記",
       "s.workbuddy.alwaysError": "無法讀取或變更始終允許的清單"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     }
   },
   "fa": {
@@ -821,6 +989,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysForget": "فراموش کردن",
       "s.workbuddy.alwaysForgetAll": "فراموش کردن همه",
       "s.workbuddy.alwaysError": "خواندن یا تغییر فهرست موارد همیشه مجاز ممکن نشد"
+      "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
+      "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
+      "s.workbuddy.templates": "Offer saved form templates on WorkBuddy question cards: when a question matches a template, its answer is the first choice.",
+      "s.workbuddy.drafts": "Save and restore unfinished WorkBuddy forms: a form that was not answered is offered back with the previous answer as a resume option.",
+      "s.workbuddy.resume": "resume",
+      "s.workbuddy.elicitationError": "Could not read or change the elicitation enhancements"
     },
     "panel": {
       "WorkBuddy history": "تاریخچه WorkBuddy",
