@@ -247,8 +247,14 @@ public sealed class PluginStore
                 var hadOld = false;
                 if (PluginPackage.IsLink(new DirectoryInfo(target))) DeleteTree(target);
                 else if (Directory.Exists(target)) { Directory.Move(target, previous); hadOld = true; }
-                try { Directory.Move(staging, target); }
-                catch when (hadOld) { Directory.Move(previous, target); throw; }
+                // Retry the move up to 3 times: on the Windows ARM runner, Defender or the indexer
+                // occasionally races with a folder that was just written, and the move fails once.
+                for (var retry = 0; ; retry++)
+                {
+                    try { Directory.Move(staging, target); break; }
+                    catch when (retry < 2) { Thread.Sleep(200); }
+                    catch when (hadOld) { Directory.Move(previous, target); throw; }
+                }
                 if (hadOld) DeleteTree(previous);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
