@@ -55,6 +55,33 @@ line WorkBuddy wrote twice (an amended turn re-appended) is counted twice, becau
 carries no turn id to dedupe by. With the switch off the transcript is not opened for usage and
 the card is not drawn.
 
+## Context window monitoring
+
+With **Monitor context window usage** on (Settings › General › WorkBuddy, off by default), each
+WorkBuddy session row carries how full its context window is. The agent reads the session's own
+transcript — the same `.jsonl` the row itself is built from — and takes the newest
+`context-usage` record it finds in the file's tail (the same 64 KiB window the row itself reads).
+The record holds a single number: how many tokens the context window currently uses. A 128 KiB
+default window is assumed; the percentage is `contextTokens / 128K * 100`. When the window is
+80 % full the row carries a suggestion to start a new chat; at 95 % it warns the window is
+critically close to the limit. The record's category breakdown (system prompt, conversation,
+tools, MCP, skills) is read but not sent to the phone — only the total and the percentage leave.
+With the switch off the `context-usage` record is not read and the row carries no token fields.
+
+The switch needs **Show WorkBuddy sessions** on too: the percentage is drawn in a WorkBuddy
+row's details panel, and without rows the file is not opened.
+
+## Usage prediction
+
+**Usage prediction** (Settings › General › WorkBuddy, off by default) reads every task's
+transcript under `~/.workbuddy/projects/`, aggregates token usage by day, computes a linear
+trend over the last 30 days, and predicts when the quota will run out. Only three numbers
+leave each turn: its total tokens, its credit and the day it happened — no prompt, reply or
+tool output is copied, and no per-task or per-chat detail is kept. The prediction is shown
+as a card in the WorkBuddy settings section: the daily average, the trend direction, and
+the estimated days until exhaustion. A warning appears when exhaustion is within 7 days.
+With the switch off the transcripts are not opened for prediction and the card is not drawn.
+
 A row that is busy or unknown — for example, a chat whose status file does not say it has finished — does **not**
 show a finish or failed toast. The toast only fires when the WorkBuddy file carries a `status` or `outcome` of
 `completed`, `stopped` or `failed`. With WorkBuddy 5.11.3's files those fields are not written, so the rows say
@@ -130,3 +157,21 @@ If no phone is there, the time runs out (the same **time to answer** as the perm
 shape is not one PhoneBox reads, the hook prints no output: the engine treats an empty output as a malformed
 answer and cancels the form, the chat does not hang, and the model carries on as if no input had arrived —
 an unanswered card can never wedge the chat.
+
+### Quick replies, form templates and draft recovery
+
+Three more switches under Settings › General › WorkBuddy, all off by default, make the
+Elicitation form on the phone more useful:
+
+- **Quick replies** (`elicitationQuickReplies`): a list of common replies you can tap instead
+  of typing. Managed from the phone's WorkBuddy settings section.
+- **Form templates** (`elicitationTemplates`): when the question matches a saved keyword, the
+  template's answer is offered as the first choice.
+- **Draft recovery** (`elicitationDrafts`): if you start answering a form but the phone goes
+  away before you finish, the draft is saved and offered the next time the same form appears.
+  A "resume" label marks it.
+
+All three are stored in PhoneBox's own config directory, never under `~/.workbuddy`. The
+draft key is a hash of the session id and the question text — no question text is stored
+as-is. With all three off, the Elicitation form works exactly as it did before these
+switches existed.

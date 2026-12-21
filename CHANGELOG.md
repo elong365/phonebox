@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**WorkBuddy V4 — 生态扩展 (three features, off by default):**
+
+- **Elicitation 增强** ([#PR1](https://github.com/elong365/phonebox/pull/1), thanks @elong365): three new switches under Settings › General › WorkBuddy make the Elicitation form on the phone more useful. **Quick replies** (`elicitationQuickReplies`) offers a list of common replies you can tap instead of typing. **Form templates** (`elicitationTemplates`) matches the question against saved keywords and offers the template's answer as the first choice. **Draft recovery** (`elicitationDrafts`) saves a partial answer when the phone goes away and offers it the next time the same form appears, marked "resume". All three are stored in PhoneBox's own config directory, never under `~/.workbuddy`; the draft key is a hash of the session id and the question text.
+- **用量预测** ([#PR2](https://github.com/elong365/phonebox/pull/2), thanks @elong365): a new **Usage prediction** switch reads every task's transcript under `~/.workbuddy/projects/`, aggregates token usage by day, computes a linear trend over the last 30 days, and predicts when the quota will run out. Shown as a card in the WorkBuddy settings section; a warning appears when exhaustion is within 7 days. Only daily aggregates leave the computer — no per-task or per-chat detail.
+- **上下文监控** ([#PR3](https://github.com/elong365/phonebox/pull/3), thanks @elong365): a new **Monitor context window usage** switch reads each session's `context-usage` transcript record and reports how full the context window is. At 80 % the row suggests starting a new chat; at 95 % it warns the window is critically close. Only the token count and the percentage leave the file; the category breakdown stays on the computer.
+
 ## 0.11.8 — 2026-12-19
 
 **New widgets:** Numpad, in the Computer category: the 17 keys of a PC keypad, sent to the app in front. TrueNAS, in the Web & data category: a TrueNAS server's overview, pools, alerts and disks.

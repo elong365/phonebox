@@ -808,6 +808,22 @@ that looks like a local path is cut to its last part. Other chats' transcripts a
 for this block. These are that one task's own totals, counted only from its transcript. The parsed answer is held in
 memory and reused while the file's size, write time and the date stay unchanged; nothing is written to disk.
 
+The usage prediction block in the WorkBuddy settings section is gated by the **Usage prediction** switch (Settings ›
+General › WorkBuddy, off by default). With it on, the agent lists every transcript under
+`~/.workbuddy/projects/` and walks each one line by line, but only each assistant turn's total tokens,
+credit and the day it happened are kept — no prompt, reply, tool output or project path is kept or sent.
+The result is an aggregate over all tasks: the daily average, the linear trend and the estimated days
+until quota exhaustion. No per-task or per-chat detail leaves the computer. With the switch off the
+transcripts are not opened for prediction and the card is not drawn.
+
+The context window percentage in a WorkBuddy session row is gated by the **Monitor context window usage**
+switch (Settings › General › WorkBuddy, off by default). With it on, the agent reads the session's own
+transcript — the same `.jsonl` the row itself is built from — and takes the newest `context-usage`
+record from the file's tail (the same 64 KiB window the row itself reads). Only the `contextTokens`
+number and the computed percentage leave the file; the category breakdown (system prompt, conversation,
+tools, MCP, skills) is parsed but never sent to the phone. With the switch off the `context-usage`
+record is not read and the row carries no token fields.
+
 ## Connections made by default
 
 Each of these servers sees your IP address, like any web request. PhoneBox sends none of them an identifier for you
