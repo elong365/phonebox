@@ -1191,6 +1191,14 @@ public sealed class WorkBuddyConfig
     /// the workspace); 0 arms it at once. A value that is not a number reads as 10 instead of failing the whole file.</summary>
     [JsonConverter(typeof(AlwaysCountdownSecJsonConverter))]
     public int AlwaysCountdownSec { get; set; } = 10;
+    /// <summary>Monitor each WorkBuddy session's context window usage: how full the context is,
+    /// and a warning when it approaches the limit (80 % → "consider a new chat", 95 % → "critically
+    /// close"). Read from the session's own <c>context-usage</c> transcript records. Off by default —
+    /// context usage is yours alone, like the sessions and usage above. It needs <see cref="Sessions"/>
+    /// too: the numbers are drawn in a WorkBuddy row's details panel, and without rows the file is not read.</summary>
+    // a hand-edited "contextMonitor": 0 must read as off rather than fail the whole file
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ContextMonitor { get; set; }
 }
 
 /// <summary>How far a session row itself draws a chat's step list: not at all (the details panel

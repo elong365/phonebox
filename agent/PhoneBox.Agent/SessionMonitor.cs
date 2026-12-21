@@ -171,9 +171,10 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // read only while you share them (see ReadWorkBuddy). Both editions are read
                 // under the one switch; a chat belongs to the edition whose own files answer.
                 var wbTitles = config!.Get().WorkBuddy.ShareSessionTitles;
-                try { list.AddRange(ReadWorkBuddy(titles: wbTitles)); }
+                var wbContextMonitor = config!.Get().WorkBuddy.ContextMonitor;
+                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, contextMonitor: wbContextMonitor)); }
                 catch (Exception ex) { log.LogDebug("workbuddy sessions: {Kind}", ex.GetType().Name); }
-                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, edition: WorkBuddyEdition.Global)); }
+                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, contextMonitor: wbContextMonitor, edition: WorkBuddyEdition.Global)); }
                 catch (Exception ex) { log.LogDebug("workbuddy-ai sessions: {Kind}", ex.GetType().Name); }
             }
             // OpenCode sessions are off until Settings › General › "Show OpenCode sessions" is enabled; while off,
@@ -429,7 +430,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// heartbeat's word (busy, or unknown on a quiet one) standing.
     /// </summary>
     internal static IEnumerable<AgentSession> ReadWorkBuddy(string? homeDir = null, Func<int, bool>? isAlive = null, long? nowMs = null, bool titles = false,
-        WorkBuddyEdition? edition = null)
+        WorkBuddyEdition? edition = null, bool contextMonitor = false)
     {
         edition ??= WorkBuddyEdition.Cn;
         var home = homeDir ?? Home;
@@ -444,7 +445,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             seen.Add(session.Id[edition.IdPrefix.Length..]);
             yield return session;
         }
-        foreach (var session in ReadWorkBuddyTranscripts(home, now, seen, titles, edition))
+        foreach (var session in ReadWorkBuddyTranscripts(home, now, seen, titles, edition, contextMonitor))
             yield return session;
     }
 
@@ -618,7 +619,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// else — a tool call still open, a user message awaiting its reply, a transcript written within
     /// the last 90 s — reads busy. Nothing in the file is sent except what a row already carries.
     /// </summary>
-    private static IEnumerable<AgentSession> ReadWorkBuddyTranscripts(string home, long now, HashSet<string> skip, bool titles, WorkBuddyEdition edition)
+    private static IEnumerable<AgentSession> ReadWorkBuddyTranscripts(string home, long now, HashSet<string> skip, bool titles, WorkBuddyEdition edition, bool contextMonitor = false)
     {
         var root = Path.Combine(home, edition.Folder, "projects");
         if (!Directory.Exists(root)) yield break;
@@ -730,6 +731,25 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 var since = turnEnded && endedAt is { } e && e.At <= written && e.At >= now - windowMs
                     ? e.At
                     : written;
+                // FR-10: when the context monitor is on, the row also carries how full the chat's
+                // context window is, read from the transcript's newest context-usage record. The
+                // record is a count, not a sentence, so it rides the same opt-in as the usage
+                // numbers above — and it is read only while the switch is on, never otherwise.
+                long? contextTokens = null;
+                double? contextPercent = null;
+                if (contextMonitor && !oversized)
+                {
+                    try
+                    {
+                        if (WorkBuddyContextMonitor.ReadLatestContextUsage(file.FullName) is { } usage)
+                        {
+                            contextTokens = usage.ContextTokens;
+                            contextPercent = WorkBuddyContextMonitor.Compute(usage.ContextTokens, WorkBuddyContextMonitor.DefaultContextWindow).Percent;
+                        }
+                    }
+                    catch (Exception ex2) when (ex2 is IOException or UnauthorizedAccessException or JsonException)
+                    { /* the file can be appended to between the listing and the read */ }
+                }
                 session = new AgentSession(
                     Id: edition.IdPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project, UntitledName: untitled,
@@ -743,6 +763,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // Only a finished turn takes its Since from its own end.
                     WaitingFor: null, Since: since, StartedAt: 0,
                     Outcome: turnEnded ? (endOk ? "completed" : "failed") : null,
+                    TotalTokens: contextTokens, ContextPercent: contextPercent,
                     // no pid: this reader never saw the process, and a made-up one would be checked against a
                     // stranger's process (see ProcessMonitor, which names a process by the rows' pids).
                     // The row also carries no Recent flag: the status files' flag means "the feed
