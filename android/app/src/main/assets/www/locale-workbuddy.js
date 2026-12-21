@@ -28,7 +28,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nothing is remembered.",
       "s.workbuddy.alwaysForget": "Forget",
       "s.workbuddy.alwaysForgetAll": "Forget all",
-      "s.workbuddy.alwaysError": "Could not read or change the list of what is allowed always"
+      "s.workbuddy.alwaysError": "Could not read or change the list of what is allowed always",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -69,7 +69,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Hatırlanan bir şey yok.",
       "s.workbuddy.alwaysForget": "Unut",
       "s.workbuddy.alwaysForgetAll": "Tümünü unut",
-      "s.workbuddy.alwaysError": "Her zaman izin verilenler listesi okunamadı veya değiştirilemedi"
+      "s.workbuddy.alwaysError": "Her zaman izin verilenler listesi okunamadı veya değiştirilemedi",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -110,7 +110,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nichts gemerkt.",
       "s.workbuddy.alwaysForget": "Vergessen",
       "s.workbuddy.alwaysForgetAll": "Alle vergessen",
-      "s.workbuddy.alwaysError": "Die Liste der immer erlaubten Anfragen konnte nicht gelesen oder geändert werden"
+      "s.workbuddy.alwaysError": "Die Liste der immer erlaubten Anfragen konnte nicht gelesen oder geändert werden",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -151,7 +151,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Rien n'est mémorisé.",
       "s.workbuddy.alwaysForget": "Oublier",
       "s.workbuddy.alwaysForgetAll": "Tout oublier",
-      "s.workbuddy.alwaysError": "Impossible de lire ou de modifier la liste des autorisations permanentes"
+      "s.workbuddy.alwaysError": "Impossible de lire ou de modifier la liste des autorisations permanentes",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -192,7 +192,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "No hay nada recordado.",
       "s.workbuddy.alwaysForget": "Olvidar",
       "s.workbuddy.alwaysForgetAll": "Olvidar todo",
-      "s.workbuddy.alwaysError": "No se pudo leer ni cambiar la lista de lo permitido siempre"
+      "s.workbuddy.alwaysError": "No se pudo leer ni cambiar la lista de lo permitido siempre",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -233,7 +233,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nulla è memorizzato.",
       "s.workbuddy.alwaysForget": "Dimentica",
       "s.workbuddy.alwaysForgetAll": "Dimentica tutto",
-      "s.workbuddy.alwaysError": "Impossibile leggere o modificare l'elenco di ciò che è consentito sempre"
+      "s.workbuddy.alwaysError": "Impossibile leggere o modificare l'elenco di ciò che è consentito sempre",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -274,7 +274,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nada memorizado.",
       "s.workbuddy.alwaysForget": "Esquecer",
       "s.workbuddy.alwaysForgetAll": "Esquecer tudo",
-      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre"
+      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -315,7 +315,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nada lembrado.",
       "s.workbuddy.alwaysForget": "Esquecer",
       "s.workbuddy.alwaysForgetAll": "Esquecer tudo",
-      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre"
+      "s.workbuddy.alwaysError": "Não foi possível ler ou alterar a lista do que é permitido sempre",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -356,7 +356,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nu este reținut nimic.",
       "s.workbuddy.alwaysForget": "Uită",
       "s.workbuddy.alwaysForgetAll": "Uită tot",
-      "s.workbuddy.alwaysError": "Lista celor permise mereu nu a putut fi citită sau modificată"
+      "s.workbuddy.alwaysError": "Lista celor permise mereu nu a putut fi citită sau modificată",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -397,7 +397,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Er is niets onthouden.",
       "s.workbuddy.alwaysForget": "Vergeten",
       "s.workbuddy.alwaysForgetAll": "Alles vergeten",
-      "s.workbuddy.alwaysError": "De lijst van wat altijd is toegestaan kon niet worden gelezen of gewijzigd"
+      "s.workbuddy.alwaysError": "De lijst van wat altijd is toegestaan kon niet worden gelezen of gewijzigd",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -438,7 +438,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nic nie jest zapamiętane.",
       "s.workbuddy.alwaysForget": "Zapomnij",
       "s.workbuddy.alwaysForgetAll": "Zapomnij wszystko",
-      "s.workbuddy.alwaysError": "Nie udało się odczytać ani zmienić listy tego, co jest zawsze dozwolone"
+      "s.workbuddy.alwaysError": "Nie udało się odczytać ani zmienić listy tego, co jest zawsze dozwolone",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -479,7 +479,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Ничего не запомнено.",
       "s.workbuddy.alwaysForget": "Забыть",
       "s.workbuddy.alwaysForgetAll": "Забыть всё",
-      "s.workbuddy.alwaysError": "Не удалось прочитать или изменить список того, что разрешено всегда"
+      "s.workbuddy.alwaysError": "Не удалось прочитать или изменить список того, что разрешено всегда",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -520,7 +520,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Δεν έχει απομνημονευτεί τίποτα.",
       "s.workbuddy.alwaysForget": "Διαγραφή",
       "s.workbuddy.alwaysForgetAll": "Διαγραφή όλων",
-      "s.workbuddy.alwaysError": "Δεν ήταν δυνατή η ανάγνωση ή η αλλαγή της λίστας όσων επιτρέπονται πάντα"
+      "s.workbuddy.alwaysError": "Δεν ήταν δυνατή η ανάγνωση ή η αλλαγή της λίστας όσων επιτρέπονται πάντα",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -561,7 +561,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Chưa ghi nhớ mục nào.",
       "s.workbuddy.alwaysForget": "Quên",
       "s.workbuddy.alwaysForgetAll": "Quên tất cả",
-      "s.workbuddy.alwaysError": "Không đọc hoặc thay đổi được danh sách những mục luôn cho phép"
+      "s.workbuddy.alwaysError": "Không đọc hoặc thay đổi được danh sách những mục luôn cho phép",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -602,7 +602,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "没有记住任何内容。",
       "s.workbuddy.alwaysForget": "忘记",
       "s.workbuddy.alwaysForgetAll": "全部忘记",
-      "s.workbuddy.alwaysError": "无法读取或更改始终允许的列表"
+      "s.workbuddy.alwaysError": "无法读取或更改始终允许的列表",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -643,7 +643,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "記録されているものはありません。",
       "s.workbuddy.alwaysForget": "削除",
       "s.workbuddy.alwaysForgetAll": "すべて削除",
-      "s.workbuddy.alwaysError": "常に許可の一覧を読み取りまたは変更できませんでした"
+      "s.workbuddy.alwaysError": "常に許可の一覧を読み取りまたは変更できませんでした",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -684,7 +684,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "기억된 항목이 없습니다.",
       "s.workbuddy.alwaysForget": "삭제",
       "s.workbuddy.alwaysForgetAll": "모두 삭제",
-      "s.workbuddy.alwaysError": "항상 허용 목록을 읽거나 변경할 수 없습니다"
+      "s.workbuddy.alwaysError": "항상 허용 목록을 읽거나 변경할 수 없습니다",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -725,7 +725,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Belum ada yang diingat.",
       "s.workbuddy.alwaysForget": "Lupakan",
       "s.workbuddy.alwaysForgetAll": "Lupakan semua",
-      "s.workbuddy.alwaysError": "Tidak dapat membaca atau mengubah daftar yang selalu diizinkan"
+      "s.workbuddy.alwaysError": "Tidak dapat membaca atau mengubah daftar yang selalu diizinkan",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -766,7 +766,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "ยังไม่มีสิ่งที่จดจำไว้",
       "s.workbuddy.alwaysForget": "ลืม",
       "s.workbuddy.alwaysForgetAll": "ลืมทั้งหมด",
-      "s.workbuddy.alwaysError": "ไม่สามารถอ่านหรือเปลี่ยนรายการที่อนุญาตเสมอได้"
+      "s.workbuddy.alwaysError": "ไม่สามารถอ่านหรือเปลี่ยนรายการที่อนุญาตเสมอได้",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -807,7 +807,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Нічого не запам'ятовано.",
       "s.workbuddy.alwaysForget": "Забути",
       "s.workbuddy.alwaysForgetAll": "Забути все",
-      "s.workbuddy.alwaysError": "Не вдалося прочитати або змінити список того, що дозволено завжди"
+      "s.workbuddy.alwaysError": "Не вдалося прочитати або змінити список того, що дозволено завжди",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -848,7 +848,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "कुछ भी याद नहीं रखा गया है।",
       "s.workbuddy.alwaysForget": "भूलें",
       "s.workbuddy.alwaysForgetAll": "सब भूलें",
-      "s.workbuddy.alwaysError": "हमेशा अनुमत सूची पढ़ी या बदली नहीं जा सकी"
+      "s.workbuddy.alwaysError": "हमेशा अनुमत सूची पढ़ी या बदली नहीं जा सकी",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -889,7 +889,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "Nic není zapamatováno.",
       "s.workbuddy.alwaysForget": "Zapomenout",
       "s.workbuddy.alwaysForgetAll": "Zapomenout vše",
-      "s.workbuddy.alwaysError": "Seznam vždy povoleného se nepodařilo přečíst ani změnit"
+      "s.workbuddy.alwaysError": "Seznam vždy povoleného se nepodařilo přečíst ani změnit",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -930,7 +930,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "لا شيء محفوظ.",
       "s.workbuddy.alwaysForget": "نسيان",
       "s.workbuddy.alwaysForgetAll": "نسيان الكل",
-      "s.workbuddy.alwaysError": "تعذّرت قراءة قائمة المسموح دائمًا أو تغييرها"
+      "s.workbuddy.alwaysError": "تعذّرت قراءة قائمة المسموح دائمًا أو تغييرها",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -971,7 +971,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "沒有記住任何內容。",
       "s.workbuddy.alwaysForget": "忘記",
       "s.workbuddy.alwaysForgetAll": "全部忘記",
-      "s.workbuddy.alwaysError": "無法讀取或變更始終允許的清單"
+      "s.workbuddy.alwaysError": "無法讀取或變更始終允許的清單",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
@@ -988,7 +988,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.alwaysNone": "چیزی ذخیره نشده است.",
       "s.workbuddy.alwaysForget": "فراموش کردن",
       "s.workbuddy.alwaysForgetAll": "فراموش کردن همه",
-      "s.workbuddy.alwaysError": "خواندن یا تغییر فهرست موارد همیشه مجاز ممکن نشد"
+      "s.workbuddy.alwaysError": "خواندن یا تغییر فهرست موارد همیشه مجاز ممکن نشد",
       "s.workbuddy.quickReplies": "Offer quick replies on WorkBuddy question cards: per-workspace answer texts the phone can pick from.",
       "s.workbuddy.quickRepliesList": "Quick replies (workspace and text)",
       "s.workbuddy.quickRepliesNone": "No quick replies yet.",
