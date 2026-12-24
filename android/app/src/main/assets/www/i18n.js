@@ -17091,6 +17091,39 @@
     if (!PANEL[lang]) PANEL[lang] = {};
     Object.assign(PANEL[lang], { 'All': all, 'China Edition': cn, 'Global Edition': global });
   }
+  // The today card's five labels (Step 3, #852 / #2372): every language that has a PANEL table
+  // carries the words so the card reads naturally in the phone's UI language.
+  const WORKBUDDY_TODAY_PANEL = {
+    tr: ['Bugün', 'Görevler', 'Dosyalar', 'Eklendi', 'Kaldırıldı'],
+    de: ['Heute', 'Aufgaben', 'Dateien', 'Hinzugefügt', 'Entfernt'],
+    fr: ["Aujourd'hui", 'Tâches', 'Fichiers', 'Ajoutés', 'Supprimés'],
+    es: ['Hoy', 'Tareas', 'Archivos', 'Añadidos', 'Eliminados'],
+    it: ['Oggi', 'Attività', 'File', 'Aggiunte', 'Rimosse'],
+    pt: ['Hoje', 'Tarefas', 'Arquivos', 'Adicionadas', 'Removidas'],
+    'pt-BR': ['Hoje', 'Tarefas', 'Arquivos', 'Adicionadas', 'Removidas'],
+    ro: ['Astăzi', 'Sarcini', 'Fișiere', 'Adăugate', 'Eliminate'],
+    nl: ['Vandaag', 'Taken', 'Bestanden', 'Toegevoegd', 'Verwijderd'],
+    pl: ['Dzisiaj', 'Zadania', 'Pliki', 'Dodane', 'Usunięte'],
+    ru: ['Сегодня', 'Задачи', 'Файлы', 'Добавлено', 'Удалено'],
+    el: ['Σήμερα', 'Εργασίες', 'Αρχεία', 'Προστέθηκαν', 'Αφαιρέθηκαν'],
+    vi: ['Hôm nay', 'Nhiệm vụ', 'Tệp', 'Đã thêm', 'Đã xóa'],
+    zh: ['今天', '任务', '文件', '新增', '删除'],
+    ja: ['今日', 'タスク', 'ファイル', '追加', '削除'],
+    ko: ['오늘', '작업', '파일', '추가됨', '제거됨'],
+    id: ['Hari ini', 'Tugas', 'Berkas', 'Ditambahkan', 'Dihapus'],
+    th: ['วันนี้', 'งาน', 'ไฟล์', 'เพิ่ม', 'ลบ'],
+    uk: ['Сьогодні', 'Завдання', 'Файли', 'Додано', 'Видалено'],
+    hi: ['आज', 'कार्य', 'फ़ाइलें', 'जोड़े गए', 'हटाए गए'],
+    cs: ['Dnes', 'Úkoly', 'Soubory', 'Přidáno', 'Odebráno'],
+    ar: ['اليوم', 'المهام', 'الملفات', 'تمت الإضافة', 'تمت الإزالة'],
+    fa: ['امروز', 'وظایف', 'فایل‌ها', 'افزوده شده', 'حذف شده'],
+    'zh-Hant': ['今天', '任務', '檔案', '新增', '刪除'],
+  };
+  for (const [lang, [today, tasks, files, added, removed]] of Object.entries(WORKBUDDY_TODAY_PANEL)) {
+    if (lang === 'en') continue;
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'Today': today, 'Tasks': tasks, 'Files': files, 'Added': added, 'Removed': removed });
+  }
   const GUBA_CATALOG = {
     "en": {
       "Stock forum": "Stock forum",
