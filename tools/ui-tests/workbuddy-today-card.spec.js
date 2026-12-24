@@ -125,3 +125,19 @@ test('the card is drawn in the chosen language, not left in English', async ({ p
   await expect(card.locator('.wb-t-item').nth(2)).toContainText('Hinzugefügt');
   await expect(card.locator('.wb-t-item').nth(3)).toContainText('Entfernt');
 });
+
+test('the card is a named polite region for screen readers', async ({ page }) => {
+  await load(page);
+  await setToday(page, DAY);
+  const card = page.locator('.wb-today');
+  await expect(card).toHaveAttribute('role', 'region');
+  await expect(card).toHaveAttribute('aria-label', /WorkBuddy|Heute|Today/i);
+  await expect(card).toHaveAttribute('aria-live', 'polite');
+});
+
+test('the card stays out of the way when the switch is off', async ({ page }) => {
+  await load(page);
+  await setToday(page, null);
+  await expect(page.locator('.wb-today')).toBeEmpty();
+  await expect(page.locator('.wb-today')).toBeHidden();
+});

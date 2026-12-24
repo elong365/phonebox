@@ -1520,6 +1520,11 @@ W.sessions = {
     };
     paintEditions();
     const todayCard = h('div', 'wb-today');
+    // Screen readers get a named region that announces changes politely; the card is a status summary, not
+    // an interactive control, so no role=button or tabindex is added (TalkBack reads its text directly).
+    todayCard.setAttribute('role', 'region');
+    todayCard.setAttribute('aria-label', tp('WorkBuddy activity today'));
+    todayCard.setAttribute('aria-live', 'polite');
     // Thousands are rounded, not spelled out: the agent's real figure is 11334 lines, and five digits in a widget is
     // a number nobody reads at a glance. A count of lines is never exact in this card's purpose, so 11.3k is the whole
     // of what it needs to say — unlike the token counts, which use the same shape for the same reason.
