@@ -523,6 +523,10 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 if (Str(root, "kind") == "prewarm") continue;
                 var sessionId = Str(root, "sessionId");
                 var cwd = Str(root, "cwd") ?? "";
+                // the host daemon's session is not a chat (see IsWorkBuddyHostDaemon): dropped
+                // before the name is looked up, so the daemon's temp folder name never
+                // leaves as the row's name
+                if (IsWorkBuddyHostDaemon(cwd)) continue;
                 // the workspace's display name wins, then the chat's own title — the
                 // transcript's ai-title first (the word WorkBuddy wrote when it titled the
                 // chat), the sidebar snapshot second (it catches up on its own save cadence)
@@ -1266,6 +1270,16 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     // They are not the user's work, and each one that finished showed a "finished" toast on the phone (#275).
     internal static bool IsClaudeMemObserver(string cwd) =>
         (cwd.Replace('\\', '/').TrimEnd('/') + "/").Contains("/.claude-mem/observer-sessions/", StringComparison.OrdinalIgnoreCase);
+
+    // WorkBuddy 5.13's host registers a daemon session in ~/.workbuddy/sessions whose pid is the
+    // main WorkBuddy-app.exe process, whose session id is interactive-<pid>, and whose cwd is a
+    // temp folder under <temp>/workbuddy-host-cli/__workbuddy_cli_host__-<n>-<hash>. The process
+    // lives as long as the app does and its heartbeat stays fresh, and the session has no
+    // transcript, so its row read busy forever while the user ran nothing — it is not the
+    // user's work. Matching the daemon's own folder pair, not a suffix, keeps a real project
+    // that merely carries those words visible.
+    internal static bool IsWorkBuddyHostDaemon(string cwd) =>
+        cwd.Replace('\\', '/').TrimEnd('/').Contains("/workbuddy-host-cli/__workbuddy_cli_host__", StringComparison.OrdinalIgnoreCase);
 
     /// <param name="linuxAlive">For sessions running inside WSL (<paramref name="homeDir"/> is then the distro user's
     /// home on the \\wsl.localhost share): whether the Linux process with this PID and start time (the status file's

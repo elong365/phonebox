@@ -95,6 +95,35 @@ public sealed class WorkBuddySessionsTests : IDisposable
         Assert.Empty(SessionMonitor.ReadWorkBuddy(_home, pid => false, nowMs: 2001));
     }
 
+    /// <summary>WorkBuddy 5.13's host registers a daemon session whose cwd is a temp folder
+    /// under workbuddy-host-cli and whose pid (the app's main process) stays alive with a
+    /// fresh heartbeat while nothing runs: the row read busy forever, so it is dropped
+    /// whatever the pid and heartbeat say. A real chat's row is not touched.</summary>
+    [Fact]
+    public void HostDaemonSessionsAreDropped()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
+        // the daemon's own status file, as WorkBuddy 5.13 writes it on Windows
+        File.WriteAllText(Path.Combine(dir.FullName, "37.json"), """
+            {"pid":37,"kind":"interactive","sessionId":"interactive-37",
+             "cwd":"C:\\Users\\u\\AppData\\Local\\Temp\\workbuddy-host-cli\\__workbuddy_cli_host__-3-364946f6",
+             "startedAt":100,"lastHeartbeat":200}
+            """);
+        // a real chat's file, next to the daemon's, must still answer
+        File.WriteAllText(Path.Combine(dir.FullName, "38.json"), """
+            {"pid":38,"kind":"interactive","sessionId":"real-chat","cwd":"/work/project",
+             "startedAt":100,"lastHeartbeat":200}
+            """);
+        // the pid is alive and the heartbeat is fresh: the daemon row is dropped anyway
+        var rows = SessionMonitor.ReadWorkBuddy(_home, pid => true, nowMs: 201).ToDictionary(s => s.Id);
+        Assert.DoesNotContain("workbuddy:interactive-37", rows.Keys);
+        Assert.Equal("busy", rows["workbuddy:real-chat"].Status);
+        // even a heartbeat long gone, the daemon's folder alone decides
+        Assert.DoesNotContain(SessionMonitor.ReadWorkBuddy(_home, pid => true, nowMs: 90_201),
+            s => s.Id == "workbuddy:interactive-37");
+        Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => true, nowMs: 90_201));
+    }
+
     [Fact]
     public void LiveHeartbeatWithOutcomeReadsBusyUntilTheTurnEnds()
     {
