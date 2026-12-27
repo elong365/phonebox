@@ -29,9 +29,10 @@ public static class WorkBuddyDaily
 
     // Parsed files are kept by their write time and length, the same stamp WorkBuddyChanges
     // keeps, so a recount after <see cref="Rescan"/> re-reads nothing that has not moved. Each
-    // edition owns its own cache and eviction queue (FilesByEdition): a Global scan evicting CN
-    // entries would make the next CN pass read them again and exhaust its budget, so a home over
-    // the read limit could never finish counting.
+    // edition owns its own cache and eviction queue (FilesByEdition): the two editions never
+    // evict each other's entries, so a Global scan cannot make the next CN pass read its files
+    // again and exhaust its read budget. A single edition with more than MaxCachedFiles eligible
+    // files can still evict entries a walk needs and stay capped; that limit predates this split.
     private const long MaxRecordBytes = 4 * 1024 * 1024;
     private const int MaxCachedFiles = 512;
 

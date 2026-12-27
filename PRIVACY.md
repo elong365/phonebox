@@ -945,7 +945,9 @@ for the machine and once per edition. Only those five numbers (the four totals a
 reach the phone: no task subject, no file path or name, and no folder is ever carried. A file last written before
 midnight is skipped with one stat, a file over 4 MB is skipped unread, and one pass reads at most 300 files per
 edition (up to 600 across both in one refresh) —
-past that the counts carry a "+" and the next pass finishes the walk; nothing is written to disk.
+past that the counts carry a "+" and the next pass continues the walk; nothing is written to disk. Each edition keeps
+its own cache of at most 512 parsed files (kept by write time and length), so an edition with more eligible files than
+that can keep re-reading some and leave the "+" on its counts.
 
 The per-task usage block in a WorkBuddy chat's details panel is gated by two switches: until both *Show
 token and credit totals in the session details* and **Show WorkBuddy sessions** are on, the phone's `/api/work/usage`

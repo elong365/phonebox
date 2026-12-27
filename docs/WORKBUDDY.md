@@ -24,7 +24,8 @@ WorkBuddy chats. It needs **both** *Show WorkBuddy sessions* and *Show today's t
 folders as the per-chat answers (`~/.workbuddy/tasks` and `~/.workbuddy/changes-index`, plus the international
 edition's folders under `~/.workbuddy-ai`). A file last written before midnight is skipped with one stat, a file
 over 4 MB is skipped unread, and one pass reads at most 300 files per edition — past that the counts carry a "+" and the next
-pass finishes the walk over the files not yet parsed. Each edition is counted on its own and sent beside the machine
+pass continues the walk over the files not yet parsed (each edition caches at most 512 parsed files, so more eligible
+files than that can leave the "+" on). Each edition is counted on its own and sent beside the machine
 total, so on a machine running both the edition filter's China / Global chips show that edition's card (and the
 headline counts only its rows). Only the five numbers reach the
 phone: no task subject, no file path or name, and no folder is ever carried.
