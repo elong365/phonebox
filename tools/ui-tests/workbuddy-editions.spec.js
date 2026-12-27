@@ -27,8 +27,8 @@ async function load(page, language = 'en') {
 // into D.work is overwritten before an assertion can read it. We answer
 // every poll with our frame instead; `editions` mirrors
 // D.work.workbuddy.editions (undefined = an older agent's frame without it).
-async function setWork(page, editions) {
-  await page.evaluate((editions) => {
+async function setWork(page, editions, today) {
+  await page.evaluate(({ editions, today }) => {
     const real = window.fetch;
     window.fetch = async (...args) => {
       const path = new URL(String(args[0]), location.href).pathname;
@@ -44,10 +44,11 @@ async function setWork(page, editions) {
         ],
         github: { user: null, notifications: 0, reviewRequests: [], myPrs: [], error: null },
         workbuddy: { installed: true, approvals: false, sessions: true, ...(editions ? { editions } : {}) },
+        ...(today ? { today } : {}),
       };
       return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
     };
-  }, editions);
+  }, { editions, today });
   // two poll cycles: the panel reads /api/work every 3 s
   await page.waitForTimeout(6000);
 }
@@ -103,4 +104,64 @@ test('the filter narrows the list and All brings every row back', async ({ page 
   await expect(page.locator('button.sess', { hasText: 'cn task' })).toHaveCount(1);
   await expect(page.locator('button.sess', { hasText: 'gl task' })).toHaveCount(1);
   await expect(page.locator('button.sess', { hasText: 'api-gateway' })).toHaveCount(1);
+});
+
+// The day's card and the headline are answered by the same edition the list is: a machine whose
+// work today is all in one edition must not read the merged machine total under the other
+// edition's chip. The frame carries the split the agent sends: today.cn / today.global, each
+// with its own live count; the top-level numbers are the machine total for "All".
+const SHARED = { tasksDone: 4, files: 2, additions: 17, deletions: 0, live: 2, capped: false };
+
+test('the today card and the headline follow the edition filter', async ({ page }) => {
+  await load(page);
+  await setWork(page, ['cn', 'global'], {
+    ...SHARED,
+    cn: { ...SHARED, live: 1 },
+    global: { tasksDone: 0, files: 0, additions: 0, deletions: 0, live: 0, capped: false },
+  });
+  const card = page.locator('.wb-today');
+  const headline = page.locator('.w-sum');
+  // All: the machine total, every row counted (the CN chat and Claude are working, the Global one is finished)
+  await expect(card.locator('.wb-t-item').nth(0)).toContainText('4');
+  await expect(card.locator('.wb-t-live')).toHaveText('2 working');
+  await expect(headline).toHaveText('2 working · 1 finished');
+
+  // China Edition: the CN figures, and the headline counts the CN row only
+  await page.locator('.wb-edition[data-edition="cn"]').click();
+  await expect(card.locator('.wb-t-item').nth(0)).toContainText('4');
+  await expect(card.locator('.wb-t-item').nth(2)).toContainText('+17');
+  await expect(card.locator('.wb-t-live')).toHaveText('1 working');
+  await expect(headline).toHaveText('1 working');
+  await expect(page.locator('button.sess')).toHaveCount(1);
+
+  // Global Edition: no WorkBuddy work today and no chat working — the card shows its own zeroes
+  // (not the CN numbers) and the head drops the live line; the headline counts the Global row only
+  await page.locator('.wb-edition[data-edition="global"]').click();
+  await expect(card.locator('.wb-t-item')).toHaveCount(4);
+  await expect(card.locator('.wb-t-item').nth(0)).toContainText('0');
+  await expect(card.locator('.wb-t-item').nth(1)).toContainText('0');
+  await expect(card.locator('.wb-t-item').nth(2)).toContainText('+0');
+  await expect(card.locator('.wb-t-item').nth(3)).toContainText('−0');
+  await expect(card.locator('.wb-t-live')).toHaveCount(0);
+  await expect(headline).toHaveText('1 finished');
+  await expect(page.locator('button.sess')).toHaveCount(1);
+
+  // All again: back to the machine total
+  await page.locator('.wb-edition[data-edition="all"]').click();
+  await expect(card.locator('.wb-t-item').nth(0)).toContainText('4');
+  await expect(card.locator('.wb-t-live')).toHaveText('2 working');
+  await expect(headline).toHaveText('2 working · 1 finished');
+});
+
+test('an older agent without the per-edition split keeps the merged card under every chip', async ({ page }) => {
+  await load(page);
+  // no cn / global blocks: the frame is from an agent before the split. The card falls back to the
+  // merged numbers rather than going blank or guessing a share.
+  await setWork(page, ['cn', 'global'], SHARED);
+  await page.locator('.wb-edition[data-edition="global"]').click();
+  const card = page.locator('.wb-today');
+  await expect(card.locator('.wb-t-item').nth(0)).toContainText('4');
+  await expect(card.locator('.wb-t-live')).toHaveText('2 working');
+  // the headline is filtered on the phone alone, so it still follows the chip
+  await expect(page.locator('.w-sum')).toHaveText('1 finished');
 });

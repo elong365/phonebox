@@ -295,6 +295,130 @@ public sealed class WorkBuddyDailyTests : IDisposable
         Assert.Equal(0, WorkBuddyDaily.Read(_home, Noon.AddDays(1)).TasksDone);
     }
 
+    /// <summary>Each edition is summed from its own folders: the CN numbers never contain a Global record and the other
+    /// way round, and the merged read stays what the "all" view shows.</summary>
+    [Fact]
+    public void EachEditionIsSummedFromItsOwnFolder()
+    {
+        ChatIn(".workbuddy", "cn-chat", ("completed", At(Noon)));
+        Change("cn-chat", Entry(At(Noon), 2, 30, 4));
+        ChatIn(".workbuddy-ai", "gl-chat", ("completed", At(Noon)), ("completed", At(Noon)));
+        ChangeIn(".workbuddy-ai", "gl-chat", Entry(At(Noon), 3, 100, 10));
+
+        var cn = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon);
+        Assert.Equal((1, 2, 30L, 4L), (cn.TasksDone, cn.Files, cn.Additions, cn.Deletions));
+        var global = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, _home, Noon);
+        Assert.Equal((2, 3, 100L, 10L), (global.TasksDone, global.Files, global.Additions, global.Deletions));
+
+        // the merged read is both folders together, unchanged from what the card showed before the split
+        var all = WorkBuddyDaily.Read(_home, Noon);
+        Assert.Equal((3, 5, 130L, 14L), (all.TasksDone, all.Files, all.Additions, all.Deletions));
+    }
+
+    /// <summary>A single-edition machine (the CN folder alone) reads its own numbers and a plain zero for the edition
+    /// it does not run — no crash, no borrowed count.</summary>
+    [Fact]
+    public void AMissingEditionsFolderReadsAsNothingDone()
+    {
+        Chat("cn-chat", ("completed", At(Noon)));
+        Assert.Equal(1, WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon).TasksDone);
+        Assert.Equal(0, WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, _home, Noon).TasksDone);
+        Assert.Equal(0, WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, _home, Noon).Files);
+    }
+
+    /// <summary>One edition's cache slot never answers for the other: a Global record landing after the CN read has to
+    /// show up in the next Global read, and the CN answer must not carry it.</summary>
+    [Fact]
+    public void OneEditionsCacheDoesNotAnswerForTheOther()
+    {
+        Change("cn-chat", Entry(At(Noon), 1, 1, 0));
+        Assert.Equal(1, WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon).Files);
+
+        ChangeIn(".workbuddy-ai", "gl-chat", Entry(At(Noon), 4, 40, 0));
+        Assert.Equal(4, WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, _home, Noon).Files);
+        Assert.Equal(1, WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon).Files);
+    }
+
+    /// <summary>The read limit counts per edition: a CN home over the limit marks cn.capped while a small Global
+    /// folder stays uncapped, so the "+" says where the short count is.</summary>
+    [Fact]
+    public void TheReadLimitIsCountedPerEdition()
+    {
+        for (var i = 0; i <= WorkBuddyDaily.MaxReadsPerPass; i++)
+            Change("cn-" + i, Entry(At(Noon), 1, 1, 0));
+        ChangeIn(".workbuddy-ai", "gl-chat", Entry(At(Noon), 2, 20, 0));
+
+        var cn = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon);
+        var global = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, _home, Noon);
+        Assert.True(cn.Capped);
+        Assert.False(global.Capped);
+        Assert.Equal(2, global.Files);
+    }
+
+    /// <summary>The work frame carries each edition's own card beside the machine total, including each edition's own
+    /// live count, under the camelCase names the phone reads: today.cn / today.global with tasksDone, files, additions,
+    /// deletions, live, capped.</summary>
+    [Fact]
+    public void TheCardCarriesEachEditionsOwnShare()
+    {
+        var noon = DateTime.Now.Date.AddHours(12);
+        Chat("cn-chat", ("completed", At(noon)));
+        Change("cn-chat", Entry(At(noon), 2, 30, 4));
+        ChatIn(".workbuddy-ai", "gl-chat", ("completed", At(noon)), ("completed", At(noon)));
+        ChangeIn(".workbuddy-ai", "gl-chat", Entry(At(noon), 3, 100, 10));
+        var cfg = new ConfigStore(ConfigFile(showToday: true));
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg)
+        {
+            Sessions = [Row("busy"), Row("shell"), Row("waiting"), Row("completed"), Row("busy", "workbuddy-ai:gl-task")],
+        };
+
+        var today = TodayOf(WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home));
+
+        // the machine total is still the sum of both editions, for the "All" view
+        Assert.Equal(3, today.GetProperty("tasksDone").GetInt32());
+        Assert.Equal(5, today.GetProperty("files").GetInt32());
+        Assert.Equal(130, today.GetProperty("additions").GetInt64());
+        Assert.Equal(14, today.GetProperty("deletions").GetInt64());
+        Assert.Equal(3, today.GetProperty("live").GetInt32()); // two CN chats + one Global chat working
+
+        var cn = today.GetProperty("cn");
+        Assert.Equal(1, cn.GetProperty("tasksDone").GetInt32());
+        Assert.Equal(2, cn.GetProperty("files").GetInt32());
+        Assert.Equal(30, cn.GetProperty("additions").GetInt64());
+        Assert.Equal(4, cn.GetProperty("deletions").GetInt64());
+        Assert.Equal(2, cn.GetProperty("live").GetInt32()); // busy + shell; waiting and completed are not working
+        Assert.False(cn.GetProperty("capped").GetBoolean());
+
+        var gl = today.GetProperty("global");
+        Assert.Equal(2, gl.GetProperty("tasksDone").GetInt32());
+        Assert.Equal(3, gl.GetProperty("files").GetInt32());
+        Assert.Equal(100, gl.GetProperty("additions").GetInt64());
+        Assert.Equal(10, gl.GetProperty("deletions").GetInt64());
+        Assert.Equal(1, gl.GetProperty("live").GetInt32());
+        Assert.False(gl.GetProperty("capped").GetBoolean());
+    }
+
+    /// <summary>A machine with no Global folder still gets a zeroed global block and the CN block with its own numbers:
+    /// the phone filters by the same fields on a dual-edition machine whose Global edition simply has no work today.</summary>
+    [Fact]
+    public void AnEditionWithNoWorkStillArrivesAsZeroes()
+    {
+        var noon = DateTime.Now.Date.AddHours(12);
+        Chat("cn-chat", ("completed", At(noon)));
+        Change("cn-chat", Entry(At(noon), 2, 30, 4));
+        var cfg = new ConfigStore(ConfigFile(showToday: true));
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, cfg) { Sessions = [Row("busy")] };
+
+        var today = TodayOf(WorkFeed.Build(monitor, GitHub(), cfg.Get().WorkBuddy, homeDir: _home));
+        var gl = today.GetProperty("global");
+        Assert.Equal(0, gl.GetProperty("tasksDone").GetInt32());
+        Assert.Equal(0, gl.GetProperty("files").GetInt32());
+        Assert.Equal(0, gl.GetProperty("additions").GetInt64());
+        Assert.Equal(0, gl.GetProperty("deletions").GetInt64());
+        Assert.Equal(0, gl.GetProperty("live").GetInt32());
+        Assert.False(gl.GetProperty("capped").GetBoolean());
+    }
+
     /// <summary>One config file per test: ConfigStore watches the path, so a shared one would leak settings between
     /// tests that run in parallel.</summary>
     private string ConfigFile(bool showToday)
@@ -311,18 +435,22 @@ public sealed class WorkBuddyDailyTests : IDisposable
     /// <summary>Midnight of the day a local time falls on, so a test can name the moments either side of it.</summary>
     private static DateTime Midnight(DateTime local) => local.Date;
 
-    private void Chat(string sessionId, params (string Status, long At)[] tasks)
+    private void Chat(string sessionId, params (string Status, long At)[] tasks) => ChatIn(".workbuddy", sessionId, tasks);
+
+    private void ChatIn(string folder, string sessionId, params (string Status, long At)[] tasks)
     {
-        var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "tasks", sessionId)).FullName;
+        var dir = Directory.CreateDirectory(Path.Combine(_home, folder, "tasks", sessionId)).FullName;
         for (var i = 0; i < tasks.Length; i++)
             File.WriteAllText(Path.Combine(dir, (i + 1) + ".json"), $$"""
                 {"subject":"step {{i + 1}}","status":"{{tasks[i].Status}}","id":"{{i + 1}}","updatedAt":{{tasks[i].At}}}
                 """);
     }
 
-    private void Change(string conversationId, params string[] entries)
+    private void Change(string conversationId, params string[] entries) => ChangeIn(".workbuddy", conversationId, entries);
+
+    private void ChangeIn(string folder, string conversationId, params string[] entries)
     {
-        var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "changes-index")).FullName;
+        var dir = Directory.CreateDirectory(Path.Combine(_home, folder, "changes-index")).FullName;
         File.WriteAllText(Path.Combine(dir, conversationId + ".json"),
             "{\"version\":2,\"changes\":[" + string.Join(",", entries) + "]}");
     }
@@ -335,6 +463,9 @@ public sealed class WorkBuddyDailyTests : IDisposable
 
     private static AgentSession Row(string status) =>
         new("workbuddy:chat-" + status, "workbuddy", "chat", "project", status, null, 0, 0);
+
+    private static AgentSession Row(string status, string id) =>
+        new(id, "workbuddy", "chat", "project", status, null, 0, 0);
 
     private static GitHubMonitor GitHub() => new(NullLogger<GitHubMonitor>.Instance);
 

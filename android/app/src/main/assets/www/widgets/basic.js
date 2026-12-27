@@ -2172,6 +2172,17 @@ W.sessions = {
           && D.work.workbuddy.editions.includes('cn') && D.work.workbuddy.editions.includes('global');
         wbFilter.hidden = !bothEditions;
         if (!bothEditions && edition !== 'all') { edition = 'all'; paintEditions(); }
+        // Which edition a row belongs to, read off the id's own prefix — no new field.
+        // A non-WorkBuddy row (Claude, Codex…) carries no edition at all: nothing
+        // badges it, so under a named edition it would read as that edition's
+        // chat — it answers only to All, the view that loses no row.
+        const editionOf = (s) => !bothEditions ? 'all'
+          : String(s.id || '').startsWith('workbuddy-ai:') ? 'global'
+          : s.tool === 'workbuddy' ? 'cn' : 'all';
+        // The rows the selected edition shows; "all" keeps every row the feed sent. The headline
+        // above the filter names the same set the list below it draws, so switching editions
+        // recounts it instead of leaving the other edition's numbers on screen.
+        const listed = edition === 'all' ? sessions : sessions.filter((s) => editionOf(s) === edition);
         // The light follows only WorkBuddy's rows and its own prompts (lightOf decides); the headline and the list below
         // keep describing every tool. Written only when the colour changes: the dot is meant to be ignored until it
         // moves, so nothing here may cause a repaint for its own sake. The count is taken here rather than passed in as
@@ -2192,7 +2203,13 @@ W.sessions = {
         // failures — a WorkBuddy task file has only pending | in_progress | completed, so a failure count would be a
         // number nothing on disk supports. No name, no folder, no task subject: the agent sends none of those on
         // purpose, and this card is the one place that would put someone's work on a screen without being asked.
-        const today = D.work?.today || null;
+        // Under a named edition the card counts that edition's folders only: the agent splits the day per edition
+        // (today.cn / today.global), because one merged object under a "Global Edition" chip would show the China
+        // edition's work on a machine with no global chat at all. "all", a single-edition machine and an older
+        // agent that sends no per-edition figure (undefined, not a zeroed object) keep the merged card as before.
+        const daySource = D.work?.today || null;
+        const split = daySource && bothEditions && edition !== 'all' ? daySource[edition] : undefined;
+        const today = split !== undefined ? split : daySource;
         if (!today) { if (todayCard.childElementCount) todayCard.replaceChildren(); }
         else {
           // the agent reads a bounded number of files per pass; when a pass had more than that,
@@ -2213,7 +2230,7 @@ W.sessions = {
               todayStat(tp('Removed'), h('b', 'del', '−' + shortNum(today.deletions)))));
         }
         const counts = { waiting: 0, busy: 0, shell: 0, idle: 0 };
-        sessions.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
+        listed.forEach((s) => (counts[s.status] = (counts[s.status] || 0) + 1));
         // the statuses that mean a turn is over count together as finished; unknown gets its own
         // fragment so a list of rows never reads as "no open sessions"
         const done = (counts.completed || 0) + (counts.failed || 0) + (counts.stopped || 0);
@@ -2226,20 +2243,13 @@ W.sessions = {
         ].filter(Boolean).join(' · ')
           // rows that are all terminal or unknown are still sessions: the headline
           // names them instead of contradicting the list with "no open sessions"
-          || (sessions.length ? tpv('{n} sessions', { n: sessions.length }) : t('w.noOpenSessions'));
+          || (listed.length ? tpv('{n} sessions', { n: listed.length }) : t('w.noOpenSessions'));
         const sorted = [...sessions].sort((a, b) => (S_ORDER[a.status] ?? 9) - (S_ORDER[b.status] ?? 9) || b.since - a.since);
         // How far a session row itself draws a chat's step list: the agent's switch (a "compact"
         // or "full" row needs its per-step data). An older agent sends no field, which reads as
         // off here — the row stays as it was, and the steps keep living in the details panel.
         const detail = D.work?.workbuddy?.progressDetail === 'compact' ? 'compact'
           : D.work?.workbuddy?.progressDetail === 'full' ? 'full' : 'off';
-        // Which edition a row belongs to, read off the id's own prefix — no new field.
-        // A non-WorkBuddy row (Claude, Codex…) carries no edition at all: nothing
-        // badges it, so under a named edition it would read as that edition's
-        // chat — it answers only to All, the view that loses no row.
-        const editionOf = (s) => !bothEditions ? 'all'
-          : String(s.id || '').startsWith('workbuddy-ai:') ? 'global'
-          : s.tool === 'workbuddy' ? 'cn' : 'all';
         const inEdition = edition === 'all' ? sorted
           : sorted.filter((s) => editionOf(s) === edition);
         let shown = inEdition;

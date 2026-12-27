@@ -2032,15 +2032,30 @@ public static class WorkFeed
         // null rather than zeroes: a card of four zeros reads as "you did nothing today", which is not what a
         // switched-off feature means. The card is simply absent.
         if (!show) return null;
-        var day = WorkBuddyDaily.Read(homeDir);
+        // Both editions, each summed on its own: the sessions widget's edition filter (All / China / Global)
+        // answers about this card too, so a Global selection must not carry the CN edition's numbers. A
+        // single-edition machine reads only the folder it has; the other side is plain zero.
+        var cnDay = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, homeDir);
+        var globalDay = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, homeDir);
         // the frame's rows carry Claude, Codex and the rest too — only WorkBuddy's own chats
         // are what a WorkBuddy card counts. A chat running a command is working as much as one
         // writing a reply, and the phone already paints the two the same colour; "waiting" is
-        // the opposite — it is a chat stopped on a question, not one making progress
-        var live = 0;
+        // the opposite — it is a chat stopped on a question, not one making progress.
+        // A row's id prefix names its edition (workbuddy-ai: is Global, workbuddy: is CN), the
+        // same rule the edition filter itself uses.
+        var liveCn = 0;
+        var liveGlobal = 0;
         foreach (var row in rows)
-            if (row.Tool == "workbuddy" && row.Status is "busy" or "shell") live++;
-        return new WorkBuddyTodayCard(day.TasksDone, day.Files, day.Additions, day.Deletions, live, day.Capped);
+        {
+            if (row.Tool != "workbuddy" || row.Status is not ("busy" or "shell")) continue;
+            if (row.Id.StartsWith(WorkBuddyEdition.Global.IdPrefix, StringComparison.Ordinal)) liveGlobal++;
+            else liveCn++;
+        }
+        var cn = new WorkBuddyTodayNumbers(cnDay.TasksDone, cnDay.Files, cnDay.Additions, cnDay.Deletions, liveCn, cnDay.Capped);
+        var global = new WorkBuddyTodayNumbers(globalDay.TasksDone, globalDay.Files, globalDay.Additions, globalDay.Deletions, liveGlobal, globalDay.Capped);
+        return new WorkBuddyTodayCard(cnDay.TasksDone + globalDay.TasksDone, cnDay.Files + globalDay.Files,
+            cnDay.Additions + globalDay.Additions, cnDay.Deletions + globalDay.Deletions, liveCn + liveGlobal,
+            cnDay.Capped || globalDay.Capped, cn, global);
     }
 
     /// <summary>
@@ -2121,11 +2136,19 @@ public static class WorkFeed
     }
 }
 
+/// <summary>One edition's share of the today card: its own finished tasks, changed files and line totals,
+/// plus how many of its chats are working right now. <see cref="Capped"/> is per edition because each
+/// edition is read on its own: a CN count can be short while the Global one was fully read.</summary>
+public readonly record struct WorkBuddyTodayNumbers(int TasksDone, int Files, long Additions, long Deletions, int Live, bool Capped = false);
+
 /// <summary>
 /// The "today" card's numbers. <paramref name="Live"/> is counted from the rows in the same frame rather than from
 /// a second snapshot, so it always agrees with the list drawn beneath it; the other four come from files and are
-/// therefore cached (see <see cref="WorkBuddyDaily"/>).
+/// therefore cached (see <see cref="WorkBuddyDaily"/>). <paramref name="Cn"/> and <paramref name="Global"/> carry
+/// each edition's own share so the widget's edition filter can show the edition the user picked instead of the
+/// machine-wide total; both are null only for an older agent that did not send them.
 /// </summary>
 /// <param name="Live">WorkBuddy chats working right now (busy or running a command).</param>
 /// <param name="Capped">True when one read pass hit its file limit, so the counts carry a "+" until the next pass.</param>
-public readonly record struct WorkBuddyTodayCard(int TasksDone, int Files, long Additions, long Deletions, int Live, bool Capped = false);
+public readonly record struct WorkBuddyTodayCard(int TasksDone, int Files, long Additions, long Deletions, int Live,
+    bool Capped = false, WorkBuddyTodayNumbers? Cn = null, WorkBuddyTodayNumbers? Global = null);

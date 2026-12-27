@@ -12,9 +12,10 @@ namespace PhoneBox.Agent;
 public readonly record struct WorkBuddyToday(int TasksDone, int Files, long Additions, long Deletions, bool Capped = false);
 
 /// <summary>
-/// Adds up the two folders WorkBuddy already writes — ~/.workbuddy/tasks and ~/.workbuddy/changes-index — over one
-/// local day. Kept apart from <see cref="WorkBuddyTasks"/> and <see cref="WorkBuddyChanges"/> because those answer
-/// per chat and this answers for the whole machine: a day's totals need every chat's list, not one row's.
+/// Adds up the two folders WorkBuddy writes for one edition — ~/.workbuddy/tasks and ~/.workbuddy/changes-index
+/// (or the Global edition's ~/.workbuddy-ai pair) — over one local day. Kept apart from
+/// <see cref="WorkBuddyTasks"/> and <see cref="WorkBuddyChanges"/> because those answer per chat and this answers
+/// for the whole edition: a day's totals need every chat's list, not one row's.
 /// </summary>
 public static class WorkBuddyDaily
 {
@@ -45,54 +46,52 @@ public static class WorkBuddyDaily
     /// the tests: a CI machine runs in UTC and would not catch a zone bug.</summary>
     public static WorkBuddyToday Read(string? homeDir = null, DateTime? now = null, TimeZoneInfo? zone = null)
     {
+        var cn = ReadFor(WorkBuddyEdition.Cn, homeDir, now, zone);
+        var global = ReadFor(WorkBuddyEdition.Global, homeDir, now, zone);
+        return new WorkBuddyToday(cn.TasksDone + global.TasksDone, cn.Files + global.Files,
+            cn.Additions + global.Additions, cn.Deletions + global.Deletions, cn.Capped || global.Capped);
+    }
+
+    /// <summary>The totals for one edition: Cn reads ~/.workbuddy, Global reads ~/.workbuddy-ai. The
+    /// phone shows the edition the filter names, so each edition's numbers are summed on their own
+    /// instead of being merged into one card no chip could take apart.</summary>
+    public static WorkBuddyToday ReadFor(WorkBuddyEdition edition, string? homeDir = null, DateTime? now = null, TimeZoneInfo? zone = null)
+    {
         var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (home.Length == 0) return default;
         var at = now ?? DateTime.Now;
         var day = at.Date;
-        // Both editions: CN (~/.workbuddy) and Global (~/.workbuddy-ai). A user running both sees one
-        // combined card; a single-edition user reads only their own folder (the missing one returns zero).
-        var editions = new[] {
-            (Tasks: Path.Combine(home, ".workbuddy", "tasks"), Changes: Path.Combine(home, ".workbuddy", "changes-index")),
-            (Tasks: Path.Combine(home, ".workbuddy-ai", "tasks"), Changes: Path.Combine(home, ".workbuddy-ai", "changes-index")),
-        };
+        var root = Path.Combine(home, edition.Folder);
+        var folders = (Tasks: Path.Combine(root, "tasks"), Changes: Path.Combine(root, "changes-index"));
         // the changes-index folder holds its records one level deep, so one GetFiles names them:
         // a new record lands there and the walk is spent at once, while the Rescan cap above keeps
         // a frame from paying for it more than twice a minute. The tasks folders are deeper
         // (one folder per chat), so listing them every frame would cost one walk per chat —
         // a new task waits out the Rescan instead.
-        var stamp = string.Join("|", editions.Select(e => FolderStamp(e.Changes)));
+        var stamp = FolderStamp(folders.Changes);
+        var key = edition.Id + "|" + home;
         lock (Gate)
         {
-            if (Cache.TryGetValue(home, out var hit) && hit.Day == day && hit.Stamp == stamp
+            if (Cache.TryGetValue(key, out var hit) && hit.Day == day && hit.Stamp == stamp
                 && at.Ticks - hit.ReadAt < Rescan.Ticks)
                 return hit.Value;
-            var value = Count(editions, day, zone ?? TimeZoneInfo.Local);
-            Cache[home] = new Reading(day, stamp, at.Ticks, value);
+            var value = Count(folders, day, zone ?? TimeZoneInfo.Local);
+            Cache[key] = new Reading(day, stamp, at.Ticks, value);
             return value;
         }
     }
 
-    private static WorkBuddyToday Count((string Tasks, string Changes)[] editions, DateTime day, TimeZoneInfo zone)
+    private static WorkBuddyToday Count((string Tasks, string Changes) folders, DateTime day, TimeZoneInfo zone)
     {
         var start = Midnight(day, zone);
         var end = Midnight(day.AddDays(1), zone);
         // the UTC instant of local midnight: the skips below compare it with files' UTC write times
         var midnightUtc = TimeZoneInfo.ConvertTimeToUtc(day, zone);
-        var totalTasks = 0;
-        var totalFiles = 0;
-        long totalAdditions = 0;
-        long totalDeletions = 0;
         var reads = 0;
         var capped = false;
-        foreach (var (tasks, changes) in editions)
-        {
-            totalTasks += TasksDoneBetween(tasks, start, end, day, midnightUtc, ref reads, ref capped);
-            var (files, additions, deletions) = ChangesBetween(changes, start, end, day, midnightUtc, ref reads, ref capped);
-            totalFiles += files;
-            totalAdditions += additions;
-            totalDeletions += deletions;
-        }
-        return new WorkBuddyToday(totalTasks, totalFiles, totalAdditions, totalDeletions, capped);
+        var totalTasks = TasksDoneBetween(folders.Tasks, start, end, day, midnightUtc, ref reads, ref capped);
+        var (totalFiles, additions, deletions) = ChangesBetween(folders.Changes, start, end, day, midnightUtc, ref reads, ref capped);
+        return new WorkBuddyToday(totalTasks, totalFiles, additions, deletions, capped);
     }
 
     /// <summary>
