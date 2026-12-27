@@ -2034,9 +2034,12 @@ public static class WorkFeed
         if (!show) return null;
         // Both editions, each summed on its own: the sessions widget's edition filter (All / China / Global)
         // answers about this card too, so a Global selection must not carry the CN edition's numbers. A
-        // single-edition machine reads only the folder it has; the other side is plain zero.
-        var cnDay = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, homeDir);
-        var globalDay = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, homeDir);
+        // single-edition machine reads only the folder it has; the other side is plain zero. One clock value
+        // is taken here and handed to both reads, so a frame landing across midnight cannot pair the CN
+        // edition's last day with the Global edition's new one.
+        var at = DateTime.Now;
+        var cnDay = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, homeDir, at);
+        var globalDay = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, homeDir, at);
         // the frame's rows carry Claude, Codex and the rest too — only WorkBuddy's own chats
         // are what a WorkBuddy card counts. A chat running a command is working as much as one
         // writing a reply, and the phone already paints the two the same colour; "waiting" is

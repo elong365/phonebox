@@ -23,8 +23,10 @@ many files turns changed, and the added and removed line totals — four figures
 WorkBuddy chats. It needs **both** *Show WorkBuddy sessions* and *Show today's totals* on, and reads the same two
 folders as the per-chat answers (`~/.workbuddy/tasks` and `~/.workbuddy/changes-index`, plus the international
 edition's folders under `~/.workbuddy-ai`). A file last written before midnight is skipped with one stat, a file
-over 4 MB is skipped unread, and one pass reads at most 300 files — past that the counts carry a "+" and the next
-pass finishes the walk over the files not yet parsed. Only the five numbers reach the
+over 4 MB is skipped unread, and one pass reads at most 300 files per edition — past that the counts carry a "+" and the next
+pass finishes the walk over the files not yet parsed. Each edition is counted on its own and sent beside the machine
+total, so on a machine running both the edition filter's China / Global chips show that edition's card (and the
+headline counts only its rows). Only the five numbers reach the
 phone: no task subject, no file path or name, and no folder is ever carried.
 
 ## What it sends, and when

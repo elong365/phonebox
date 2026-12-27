@@ -939,9 +939,12 @@ WorkBuddy sessions* and *Show today's totals* are on. It reads the same two fold
 `~/.workbuddy/tasks` and `~/.workbuddy/changes-index`, and their international edition counterparts under
 `~/.workbuddy-ai` — and
 adds up, for the computer's local day, how many tasks reached *completed*, how many files turns changed, and the
-added and removed line totals. Only those five numbers (the four totals and how many chats are working right now)
+added and removed line totals. Each edition is summed on its own as well, so the sessions widget's edition filter
+(All / China Edition / Global Edition) can show the picked edition's figures; only the same numbers are sent, once
+for the machine and once per edition. Only those five numbers (the four totals and how many chats are working right now)
 reach the phone: no task subject, no file path or name, and no folder is ever carried. A file last written before
-midnight is skipped with one stat, a file over 4 MB is skipped unread, and one pass reads at most 300 files —
+midnight is skipped with one stat, a file over 4 MB is skipped unread, and one pass reads at most 300 files per
+edition (up to 600 across both in one refresh) —
 past that the counts carry a "+" and the next pass finishes the walk; nothing is written to disk.
 
 The per-task usage block in a WorkBuddy chat's details panel is gated by two switches: until both *Show

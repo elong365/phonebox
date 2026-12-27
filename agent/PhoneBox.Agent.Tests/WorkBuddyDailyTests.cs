@@ -355,6 +355,30 @@ public sealed class WorkBuddyDailyTests : IDisposable
         Assert.Equal(2, global.Files);
     }
 
+    /// <summary>Neither edition's scan evicts the other's parsed files: a CN home just over the limit and a Global
+    /// home just under it both finish their walk on the next pass instead of trading entries back and forth.</summary>
+    [Fact]
+    public void OneEditionsScanDoesNotEvictTheOthersParsedFiles()
+    {
+        for (var i = 0; i <= WorkBuddyDaily.MaxReadsPerPass; i++)
+            Change("cn-" + i, Entry(At(Noon), 1, 1, 0));
+        for (var i = 0; i < WorkBuddyDaily.MaxReadsPerPass; i++)
+            ChangeIn(".workbuddy-ai", "gl-" + i, Entry(At(Noon), 1, 1, 0));
+
+        var cnFirst = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon);
+        Assert.True(cnFirst.Capped);
+        Assert.Equal(WorkBuddyDaily.MaxReadsPerPass, cnFirst.Files);
+        // the Global scan reads its 300 files, which must leave the CN entries where they were
+        var global = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Global, _home, Noon);
+        Assert.False(global.Capped);
+        Assert.Equal(WorkBuddyDaily.MaxReadsPerPass, global.Files);
+
+        // the next CN pass reads the one file it had left, without paying for entries the Global scan dropped
+        var cnNext = WorkBuddyDaily.ReadFor(WorkBuddyEdition.Cn, _home, Noon.AddMinutes(1));
+        Assert.False(cnNext.Capped);
+        Assert.Equal(WorkBuddyDaily.MaxReadsPerPass + 1, cnNext.Files);
+    }
+
     /// <summary>The work frame carries each edition's own card beside the machine total, including each edition's own
     /// live count, under the camelCase names the phone reads: today.cn / today.global with tasksDone, files, additions,
     /// deletions, live, capped.</summary>

@@ -28,26 +28,59 @@ public static class WorkBuddyDaily
     private static readonly Dictionary<string, Reading> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     // Parsed files are kept by their write time and length, the same stamp WorkBuddyChanges
-    // keeps, so a recount after <see cref="Rescan"/> re-reads nothing that has not moved.
-    private static readonly Dictionary<string, FileCached> FileCache = new(StringComparer.Ordinal);
-    private static readonly Queue<(string Path, long Ticks)> Order = new();
+    // keeps, so a recount after <see cref="Rescan"/> re-reads nothing that has not moved. Each
+    // edition owns its own cache and eviction queue (FilesByEdition): a Global scan evicting CN
+    // entries would make the next CN pass read them again and exhaust its budget, so a home over
+    // the read limit could never finish counting.
     private const long MaxRecordBytes = 4 * 1024 * 1024;
     private const int MaxCachedFiles = 512;
 
-    /// <summary>How many files one pass reads before it stops and marks its counts with a "+".</summary>
+    /// <summary>How many files one pass reads per edition before it stops and marks its counts with a "+".</summary>
     public const int MaxReadsPerPass = 300;
 
     private sealed record Reading(DateTime Day, string Stamp, long ReadAt, WorkBuddyToday Value);
     private sealed record FileCached(DateTime Day, long Ticks, long Length, int Tasks, int Files, long Additions, long Deletions);
 
+    private sealed class Files
+    {
+        public Dictionary<string, FileCached> Cache { get; } = new(StringComparer.Ordinal);
+        public Queue<(string Path, long Ticks)> Order { get; } = new();
+    }
+
+    private static readonly Dictionary<string, Files> FilesByEdition = new(StringComparer.Ordinal);
+
+    /// <summary>Drops the oldest entries until there is room for one more. Only <see cref="Count"/> adds to the
+    /// cache and it runs under <see cref="Gate"/>, so the cache needs no lock of its own.</summary>
+    private static void Evict(Files files)
+    {
+        while (files.Cache.Count >= MaxCachedFiles && files.Order.TryDequeue(out var old))
+        {
+            // an entry re-read since it was queued carries a newer stamp, and its own queue slot is still behind this
+            // one: dropping it here would lose a fresh parse, so only the stale stamp is removed
+            if (files.Cache.TryGetValue(old.Path, out var hit) && hit.Ticks == old.Ticks) files.Cache.Remove(old.Path);
+        }
+    }
+
+    /// <summary>Rebuilds <see cref="Files.Order"/> from the live entries, newest last, so it cannot grow past what
+    /// the cache holds.</summary>
+    private static void Prune(Files files)
+    {
+        var live = files.Order.Where(o => files.Cache.TryGetValue(o.Path, out var hit) && hit.Ticks == o.Ticks).ToList();
+        files.Order.Clear();
+        foreach (var slot in live) files.Order.Enqueue(slot);
+    }
+
     /// <summary>The totals for the day <paramref name="now"/> falls on, read from this machine's own clock.
     /// Reads both the CN edition (~/.workbuddy) and the Global edition (~/.workbuddy-ai) and merges their
-    /// counts, so a user running both editions sees one combined today card. <paramref name="zone"/> exists for
-    /// the tests: a CI machine runs in UTC and would not catch a zone bug.</summary>
+    /// counts, so a user running both editions sees one combined today card. One clock value is taken here
+    /// and handed to both reads, so a frame that lands across midnight cannot pair one edition's last day
+    /// with the other's new one. <paramref name="zone"/> exists for the tests: a CI machine runs in UTC and
+    /// would not catch a zone bug.</summary>
     public static WorkBuddyToday Read(string? homeDir = null, DateTime? now = null, TimeZoneInfo? zone = null)
     {
-        var cn = ReadFor(WorkBuddyEdition.Cn, homeDir, now, zone);
-        var global = ReadFor(WorkBuddyEdition.Global, homeDir, now, zone);
+        var at = now ?? DateTime.Now;
+        var cn = ReadFor(WorkBuddyEdition.Cn, homeDir, at, zone);
+        var global = ReadFor(WorkBuddyEdition.Global, homeDir, at, zone);
         return new WorkBuddyToday(cn.TasksDone + global.TasksDone, cn.Files + global.Files,
             cn.Additions + global.Additions, cn.Deletions + global.Deletions, cn.Capped || global.Capped);
     }
@@ -75,13 +108,26 @@ public static class WorkBuddyDaily
             if (Cache.TryGetValue(key, out var hit) && hit.Day == day && hit.Stamp == stamp
                 && at.Ticks - hit.ReadAt < Rescan.Ticks)
                 return hit.Value;
-            var value = Count(folders, day, zone ?? TimeZoneInfo.Local);
+            var value = Count(folders, day, zone ?? TimeZoneInfo.Local, EditionFiles(key));
             Cache[key] = new Reading(day, stamp, at.Ticks, value);
             return value;
         }
     }
 
-    private static WorkBuddyToday Count((string Tasks, string Changes) folders, DateTime day, TimeZoneInfo zone)
+    /// <summary>The parsed-file cache one edition's scans own (keyed like <see cref="Cache"/>): the two
+    /// editions never evict each other's entries, so a home over the read limit keeps its progress
+    /// whichever edition was read last.</summary>
+    private static Files EditionFiles(string key)
+    {
+        if (!FilesByEdition.TryGetValue(key, out var files))
+        {
+            files = new Files();
+            FilesByEdition[key] = files;
+        }
+        return files;
+    }
+
+    private static WorkBuddyToday Count((string Tasks, string Changes) folders, DateTime day, TimeZoneInfo zone, Files cache)
     {
         var start = Midnight(day, zone);
         var end = Midnight(day.AddDays(1), zone);
@@ -89,8 +135,8 @@ public static class WorkBuddyDaily
         var midnightUtc = TimeZoneInfo.ConvertTimeToUtc(day, zone);
         var reads = 0;
         var capped = false;
-        var totalTasks = TasksDoneBetween(folders.Tasks, start, end, day, midnightUtc, ref reads, ref capped);
-        var (totalFiles, additions, deletions) = ChangesBetween(folders.Changes, start, end, day, midnightUtc, ref reads, ref capped);
+        var totalTasks = TasksDoneBetween(folders.Tasks, start, end, day, midnightUtc, ref reads, ref capped, cache);
+        var (totalFiles, additions, deletions) = ChangesBetween(folders.Changes, start, end, day, midnightUtc, ref reads, ref capped, cache);
         return new WorkBuddyToday(totalTasks, totalFiles, additions, deletions, capped);
     }
 
@@ -103,8 +149,9 @@ public static class WorkBuddyDaily
         new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUnixTimeMilliseconds();
 
     private static int TasksDoneBetween(string root, long start, long end, DateTime day, DateTime midnightUtc,
-        ref int reads, ref bool capped)
+        ref int reads, ref bool capped, Files cache)
     {
+        var fileCache = cache.Cache;
         string[] chats;
         // no tasks folder at all means WorkBuddy never ran here: a definite zero, not a failure to report upwards
         try { chats = Directory.GetDirectories(root); }
@@ -135,7 +182,7 @@ public static class WorkBuddyDaily
                 var length = info.Length;
                 // the length rides along with the time: a filesystem with coarse timestamps can land two
                 // writes in the same tick, and an edited record of the same length is rare but a rewritten one is not
-                if (FileCache.TryGetValue(file, out var hit) && hit.Day == day && hit.Ticks == ticks && hit.Length == length)
+                if (fileCache.TryGetValue(file, out var hit) && hit.Day == day && hit.Ticks == ticks && hit.Length == length)
                 {
                     done += hit.Tasks;
                     continue;
@@ -145,10 +192,10 @@ public static class WorkBuddyDaily
                 if (reads >= MaxReadsPerPass) { capped = true; continue; }
                 reads++;
                 var tasks = CountTaskFile(file, start, end);
-                if (!FileCache.ContainsKey(file)) Evict();
-                FileCache[file] = new FileCached(day, ticks, length, tasks, 0, 0, 0);
-                Order.Enqueue((file, ticks));
-                if (Order.Count > MaxCachedFiles * 4) Prune();
+                if (!fileCache.ContainsKey(file)) Evict(cache);
+                fileCache[file] = new FileCached(day, ticks, length, tasks, 0, 0, 0);
+                cache.Order.Enqueue((file, ticks));
+                if (cache.Order.Count > MaxCachedFiles * 4) Prune(cache);
                 done += tasks;
             }
         }
@@ -173,8 +220,9 @@ public static class WorkBuddyDaily
     }
 
     private static (int Files, long Additions, long Deletions) ChangesBetween(string root, long start, long end,
-        DateTime day, DateTime midnightUtc, ref int reads, ref bool capped)
+        DateTime day, DateTime midnightUtc, ref int reads, ref bool capped, Files cache)
     {
+        var fileCache = cache.Cache;
         string[] records;
         try { records = Directory.GetFiles(root, "*.json"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException) { return (0, 0, 0); }
@@ -194,7 +242,7 @@ public static class WorkBuddyDaily
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
             var ticks = info.LastWriteTimeUtc.Ticks;
             var length = info.Length;
-            if (FileCache.TryGetValue(record, out var hit) && hit.Day == day && hit.Ticks == ticks && hit.Length == length)
+            if (fileCache.TryGetValue(record, out var hit) && hit.Day == day && hit.Ticks == ticks && hit.Length == length)
             {
                 files += hit.Files;
                 additions += hit.Additions;
@@ -204,10 +252,10 @@ public static class WorkBuddyDaily
             if (reads >= MaxReadsPerPass) { capped = true; continue; }
             reads++;
             var (f, a, d) = CountChangeFile(record, start, end);
-            if (!FileCache.ContainsKey(record)) Evict();
-            FileCache[record] = new FileCached(day, ticks, length, 0, f, a, d);
-            Order.Enqueue((record, ticks));
-            if (Order.Count > MaxCachedFiles * 4) Prune();
+            if (!fileCache.ContainsKey(record)) Evict(cache);
+            fileCache[record] = new FileCached(day, ticks, length, 0, f, a, d);
+            cache.Order.Enqueue((record, ticks));
+            if (cache.Order.Count > MaxCachedFiles * 4) Prune(cache);
             files += f;
             additions += a;
             deletions += d;
@@ -268,27 +316,6 @@ public static class WorkBuddyDaily
             deletions += Num(file, "deletions");
         }
         return (count, additions, deletions);
-    }
-
-    /// <summary>Drops the oldest entry until there is room for one more. <see cref="Count"/> runs under
-    /// <see cref="Gate"/>, so the cache needs no lock of its own.</summary>
-    private static void Evict()
-    {
-        while (FileCache.Count >= MaxCachedFiles && Order.TryDequeue(out var old))
-        {
-            // an entry re-read since it was queued carries a newer stamp, and its own queue slot is still behind this
-            // one: dropping it here would lose a fresh parse, so only the stale stamp is removed
-            if (FileCache.TryGetValue(old.Path, out var hit) && hit.Ticks == old.Ticks) FileCache.Remove(old.Path);
-        }
-    }
-
-    /// <summary>Rebuilds <see cref="Order"/> from the live entries, newest last, so it cannot grow past what the
-    /// cache holds.</summary>
-    private static void Prune()
-    {
-        var live = Order.Where(o => FileCache.TryGetValue(o.Path, out var hit) && hit.Ticks == o.Ticks).ToList();
-        Order.Clear();
-        foreach (var slot in live) Order.Enqueue(slot);
     }
 
     /// <summary>The changes-index folder's file names, as a stamp. A filesystem's directory timestamp
