@@ -18,7 +18,9 @@ function pbWorkBuddyMerge(prev, extra) {
 window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocaleData || {}, {
   "en": {
     "panel": {
-      "Last not delivered": "Last not delivered"
+      "Last not delivered": "Last not delivered",
+      "Waiting for permission": "Waiting for permission",
+      "Waiting for form": "Waiting for form"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Offer Always allow on the phone for requests that only read files on this computer (reading, listing and searching them). The workspace and tool are remembered on this computer, and later requests that match are allowed without a card.",
@@ -58,7 +60,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} kredi",
       "{n} calls": "{n} çağrı",
-      "Last not delivered": "Son teslim edilmeyen"
+      "Last not delivered": "Son teslim edilmeyen",
+      "Waiting for permission": "İzin bekleniyor",
+      "Waiting for form": "Form bekleniyor"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Yalnızca bu bilgisayardaki dosyaları okuyan istekler için (okuma, listeleme ve arama) telefonda Her zaman izin ver seçeneğini sun. Çalışma alanı ve araç bu bilgisayarda hatırlanır; eşleşen sonraki istekler kart gösterilmeden onaylanır.",
@@ -98,7 +102,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} Tokens",
       "{n} credits": "{n} Credits",
       "{n} calls": "{n} Aufrufe",
-      "Last not delivered": "Zuletzt nicht zugestellt"
+      "Last not delivered": "Zuletzt nicht zugestellt",
+      "Waiting for permission": "Warte auf Genehmigung",
+      "Waiting for form": "Warte auf Formular"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "„Immer erlauben“ auf dem Telefon für Anfragen anbieten, die nur Dateien auf diesem Computer lesen (lesen, auflisten und durchsuchen). Arbeitsbereich und Werkzeug werden auf diesem Computer gemerkt, und spätere passende Anfragen werden ohne Karte erlaubt.",
@@ -138,7 +144,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} jetons",
       "{n} credits": "{n} crédits",
       "{n} calls": "{n} appels",
-      "Last not delivered": "Dernier non livré"
+      "Last not delivered": "Dernier non livré",
+      "Waiting for permission": "En attente d'autorisation",
+      "Waiting for form": "En attente d'un formulaire"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Proposer « Toujours autoriser » sur le téléphone pour les demandes qui ne font que lire des fichiers de cet ordinateur (les lire, les lister, y chercher). L'espace de travail et l'outil sont mémorisés sur cet ordinateur, et les demandes suivantes qui correspondent sont autorisées sans carte.",
@@ -178,7 +186,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} créditos",
       "{n} calls": "{n} llamadas",
-      "Last not delivered": "Último no entregado"
+      "Last not delivered": "Último no entregado",
+      "Waiting for permission": "Esperando permiso",
+      "Waiting for form": "Esperando formulario"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Ofrecer «Permitir siempre» en el teléfono para las solicitudes que solo leen archivos de este ordenador (leerlos, listarlos y buscar en ellos). El espacio de trabajo y la herramienta se recuerdan en este ordenador, y las solicitudes posteriores que coincidan se permiten sin tarjeta.",
@@ -218,7 +228,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} crediti",
       "{n} calls": "{n} chiamate",
-      "Last not delivered": "Ultimo non consegnato"
+      "Last not delivered": "Ultimo non consegnato",
+      "Waiting for permission": "In attesa di autorizzazione",
+      "Waiting for form": "In attesa del modulo"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Offri «Consenti sempre» sul telefono per le richieste che leggono solo file di questo computer (leggerli, elencarli e cercarvi). Lo spazio di lavoro e lo strumento vengono ricordati su questo computer, e le richieste successive che corrispondono sono consentite senza scheda.",
@@ -258,7 +270,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} créditos",
       "{n} calls": "{n} chamadas",
-      "Last not delivered": "Último não entregue"
+      "Last not delivered": "Último não entregue",
+      "Waiting for permission": "A aguardar permissão",
+      "Waiting for form": "A aguardar formulário"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Oferecer «Permitir sempre» no telemóvel para pedidos que só leem ficheiros deste computador (ler, listar e procurar). A área de trabalho e a ferramenta ficam memorizadas neste computador, e os pedidos seguintes que correspondam são permitidos sem cartão.",
@@ -298,7 +312,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} créditos",
       "{n} calls": "{n} chamadas",
-      "Last not delivered": "Último não entregue"
+      "Last not delivered": "Último não entregue",
+      "Waiting for permission": "Aguardando permissão",
+      "Waiting for form": "Aguardando formulário"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Oferecer \"Permitir sempre\" no celular para pedidos que só leem arquivos deste computador (ler, listar e pesquisar). O espaço de trabalho e a ferramenta ficam lembrados neste computador, e os pedidos seguintes que correspondam são permitidos sem cartão.",
@@ -338,7 +354,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} tokeni",
       "{n} credits": "{n} credite",
       "{n} calls": "{n} apeluri",
-      "Last not delivered": "Ultima nedeliverată"
+      "Last not delivered": "Ultima nedeliverată",
+      "Waiting for permission": "Se așteaptă permisiunea",
+      "Waiting for form": "Se așteaptă formularul"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Oferă „Permite mereu” pe telefon pentru cererile care doar citesc fișiere de pe acest computer (citire, listare și căutare). Spațiul de lucru și instrumentul sunt reținute pe acest computer, iar cererile următoare care se potrivesc sunt permise fără card.",
@@ -378,7 +396,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} tokens",
       "{n} credits": "{n} credits",
       "{n} calls": "{n} aanroepen",
-      "Last not delivered": "Laatst niet bezorgd"
+      "Last not delivered": "Laatst niet bezorgd",
+      "Waiting for permission": "Wachten op toestemming",
+      "Waiting for form": "Wachten op formulier"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "\"Altijd toestaan\" op de telefoon aanbieden voor verzoeken die alleen bestanden op deze computer lezen (lezen, opsommen en doorzoeken). De werkruimte en het hulpmiddel worden op deze computer onthouden, en latere verzoeken die overeenkomen worden zonder kaart toegestaan.",
@@ -418,7 +438,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "tokeny: {n}",
       "{n} credits": "kredyty: {n}",
       "{n} calls": "wywołania: {n}",
-      "Last not delivered": "Ostatnio niedostarczone"
+      "Last not delivered": "Ostatnio niedostarczone",
+      "Waiting for permission": "Oczekiwanie na zgodę",
+      "Waiting for form": "Oczekiwanie na formularz"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Oferuj „Zawsze zezwalaj” na telefonie dla żądań, które tylko czytają pliki na tym komputerze (czytanie, wyświetlanie listy i przeszukiwanie). Obszar roboczy i narzędzie są zapamiętywane na tym komputerze, a kolejne pasujące żądania są dozwolone bez karty.",
@@ -458,7 +480,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "токенов: {n}",
       "{n} credits": "кредитов: {n}",
       "{n} calls": "вызовов: {n}",
-      "Last not delivered": "Последнее недоставленное"
+      "Last not delivered": "Последнее недоставленное",
+      "Waiting for permission": "Ожидание разрешения",
+      "Waiting for form": "Ожидание формы"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Предлагать «Разрешить всегда» на телефоне для запросов, которые только читают файлы на этом компьютере (чтение, просмотр списка и поиск). Рабочая область и инструмент запоминаются на этом компьютере, и последующие совпадающие запросы разрешаются без карточки.",
@@ -498,7 +522,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} πιστώσεις",
       "{n} calls": "{n} κλήσεις",
-      "Last not delivered": "Τελευταία μη παραδοθέν"
+      "Last not delivered": "Τελευταία μη παραδοθέν",
+      "Waiting for permission": "Αναμονή άδειας",
+      "Waiting for form": "Αναμονή φόρμας"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Να προσφέρεται το «Να επιτρέπεται πάντα» στο τηλέφωνο για αιτήματα που μόνο διαβάζουν αρχεία αυτού του υπολογιστή (ανάγνωση, λίστα και αναζήτηση). Ο χώρος εργασίας και το εργαλείο απομνημονεύονται σε αυτόν τον υπολογιστή, και τα επόμενα αιτήματα που ταιριάζουν επιτρέπονται χωρίς κάρτα.",
@@ -538,7 +564,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} tín dụng",
       "{n} calls": "{n} lượt gọi",
-      "Last not delivered": "Lần cuối không gửi được"
+      "Last not delivered": "Lần cuối không gửi được",
+      "Waiting for permission": "Đang chờ cấp quyền",
+      "Waiting for form": "Đang chờ biểu mẫu"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Cho phép chọn \"Luôn cho phép\" trên điện thoại với các yêu cầu chỉ đọc tệp trên máy tính này (đọc, liệt kê và tìm kiếm tệp). Không gian làm việc và công cụ được ghi nhớ trên máy tính này, và các yêu cầu khớp về sau được cho phép mà không cần thẻ.",
@@ -578,7 +606,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} 额度",
       "{n} calls": "{n} 次调用",
-      "Last not delivered": "最近一次未送达"
+      "Last not delivered": "最近一次未送达",
+      "Waiting for permission": "等待授权",
+      "Waiting for form": "等待填写表单"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "对只读取这台电脑上文件的请求（读取、列出和搜索文件）在手机上提供“始终允许”。工作区和工具会记在这台电脑上，之后匹配的请求无需卡片直接允许。",
@@ -618,7 +648,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} トークン",
       "{n} credits": "{n} クレジット",
       "{n} calls": "{n} 回の呼び出し",
-      "Last not delivered": "最後に未配信"
+      "Last not delivered": "最後に未配信",
+      "Waiting for permission": "許可を待っています",
+      "Waiting for form": "フォームを待っています"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "このコンピューターのファイルを読み取るだけのリクエスト（読み取り、一覧表示、検索）に、電話で「常に許可」を表示します。ワークスペースとツールはこのコンピューターに記録され、一致する以降のリクエストはカードなしで許可されます。",
@@ -658,7 +690,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "토큰 {n}",
       "{n} credits": "크레딧 {n}",
       "{n} calls": "호출 {n}회",
-      "Last not delivered": "마지막 미전달"
+      "Last not delivered": "마지막 미전달",
+      "Waiting for permission": "권한 승인 대기 중",
+      "Waiting for form": "양식 대기 중"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "이 컴퓨터의 파일을 읽기만 하는 요청(읽기, 목록 보기, 검색)에 대해 핸드폰에 \"항상 허용\"을 표시합니다. 작업 공간과 도구는 이 컴퓨터에 기억되며, 이후 일치하는 요청은 카드 없이 허용됩니다.",
@@ -698,7 +732,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} kredit",
       "{n} calls": "{n} panggilan",
-      "Last not delivered": "Terakhir tidak terkirim"
+      "Last not delivered": "Terakhir tidak terkirim",
+      "Waiting for permission": "Menunggu izin",
+      "Waiting for form": "Menunggu formulir"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Tawarkan \"Selalu izinkan\" di ponsel untuk permintaan yang hanya membaca berkas di komputer ini (membaca, mendaftar, dan mencari berkas). Ruang kerja dan alatnya diingat di komputer ini, dan permintaan berikutnya yang cocok diizinkan tanpa kartu.",
@@ -738,7 +774,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} โทเค็น",
       "{n} credits": "{n} เครดิต",
       "{n} calls": "เรียก {n} ครั้ง",
-      "Last not delivered": "ครั้งล่าสุดไม่ส่ง"
+      "Last not delivered": "ครั้งล่าสุดไม่ส่ง",
+      "Waiting for permission": "กำลังรอการอนุญาต",
+      "Waiting for form": "กำลังรอแบบฟอร์ม"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "แสดง \"อนุญาตเสมอ\" บนโทรศัพท์สำหรับคำขอที่อ่านไฟล์ในคอมพิวเตอร์เครื่องนี้เท่านั้น (อ่าน แสดงรายการ และค้นหาไฟล์) พื้นที่ทำงานและเครื่องมือจะถูกจดจำไว้ในคอมพิวเตอร์เครื่องนี้ และคำขอที่ตรงกันในภายหลังจะได้รับอนุญาตโดยไม่ต้องแสดงการ์ด",
@@ -778,7 +816,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "токенів: {n}",
       "{n} credits": "кредитів: {n}",
       "{n} calls": "викликів: {n}",
-      "Last not delivered": "Останнє не доставлено"
+      "Last not delivered": "Останнє не доставлено",
+      "Waiting for permission": "Очікування дозволу",
+      "Waiting for form": "Очікування форми"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Пропонувати «Завжди дозволяти» на телефоні для запитів, які лише читають файли на цьому комп'ютері (читання, перелік і пошук). Робочий простір та інструмент запам'ятовуються на цьому комп'ютері, і подальші збіжні запити дозволяються без картки.",
@@ -818,7 +858,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} टोकन",
       "{n} credits": "{n} क्रेडिट",
       "{n} calls": "{n} कॉल",
-      "Last not delivered": "अंतिम बार वितरित नहीं"
+      "Last not delivered": "अंतिम बार वितरित नहीं",
+      "Waiting for permission": "अनुमति की प्रतीक्षा",
+      "Waiting for form": "फ़ॉर्म की प्रतीक्षा"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "केवल इस कंप्यूटर की फ़ाइलें पढ़ने वाले अनुरोधों (फ़ाइलें पढ़ना, सूची देखना और खोजना) के लिए फ़ोन पर \"हमेशा अनुमति दें\" दिखाएँ। वर्कस्पेस और टूल इस कंप्यूटर पर याद रखे जाते हैं, और बाद के मेल खाते अनुरोध बिना कार्ड के अनुमत होते हैं।",
@@ -858,7 +900,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "tokeny: {n}",
       "{n} credits": "kredity: {n}",
       "{n} calls": "volání: {n}",
-      "Last not delivered": "Naposledy nedoručeno"
+      "Last not delivered": "Naposledy nedoručeno",
+      "Waiting for permission": "Čekání na povolení",
+      "Waiting for form": "Čekání na formulář"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "Nabízet na telefonu „Vždy povolit“ u požadavků, které jen čtou soubory na tomto počítači (čtení, výpis a hledání). Pracovní prostor a nástroj se zapamatují na tomto počítači a pozdější shodné požadavky se povolí bez karty.",
@@ -898,7 +942,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} رمز",
       "{n} credits": "{n} رصيد",
       "{n} calls": "{n} استدعاء",
-      "Last not delivered": "آخر مرة لم يتم تسليمها"
+      "Last not delivered": "آخر مرة لم يتم تسليمها",
+      "Waiting for permission": "في انتظار الإذن",
+      "Waiting for form": "في انتظار النموذج"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "عرض \"السماح دائمًا\" على الهاتف للطلبات التي تقرأ ملفات هذا الكمبيوتر فقط (قراءتها وسردها والبحث فيها). تُحفظ مساحة العمل والأداة على هذا الكمبيوتر، ويُسمح بالطلبات المطابقة لاحقًا دون بطاقة.",
@@ -938,7 +984,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "{n} tokens": "{n} token",
       "{n} credits": "{n} 額度",
       "{n} calls": "{n} 次呼叫",
-      "Last not delivered": "最近一次未送達"
+      "Last not delivered": "最近一次未送達",
+      "Waiting for permission": "等待授權",
+      "Waiting for form": "等待填寫表單"
     },
     "strings": {
       "s.workbuddy.alwaysAllow": "對只讀取這台電腦上檔案的請求（讀取、列出和搜尋檔案）在手機上提供「始終允許」。工作區和工具會記在這台電腦上，之後相符的請求無需卡片直接允許。",
@@ -993,7 +1041,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Models in this task": "مدل های استفاده شده در این وظیفه",
       "{n} tokens": "{n} توکن",
       "{n} credits": "{n} اعتبار",
-      "{n} calls": "{n} فراخوانی"
+      "{n} calls": "{n} فراخوانی",
+      "Waiting for permission": "در انتظار مجوز",
+      "Waiting for form": "در انتظار فرم"
     }
   }
 }));

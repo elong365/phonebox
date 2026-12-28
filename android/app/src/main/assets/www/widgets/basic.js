@@ -1806,6 +1806,18 @@ W.sessions = {
     let pendingNative = 0;
     const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
+    // Which session row an approval card belongs to: the card carries the session id, and a row's id
+    // ends with ':<session>' (a Codex row is named after its file, rollout-<time>-<session>.jsonl).
+    const isOf = (s, a) => !!a.session && (String(s.id).endsWith(':' + a.session) || (s.tool === 'codex' && String(s.id).endsWith('-' + a.session + '.jsonl')));
+    // What a WorkBuddy row is waiting on, read from its own pending approval card: the card's kind names
+    // the wait (a question is a form to fill, anything else a permission to grant). Only WorkBuddy rows
+    // wear this — other tools' waitingFor fields are never read here, and a long silence is not a wait.
+    const waitingReason = (s) => {
+      if (s.tool !== 'workbuddy') return '';
+      const a = approvals.find((x) => x.reply !== true && isWorkBuddyApproval(x) && isOf(s, x));
+      if (!a) return '';
+      return a.kind === 'question' ? tp('Waiting for form') : tp('Waiting for permission');
+    };
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
     const toolIcon = (tool) => tool === 'copilot' ? '✦' : tool === 'claude' || tool === 'codex' ? providerLogo(Q_STYLE[tool]) : tool === 'cursor' ? '◆' : tool === 'opencode' ? '◈' : tool === 'antigravity' ? Q_STYLE.antigravity.logo : tool === 'grok' ? Q_STYLE.grok.logo : tool === 'workbuddy' ? '❖' : tool === 'pi' ? 'π' : tool === 'gentle-shell' ? '❯' : tool === 'vibe' ? '◇' : tool === 'zcode' ? '⬡' : tool === 'minimax-code' ? '✻' : tool === 'commandcode' ? '⌘' : tool === 'hermes' ? '☿' : tool === 'cline' ? '⌬' : tool === 'kiro' ? Q_STYLE.kiro.logo : tool === 'dsh' ? '✦' : '◎';
     const ageText = (since) => clockNow() - since < 60_000 ? 'just now' : shortDur(clockNow() - since) + ' ago';
@@ -2302,7 +2314,6 @@ W.sessions = {
           // A WorkBuddy or OpenCode session still reads busy while its prompt waits on the phone. A finished turn's card
           // that only offers a reply is no prompt.
           // (Codex rows are named after their file, rollout-<time>-<session>.jsonl.)
-          const isOf = (s, a) => !!a.session && (String(s.id).endsWith(':' + a.session) || (s.tool === 'codex' && String(s.id).endsWith('-' + a.session + '.jsonl')));
           const asks = (s) => approvals.some((a) => a.reply !== true && isOf(s, a));
           const all = inEdition.map((s) => (s.status !== 'waiting' && asks(s) ? { ...s, status: 'waiting' } : s));
           // WorkBuddy's question cards name no session: counted, without a row
@@ -2343,9 +2354,10 @@ W.sessions = {
           const row = h('button', 'sess ' + s.status + (stale ? ' stale' : ''),
             h('span', 'st'), h('span', 'tl ' + s.tool, toolIcon(s.tool)),
             // inside the name's column, so the bar and the list sit under the meta line across its width
-            h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [
+            h('span', 'sess-main', h('span', 'nm', titleOf(s)),             h('span', 'sess-meta', [
               folderOf(s),
               [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s),
+              waitingReason(s),
               // the running step's name, unless the full list below already shows it (past the 50 steps sent, it doesn't)
               prog ? tpv('{done}/{total} steps', { done: prog.done, total: prog.total })
                 + (prog.current && (detail !== 'full' || !prog.steps?.some((st) => st.status === 'in_progress')) ? ' · ' + prog.current : '') : '',
