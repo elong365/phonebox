@@ -155,21 +155,29 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
             var baseCount = WorkBuddyReceipts.Count;
             var baseLatest = WorkBuddyReceipts.Latest();
 
+            // A fresh ConfigStore per rewritten file: the store reloads only when the file's
+            // write time moves, and on a loaded Windows runner two writes in quick succession
+            // can read back as one timestamp, so a reused store would serve the first switch
+            // state and the gate would silently stay shut.
+            ApprovalStore Store() => new(push, log, new ConfigStore(cfgPath));
+
             // both switches off: the skip is logged but no receipt is recorded
             File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":false,"answerElicitations":false}}""");
-            var store = new ApprovalStore(push, log, new ConfigStore(cfgPath));
+            var store = Store();
             store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
             Assert.Equal(baseCount, WorkBuddyReceipts.Count);
             Assert.Equal(baseLatest, WorkBuddyReceipts.Latest());
 
             // one switch on (phone approvals): the receipt is recorded
             File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":true}}""");
+            store = Store();
             store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
             Assert.Equal(baseCount + 1, WorkBuddyReceipts.Count);
             Assert.Equal("away", WorkBuddyReceipts.Latest()?.Code);
 
             // the other switch alone (answer elicitations) also records
             File.WriteAllText(cfgPath, """{"workBuddy":{"answerElicitations":true}}""");
+            store = Store();
             store.Skipped("WorkBuddy", "the elicitation input is not a JSON object, so the form is left to WorkBuddy");
             Assert.Equal(baseCount + 2, WorkBuddyReceipts.Count);
             Assert.Equal("no-object", WorkBuddyReceipts.Latest()?.Code);
