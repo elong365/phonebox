@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using PhoneBox.Agent;
 using Xunit;
 
@@ -130,5 +132,58 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
         var r = WorkBuddyReceipts.Latest();
         Assert.True(r.HasValue);
         Assert.Equal(2_000_000, r.Value.At);
+    }
+
+    /// <summary>
+    /// A WorkBuddy skip only leaves a receipt while a WorkBuddy phone feature is on: with both
+    /// switches off nothing about a skip reaches the phone (the maintainer's review of #2667).
+    /// </summary>
+    [Fact]
+    public void SkippedRecordsAReceiptOnlyWhileAWorkBuddySwitchIsOn()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "pb-receipt-gate-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var push = new PushStore(NullLogger<PushStore>.Instance, Path.Combine(dir, "events.json"));
+            var log = new Capture();
+            var cfgPath = Path.Combine(dir, "config.json");
+
+            // both switches off: the skip is logged but no receipt is recorded
+            File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":false,"answerElicitations":false}}""");
+            var store = new ApprovalStore(push, log, new ConfigStore(cfgPath));
+            store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
+            Assert.Equal(0, WorkBuddyReceipts.Count);
+            Assert.Null(WorkBuddyReceipts.Latest());
+
+            // one switch on (phone approvals): the receipt is recorded
+            File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":true}}""");
+            store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
+            Assert.Equal(1, WorkBuddyReceipts.Count);
+            Assert.Equal("away", WorkBuddyReceipts.Latest()?.Code);
+
+            // the other switch alone (answer elicitations) also records
+            File.WriteAllText(cfgPath, """{"workBuddy":{"answerElicitations":true}}""");
+            store.Skipped("WorkBuddy", "the elicitation input is not a JSON object, so the form is left to WorkBuddy");
+            Assert.Equal(2, WorkBuddyReceipts.Count);
+            Assert.Equal("no-object", WorkBuddyReceipts.Latest()?.Code);
+
+            // a non-WorkBuddy source never records a receipt, whatever the switches say
+            store.Skipped("Claude Code", "the computer is in use (Only when I am away)");
+            Assert.Equal(2, WorkBuddyReceipts.Count);
+
+            push.Dispose();
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch (IOException) { }
+        }
+    }
+
+    private sealed class Capture : ILogger<ApprovalStore>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) { }
     }
 }
