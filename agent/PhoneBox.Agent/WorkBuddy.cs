@@ -80,7 +80,9 @@ public static class WorkBuddyTitles
 
     // One slot per edition: both editions are read on the same frames, and a
     // single shared slot would make them alternate and re-read the snapshot every frame.
-    private sealed record Slot(string Stamp, string File, IReadOnlyDictionary<string, string> Map);
+    // The home (not a file path) is kept for the unsettled fallback: rewriting the oldest
+    // snapshot makes it the newest file, so comparing paths would miss the same home's cache.
+    private sealed record Slot(string Stamp, string Home, IReadOnlyDictionary<string, string> Map);
     private static readonly Slot[] _slots = [new("", "", Empty), new("", "", Empty)];
 
     /// <summary>
@@ -112,6 +114,7 @@ public static class WorkBuddyTitles
     private static IReadOnlyDictionary<string, string> Load(string? homeDir, WorkBuddyEdition? edition = null)
     {
         edition ??= WorkBuddyEdition.Cn;
+        var home = homeDir ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var files = SnapshotFiles(homeDir, edition);
         // stamp combines every file's path, time and size so any change in any directory
         // triggers a re-read; the path is part of the stamp so two homes never cross.
@@ -129,22 +132,23 @@ public static class WorkBuddyTitles
             // newest file last: when two folders name the same chat, the app's current
             // user's snapshot (the newest) wins, as it did when only one was read
             var ordered = files.OrderBy(f => new FileInfo(f).LastWriteTimeUtc.Ticks).ToArray();
-            // merge every file's items; the first file's path is kept for unsettled fallback
-            var firstFile = ordered[0];
+            // merge every file's items; a snapshot being rewritten (locked or half-written)
+            // is skipped, not fatal: the healthy ones still answer, and the titles read so
+            // far stay for the file that is being rewritten
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
-            var allSettled = true;
+            var anySettled = false;
             foreach (var f in ordered)
             {
                 var partial = Read(f, out var settled);
-                if (!settled) { allSettled = false; break; }
+                if (!settled) continue;
+                anySettled = true;
                 foreach (var kv in partial) map[kv.Key] = kv.Value;
             }
-            // an unreadable file is not a refresh, but only the first file the cached map
-            // came from may answer while it is being rewritten: for any other file the old
-            // map is another home's titles, and handing those out would name a chat after
-            // a stranger's — an unsettled read of a file this cache never held is no answer
-            if (!allSettled) return firstFile == slot.File ? slot.Map : Empty;
-            _slots[edition == WorkBuddyEdition.Global ? 1 : 0] = new Slot(stamp, firstFile, map);
+            // when no file could be read, only the same home's last settled titles may answer
+            // while a snapshot is being rewritten: another home's map would name a chat after
+            // a stranger's — an unsettled read of a home this cache never held is no answer
+            if (!anySettled) return home == slot.Home ? slot.Map : Empty;
+            _slots[edition == WorkBuddyEdition.Global ? 1 : 0] = new Slot(stamp, home, map);
             return map;
         }
     }

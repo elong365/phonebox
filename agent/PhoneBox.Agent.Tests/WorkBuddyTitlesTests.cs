@@ -314,6 +314,46 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         }
     }
 
+    /// <summary>A malformed snapshot (cold cache) must not hide the healthy one: the healthy
+    /// file's titles are served while the malformed one is skipped.</summary>
+    [Fact]
+    public void MalformedSnapshotDoesNotHideHealthyOnes()
+    {
+        const string id = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0010";
+        // folder A has a malformed snapshot, folder B has a healthy one
+        var dirA = Path.Combine(_home, ".workbuddy", "malformed-folder");
+        Directory.CreateDirectory(dirA);
+        File.WriteAllText(Path.Combine(dirA, "sidebar-list-snapshot.json"), "{ not json");
+        File.SetLastWriteTimeUtc(Path.Combine(dirA, "sidebar-list-snapshot.json"),
+            DateTimeOffset.FromUnixTimeMilliseconds(_now).UtcDateTime);
+
+        var dirB = Path.Combine(_home, ".workbuddy", "healthy-folder");
+        Directory.CreateDirectory(dirB);
+        File.WriteAllText(Path.Combine(dirB, "sidebar-list-snapshot.json"),
+            JsonSerializer.Serialize(new { version = 3, items = new[] { new { id, title = "健康快照的标题" } } }));
+        File.SetLastWriteTimeUtc(Path.Combine(dirB, "sidebar-list-snapshot.json"),
+            DateTimeOffset.FromUnixTimeMilliseconds(_now + 1).UtcDateTime);
+
+        // cold cache: the healthy snapshot's title is served despite the malformed one
+        Assert.Equal("健康快照的标题", WorkBuddyTitles.For(id, _home));
+    }
+
+    /// <summary>When a snapshot is being rewritten (locked or half-written), the last good
+    /// titles from the cache stay until a readable write lands.</summary>
+    [Fact]
+    public void RewrittenFileKeepsCachedTitles()
+    {
+        const string id = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0011";
+        Snapshot((id, "缓存的标题"));
+        Assert.Equal("缓存的标题", WorkBuddyTitles.For(id, _home));
+        // rewrite with truncated JSON (simulates a half-written file)
+        var file = Path.Combine(_home, ".workbuddy", "6081763b-0ce3-4c1a-b3ae-fa4369c2c3df", "sidebar-list-snapshot.json");
+        File.WriteAllText(file, "{\"version\":3,\"items\":[{\"id\":\"" + id + "\",\"tit");
+        File.SetLastWriteTimeUtc(file, DateTimeOffset.FromUnixTimeMilliseconds(_now + 1).UtcDateTime);
+        // the cached titles stay while the file is being rewritten
+        Assert.Equal("缓存的标题", WorkBuddyTitles.For(id, _home));
+    }
+
     /// <summary>The shape a WorkBuddy reader publishes: the chat title is in Name/Project, Title stays
     /// null, and the workspace name it would use without titles is kept on the row.</summary>
     private static AgentSession ChatRow() =>

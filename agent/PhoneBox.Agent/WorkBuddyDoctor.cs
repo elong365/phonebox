@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace PhoneBox.Agent;
@@ -17,50 +18,68 @@ public static class WorkBuddyDoctor
     public static bool ApprovalsOn(AgentConfig cfg) => cfg.WorkBuddy.PhoneApprovals;
 
     /// <summary>
-    /// Whether the agent's current port matches the port in at least one settings file's hook
-    /// command. Returns true when a match is found, false when at least one file was read but
-    /// none matched, and null when no file could be read (all missing or unparseable).
+    /// Whether the agent's current port matches the port in every readable settings file's
+    /// WorkBuddy permission hook command. Returns true when every readable hook matches,
+    /// false when at least one readable hook points to another port, and null when no
+    /// WorkBuddy permission hook could be read (all files missing, unreadable or without
+    /// the hook). A file that cannot be read (IOException, JsonException) is skipped, not
+    /// fatal: the other editions still answer.
     /// </summary>
     public static bool? PortMatches(int currentPort, IEnumerable<string> paths)
     {
-        var hostPort = $"127.0.0.1:{currentPort}";
-        var anyRead = false;
+        // a readable WorkBuddy permission hook pointing at another port decides the answer:
+        // the card must not say "matches" while one edition's hook still targets the old agent
+        var anyMatch = false;
+        var anyMismatch = false;
+        var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         foreach (var path in paths)
         {
             try
             {
                 if (!File.Exists(path)) continue;
-                var root = JsonNode.Parse(SharedFile.ReadAllText(path));
-                if (root is not JsonObject obj || obj["hooks"] is not JsonObject hooks)
-                    continue;
-                foreach (var hookEvent in hooks)
+                var root = JsonNode.Parse(SharedFile.ReadAllText(path), documentOptions: options);
+                if (root is not JsonObject obj || obj["hooks"] is not JsonObject hooks) continue;
+                // only the WorkBuddy permission hook, the same way ClaudeHook.Installed finds it
+                if (hooks["PermissionRequest"] is not JsonArray groups) continue;
+                foreach (var group in groups)
                 {
-                    if (hookEvent.Value is not JsonArray arr) continue;
-                    foreach (var entry in arr)
+                    if (group is not JsonObject go || go["hooks"] is not JsonArray hs) continue;
+                    foreach (var h in hs)
                     {
-                        foreach (var cmd in CommandsOf(entry))
-                        {
-                            anyRead = true;
-                            if (cmd.Contains(hostPort, StringComparison.Ordinal))
-                                return true;
-                        }
+                        if (!ClaudeHook.IsOurs(h, WorkBuddyHook.Endpoint)) continue;
+                        if (PortOf(h) == currentPort) anyMatch = true;
+                        else anyMismatch = true;
                     }
                 }
             }
-            catch { return null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
         }
-        return anyRead ? false : null;
+        // one edition pointing elsewhere means the hook is stale: "does not match", even
+        // when another edition is right
+        if (anyMismatch) return false;
+        return anyMatch ? true : null;
     }
 
-    /// <summary>Collects every "command" string from a hook entry's "hooks" array.</summary>
-    private static IEnumerable<string> CommandsOf(JsonNode entry)
+    /// <summary>The port a WorkBuddy permission hook command points at: the digits right
+    /// before the WorkBuddy endpoint, so "127.0.0.1:12345/api/hooks/workbuddy/permission"
+    /// answers 12345 and a command that reaches another service on another port still
+    /// answers its own. Null when the command has no such port (a hook IsOurs accepted
+    /// always has one).</summary>
+    private static int? PortOf(JsonNode hook)
     {
-        if (entry is not JsonObject e) yield break;
-        if (e["hooks"] is not JsonArray inner) yield break;
-        foreach (var h in inner)
+        if (hook is not JsonObject obj || obj["command"] is not JsonValue cv
+            || !cv.TryGetValue<string>(out var cmd)) return null;
+        const string hostPrefix = "127.0.0.1:";
+        for (var pos = 0; (pos = cmd.IndexOf(hostPrefix, pos, StringComparison.Ordinal)) >= 0; pos += hostPrefix.Length)
         {
-            if (h is JsonObject ho && ho["command"] is JsonValue cv && cv.TryGetValue<string>(out var cmd))
-                yield return cmd;
+            var i = pos + hostPrefix.Length;
+            var digitsStart = i;
+            while (i < cmd.Length && char.IsAsciiDigit(cmd[i])) i++;
+            if (i > digitsStart
+                && cmd.AsSpan(i).StartsWith(WorkBuddyHook.Endpoint.AsSpan(), StringComparison.Ordinal)
+                && int.TryParse(cmd.AsSpan(digitsStart, i - digitsStart), out var port))
+                return port;
         }
+        return null;
     }
 }

@@ -76,12 +76,13 @@ public sealed class WorkBuddyDoctorTests : IDisposable
     }
 
     [Fact]
-    public void PortMatchesChecksMultipleFiles()
+    public void PortMatchesReturnsFalseWhenOneEditionPointsElsewhere()
     {
-        // two files, one matches, one does not: returns true (at least one match)
+        // one edition's hook points to a different port: "does not match", even
+        // when another edition is right
         var matchPath = WriteSettings(12345, "match.json");
         var noMatchPath = WriteSettings(99999, "nomatch.json");
-        Assert.True(WorkBuddyDoctor.PortMatches(12345, [matchPath, noMatchPath]));
+        Assert.False(WorkBuddyDoctor.PortMatches(12345, [matchPath, noMatchPath]));
     }
 
     [Fact]
@@ -100,6 +101,70 @@ public sealed class WorkBuddyDoctorTests : IDisposable
         var bad = Path.Combine(_dir, "bad.json");
         File.WriteAllText(bad, "not json");
         Assert.True(WorkBuddyDoctor.PortMatches(12345, [good, bad]));
+    }
+
+    [Fact]
+    public void PortMatchesContinuesAfterUnparseableFile()
+    {
+        // unparseable file first, good file second: continues to the good one
+        var bad = Path.Combine(_dir, "bad.json");
+        File.WriteAllText(bad, "not json");
+        var good = WriteSettings(12345, "good.json");
+        Assert.True(WorkBuddyDoctor.PortMatches(12345, [bad, good]));
+    }
+
+    [Fact]
+    public void PortMatchesComparesWholePort()
+    {
+        // agent on 1234, hook for 12345: must NOT match (substring check would pass)
+        var path = WriteSettings(12345);
+        Assert.False(WorkBuddyDoctor.PortMatches(1234, [path]));
+    }
+
+    [Fact]
+    public void PortMatchesIgnoresNonWorkBuddyHooks()
+    {
+        // a non-WorkBuddy hook (different endpoint) must not influence the result
+        var json = """
+            {
+              "hooks": {
+                "PermissionRequest": [
+                  {
+                    "matcher": "*",
+                    "hooks": [
+                      { "command": "curl http://127.0.0.1:99999/api/hooks/claude/permission" }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+        var path = Path.Combine(_dir, "non-wb.json");
+        File.WriteAllText(path, json);
+        Assert.Null(WorkBuddyDoctor.PortMatches(12345, [path]));
+    }
+
+    [Fact]
+    public void PortMatchesHandlesCommentsAndTrailingCommas()
+    {
+        // settings files may have comments and trailing commas (same options as ClaudeHook)
+        var json = """
+            {
+              "hooks": {
+                "PermissionRequest": [
+                  {
+                    "matcher": "*",
+                    "hooks": [
+                      { "command": "curl http://127.0.0.1:12345/api/hooks/workbuddy/permission" },
+                    ],
+                  },
+                ],
+              },
+            }
+            """;
+        var path = Path.Combine(_dir, "comments.json");
+        File.WriteAllText(path, json);
+        Assert.True(WorkBuddyDoctor.PortMatches(12345, [path]));
     }
 
     /// <summary>ApprovalsOn reads the switch from the config.</summary>
