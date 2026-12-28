@@ -1797,8 +1797,9 @@ WorkBuddy has its own controls under **Settings › General › AI coding agent 
 A **Preset tier** pick at the top of the WorkBuddy section turns on a named set of switches in one go, so
 "I turned on WorkBuddy" cannot leave a switch off: *Watch only* (sessions, today's card, task progress and
 usage), *Watch + approve* (adds phone approvals and forms) or *Everything* (also uses the phone only when
-away). Picking a tier writes every switch it covers; editing any switch by hand changes the pick to *Custom*;
-*No preset* writes nothing and every switch keeps its own value. **Always allow** and **Show step, file and
+away). Picking a tier writes every switch it covers; the pick is worked out from the switches
+afterwards, so a switch set that fits no tier shows *Custom*; *No preset* writes nothing and every
+switch keeps its own value. **Always allow** and **Show step, file and
 chat names** are never touched by any tier.
 Turn on **Ask on the phone** in the WorkBuddy section. Enable **Allow WorkBuddy approvals on the phone**
 in an AI sessions widget on an enabled page. Save the settings, then click **Install hook** in the WorkBuddy

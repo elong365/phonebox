@@ -10509,8 +10509,8 @@ function bindForm() {
 
 // The WorkBuddy preset tiers: one pick writes every switch a tier covers (including off), so
 // "I turned on WorkBuddy" cannot leave a switch off. The pick itself is never stored — only the
-// switches are written, and the pick is derived from them on every page load. Editing any switch
-// by hand turns the pick into "custom" (the current switch set no longer matches the tier).
+// switches are written, and the pick is derived from them on every load: the tier whose
+// switches are all exactly as set, otherwise "custom".
 // AlwaysAllow and ShareSessionTitles are never touched by any tier — they are set by hand only.
 const WORKBUDDY_PRESET_SWITCHES = ['phoneApprovals', 'answerElicitations', 'onlyWhenAway', 'sessions', 'showProgress', 'showToday', 'showUsage'];
 const WORKBUDDY_TIERS = {
@@ -10550,7 +10550,8 @@ function bindWorkBuddyPreset() {
     });
     sync(); changed();
   };
-  // a switch edited by hand makes the pick "custom"
+  // the pick is re-derived on every switch edit: it shows the tier the
+  // switches match, or "custom" when they no longer fit any tier
   document.querySelectorAll('[data-bind^="workBuddy."]').forEach((el) => {
     if (el.type !== 'checkbox') return;
     const prev = el.onchange;
