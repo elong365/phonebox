@@ -61,7 +61,7 @@ public sealed record AgentSession(string Id, string Tool, string Name, string Pr
 ///  - GitHub Copilot (opt-in): app and CLI sessions from ~/.copilot/data.db and session-store.db; host and
 ///    running WSL distributions on Windows are independent switches, and titles are shared only when enabled
 /// </summary>
-public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigStore? config = null) : BackgroundService
+public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigStore? config = null, ApprovalStore? approvals = null) : BackgroundService
 {
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private readonly ConcurrentDictionary<string, (DateTime LastWrite, long Length, string Cwd, bool AutoReview)> _codexMetadata = new();
@@ -193,9 +193,23 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 // the usage card, so it rides ShowUsage rather than a switch of its own: no rows,
                 // no tail, no number. It is drawn through each row's own details, like Pi's.
                 var wbUsage = wb.ShowUsage;
-                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, showUsage: wbUsage)); }
+                // WB-03: pending approvals tell the row what it is waiting for — a permission
+                // card or a form card that is still waiting for the phone. The snapshot is taken
+                // once per poll tick so every row sees the same set.
+                var pendingApprovals = approvals?.Snapshot();
+                Func<string, string?>? waitingFor = pendingApprovals is { Count: > 0 }
+                    ? (sid) =>
+                    {
+                        if (string.IsNullOrEmpty(sid)) return null;
+                        foreach (var a in pendingApprovals)
+                            if (a.Source == "WorkBuddy" && a.Session == sid)
+                                return a.Kind == "question" ? "form" : "permission";
+                        return null;
+                    }
+                    : null;
+                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, showUsage: wbUsage, waitingFor: waitingFor)); }
                 catch (Exception ex) { log.LogDebug("workbuddy sessions: {Kind}", ex.GetType().Name); }
-                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, showUsage: wbUsage, edition: WorkBuddyEdition.Global)); }
+                try { list.AddRange(ReadWorkBuddy(titles: wbTitles, showUsage: wbUsage, edition: WorkBuddyEdition.Global, waitingFor: waitingFor)); }
                 catch (Exception ex) { log.LogDebug("workbuddy-ai sessions: {Kind}", ex.GetType().Name); }
             }
             // OpenCode sessions are off until Settings › General › "Show OpenCode sessions" is enabled; while off,
@@ -468,7 +482,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// heartbeat's word (busy, or unknown on a quiet one) standing.
     /// </summary>
     internal static IEnumerable<AgentSession> ReadWorkBuddy(string? homeDir = null, Func<int, bool>? isAlive = null, long? nowMs = null, bool titles = false,
-        WorkBuddyEdition? edition = null, bool showUsage = false)
+        WorkBuddyEdition? edition = null, bool showUsage = false, Func<string, string?>? waitingFor = null)
     {
         edition ??= WorkBuddyEdition.Cn;
         var home = homeDir ?? Home;
@@ -478,7 +492,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
         // a machine that has both (a CLI run on 5.11, the app on 5.12) gets one row and not two. The status file
         // is read first and wins: it carries a pid this computer can check, which the transcript cannot.
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var session in ReadWorkBuddyStatusFiles(home, alive, now, titles, edition, showUsage))
+        foreach (var session in ReadWorkBuddyStatusFiles(home, alive, now, titles, edition, showUsage, waitingFor))
         {
             seen.Add(session.Id[edition.IdPrefix.Length..]);
             yield return session;
@@ -499,7 +513,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
     /// empty answer, not a failure: the transcript fallback below must keep running, and an
     /// exception out of here would be swallowed by the caller's catch and cost the chats their rows.
     /// </summary>
-    private static IEnumerable<AgentSession> ReadWorkBuddyStatusFiles(string home, Func<int, bool> alive, long now, bool titles, WorkBuddyEdition edition, bool showUsage = false)
+    private static IEnumerable<AgentSession> ReadWorkBuddyStatusFiles(string home, Func<int, bool> alive, long now, bool titles, WorkBuddyEdition edition, bool showUsage = false, Func<string, string?>? waitingFor = null)
     {
         var folder = Path.Combine(home, edition.Folder, "sessions");
         if (!Directory.Exists(folder)) yield break;
@@ -587,10 +601,16 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                         outcome = settled;
                     }
                 if (!alive(pid)) continue; // a dead process's file is dropped, as before
+                // WB-03: the row's waiting reason comes from this computer's own pending
+                // approvals only — a WorkBuddy permission card or form card that is still
+                // waiting for the phone. The caller's delegate answers for the chat's own
+                // session id ("permission", "form", or null when nothing waits); a null
+                // delegate keeps the old behaviour (nothing is ever guessed).
+                var waiting = waitingFor?.Invoke(sessionId ?? "");
                 session = new AgentSession(
                     Id: edition.IdPrefix + (string.IsNullOrWhiteSpace(sessionId) ? pid.ToString() : sessionId),
                     Tool: "workbuddy", Name: project, Project: project, UntitledName: untitled, Status: status,
-                    WaitingFor: null, Since: Long(root, "updatedAt") ?? heartbeat, StartedAt: started, Pid: pid,
+                    WaitingFor: waiting, Since: Long(root, "updatedAt") ?? heartbeat, StartedAt: started, Pid: pid,
                     Model: Str(root, "model"), Outcome: outcome,
                     // the heartbeat the row's own freshness is judged on, not the status-change time
                     Heartbeat: heartbeat,
@@ -781,6 +801,11 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 var since = turnEnded && endedAt is { } e && e.At <= written && e.At >= now - windowMs
                     ? e.At
                     : written;
+                // WB-03: a transcript whose turn is still open (no terminal record) and whose
+                // last write is older than the 90 s a live append needs is a chat waiting
+                // silently — the phone shows how long it has been quiet, never "ended".
+                var silentSeconds = !turnEnded && !recentWrite ? (now - written) / 1000 : (long?)null;
+                var waitingFor = silentSeconds is > 0 ? $"silent:{silentSeconds}" : null;
                 session = new AgentSession(
                     Id: edition.IdPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project, UntitledName: untitled,
@@ -792,7 +817,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // record older than the bookkeeping write that kept the row busy would show
                     // the age of an earlier finish instead of the age of the activity in progress.
                     // Only a finished turn takes its Since from its own end.
-                    WaitingFor: null, Since: since, StartedAt: 0,
+                    WaitingFor: waitingFor, Since: since, StartedAt: 0,
                     Outcome: turnEnded ? (endOk ? "completed" : "failed") : null,
                     // FR-10, narrowed: the context count is the newest context-usage record in the
                     // tail, shown as Context the way Pi's last-input count is. It rides ShowUsage
