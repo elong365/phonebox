@@ -39,6 +39,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "tr": {
     "panel": {
+      "Waiting for permission": "İzin bekleniyor",
+      "Waiting for form": "Form bekleniyor",
       "Port": "Port",
       "matches": "eşleşiyor",
       "does not match": "eşleşmiyor",
@@ -88,6 +90,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "de": {
     "panel": {
+      "Waiting for permission": "Warte auf Genehmigung",
+      "Waiting for form": "Warte auf Formular",
       "Port": "Port",
       "matches": "stimmt überein",
       "does not match": "stimmt nicht überein",
@@ -137,6 +141,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "fr": {
     "panel": {
+      "Waiting for permission": "En attente d'autorisation",
+      "Waiting for form": "En attente d'un formulaire",
       "Port": "Port",
       "matches": "correspond",
       "does not match": "ne correspond pas",
@@ -186,6 +192,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "es": {
     "panel": {
+      "Waiting for permission": "Esperando permiso",
+      "Waiting for form": "Esperando formulario",
       "Port": "Puerto",
       "matches": "coincide",
       "does not match": "no coincide",
@@ -235,6 +243,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "it": {
     "panel": {
+      "Waiting for permission": "In attesa di autorizzazione",
+      "Waiting for form": "In attesa del modulo",
       "Port": "Porta",
       "matches": "corrisponde",
       "does not match": "non corrisponde",
@@ -284,6 +294,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pt": {
     "panel": {
+      "Waiting for permission": "A aguardar permissão",
+      "Waiting for form": "A aguardar formulário",
       "Port": "Porta",
       "matches": "corresponde",
       "does not match": "não corresponde",
@@ -333,6 +345,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pt-BR": {
     "panel": {
+      "Waiting for permission": "Aguardando permissão",
+      "Waiting for form": "Aguardando formulário",
       "Port": "Porta",
       "matches": "corresponde",
       "does not match": "não corresponde",
@@ -382,6 +396,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ro": {
     "panel": {
+      "Waiting for permission": "Se așteaptă permisiunea",
+      "Waiting for form": "Se așteaptă formularul",
       "Port": "Port",
       "matches": "se potrivește",
       "does not match": "nu se potrivește",
@@ -431,6 +447,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "nl": {
     "panel": {
+      "Waiting for permission": "Wachten op toestemming",
+      "Waiting for form": "Wachten op formulier",
       "Port": "Poort",
       "matches": "komt overeen",
       "does not match": "komt niet overeen",
@@ -480,6 +498,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pl": {
     "panel": {
+      "Waiting for permission": "Oczekiwanie na zgodę",
+      "Waiting for form": "Oczekiwanie na formularz",
       "Port": "Port",
       "matches": "pasuje",
       "does not match": "nie pasuje",
@@ -529,6 +549,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ru": {
     "panel": {
+      "Waiting for permission": "Ожидание разрешения",
+      "Waiting for form": "Ожидание формы",
       "Port": "Порт",
       "matches": "совпадает",
       "does not match": "не совпадает",
@@ -578,6 +600,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "el": {
     "panel": {
+      "Waiting for permission": "Αναμονή άδειας",
+      "Waiting for form": "Αναμονή φόρμας",
       "Port": "Θύρα",
       "matches": "ταιριάζει",
       "does not match": "δεν ταιριάζει",
@@ -627,6 +651,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "vi": {
     "panel": {
+      "Waiting for permission": "Đang chờ cấp quyền",
+      "Waiting for form": "Đang chờ biểu mẫu",
       "Port": "Cổng",
       "matches": "khớp",
       "does not match": "không khớp",
@@ -676,6 +702,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "zh": {
     "panel": {
+      "Waiting for permission": "等待授权",
+      "Waiting for form": "等待填写表单",
       "Port": "端口",
       "matches": "匹配",
       "does not match": "不匹配",
@@ -725,6 +753,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ja": {
     "panel": {
+      "Waiting for permission": "許可を待っています",
+      "Waiting for form": "フォームを待っています",
       "Port": "Port",
       "matches": "matches",
       "does not match": "does not match",
@@ -774,6 +804,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ko": {
     "panel": {
+      "Waiting for permission": "권한 승인 대기 중",
+      "Waiting for form": "양식 대기 중",
       "Port": "포트",
       "matches": "일치",
       "does not match": "불일치",
@@ -823,6 +855,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "id": {
     "panel": {
+      "Waiting for permission": "Menunggu izin",
+      "Waiting for form": "Menunggu formulir",
       "Port": "Port",
       "matches": "cocok",
       "does not match": "tidak cocok",
@@ -872,6 +906,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "th": {
     "panel": {
+      "Waiting for permission": "กำลังรอการอนุญาต",
+      "Waiting for form": "กำลังรอแบบฟอร์ม",
       "Port": "พอร์ต",
       "matches": "ตรงกัน",
       "does not match": "ไม่ตรงกัน",
@@ -921,6 +957,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "uk": {
     "panel": {
+      "Waiting for permission": "Очікування дозволу",
+      "Waiting for form": "Очікування форми",
       "Port": "Порт",
       "matches": "збігається",
       "does not match": "не збігається",
@@ -970,6 +1008,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "hi": {
     "panel": {
+      "Waiting for permission": "अनुमति की प्रतीक्षा",
+      "Waiting for form": "फ़ॉर्म की प्रतीक्षा",
       "Port": "पोर्ट",
       "matches": "मेल खाता है",
       "does not match": "मेल नहीं खाता",
@@ -1019,6 +1059,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "cs": {
     "panel": {
+      "Waiting for permission": "Čekání na povolení",
+      "Waiting for form": "Čekání na formulář",
       "Port": "Port",
       "matches": "odpovídá",
       "does not match": "neodpovídá",
@@ -1068,6 +1110,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ar": {
     "panel": {
+      "Waiting for permission": "في انتظار الإذن",
+      "Waiting for form": "في انتظار النموذج",
       "Port": "المنفذ",
       "matches": "متطابق",
       "does not match": "غير متطابق",
@@ -1117,6 +1161,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "zh-Hant": {
     "panel": {
+      "Waiting for permission": "等待授權",
+      "Waiting for form": "等待填寫表單",
       "Port": "端口",
       "matches": "匹配",
       "does not match": "不匹配",
@@ -1185,6 +1231,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "سفارشی — کلیدها دیگر با سطح هم‌خوان نیستند"
     },
     "panel": {
+      "Waiting for permission": "در انتظار مجوز",
+      "Waiting for form": "در انتظار فرم",
       "Port": "پورت",
       "matches": "مطابقت دارد",
       "does not match": "مطابقت ندارد",
