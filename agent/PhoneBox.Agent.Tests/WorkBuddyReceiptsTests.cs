@@ -149,28 +149,34 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
             var log = new Capture();
             var cfgPath = Path.Combine(dir, "config.json");
 
+            // The receipts ring is static, and xUnit runs test classes in parallel, so another
+            // class's skip can land in it between our constructor's Reset() and these assertions.
+            // Judge by the change from the baseline, not by absolute counts.
+            var baseCount = WorkBuddyReceipts.Count;
+            var baseLatest = WorkBuddyReceipts.Latest();
+
             // both switches off: the skip is logged but no receipt is recorded
             File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":false,"answerElicitations":false}}""");
             var store = new ApprovalStore(push, log, new ConfigStore(cfgPath));
             store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
-            Assert.Equal(0, WorkBuddyReceipts.Count);
-            Assert.Null(WorkBuddyReceipts.Latest());
+            Assert.Equal(baseCount, WorkBuddyReceipts.Count);
+            Assert.Equal(baseLatest, WorkBuddyReceipts.Latest());
 
             // one switch on (phone approvals): the receipt is recorded
             File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":true}}""");
             store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
-            Assert.Equal(1, WorkBuddyReceipts.Count);
+            Assert.Equal(baseCount + 1, WorkBuddyReceipts.Count);
             Assert.Equal("away", WorkBuddyReceipts.Latest()?.Code);
 
             // the other switch alone (answer elicitations) also records
             File.WriteAllText(cfgPath, """{"workBuddy":{"answerElicitations":true}}""");
             store.Skipped("WorkBuddy", "the elicitation input is not a JSON object, so the form is left to WorkBuddy");
-            Assert.Equal(2, WorkBuddyReceipts.Count);
+            Assert.Equal(baseCount + 2, WorkBuddyReceipts.Count);
             Assert.Equal("no-object", WorkBuddyReceipts.Latest()?.Code);
 
             // a non-WorkBuddy source never records a receipt, whatever the switches say
             store.Skipped("Claude Code", "the computer is in use (Only when I am away)");
-            Assert.Equal(2, WorkBuddyReceipts.Count);
+            Assert.Equal(baseCount + 2, WorkBuddyReceipts.Count);
 
             push.Dispose();
         }
