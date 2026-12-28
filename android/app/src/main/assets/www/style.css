@@ -1067,6 +1067,14 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .wb-light { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; align-self: center; background: var(--ok); }
 .wb-light[data-light="amber"] { background: #f59e0b; }
 .wb-light[data-light="red"] { background: var(--err); }
+/* needs-you: a violet diamond, distinct from red/amber/green in every theme including e-ink (shape) and
+   high-contrast (hue). A diamond is used instead of animation because the original design notes say "It never
+   animates: a pulsing or blinking dot is a second thing to look at", and e-ink suppresses all transitions. */
+.wb-light[data-light="needs-you"] { background: #a78bfa; border-radius: 1px; transform: rotate(45deg); }
+/* the white theme's paper needs a darker violet to stay distinct and legible */
+body[data-theme="white"] .wb-light[data-light="needs-you"] { background: #6d28d9; }
+/* on e-ink contrast, the diamond shape is the differentiator; a solid fill keeps it readable */
+body.e-ink-contrast[data-theme="white"] .wb-light[data-light="needs-you"] { background: #000; }
 .w-sum { font-size: 11.5px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: minmax(44px, auto); gap: 6px 8px; overflow-y: auto; align-content: start; }
 /* WorkBuddy today card: a compact row of four figures above the session list. The card is a single line of
