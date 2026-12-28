@@ -17,11 +17,6 @@ function pbWorkBuddyMerge(prev, extra) {
 }
 window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocaleData || {}, {
   "en": {
-    "panel": {
-      "Port": "Port",
-      "matches": "matches",
-      "does not match": "does not match",
-    },
     "strings": {
       "s.workbuddy.alwaysAllow": "Offer Always allow on the phone for requests that only read files on this computer (reading, listing and searching them). The workspace and tool are remembered on this computer, and later requests that match are allowed without a card.",
       "s.workbuddy.alwaysList": "Allowed always (workspace and tool)",
