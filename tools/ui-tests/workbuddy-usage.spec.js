@@ -97,8 +97,8 @@ test('off, not-found and unavailable answers draw no card', async ({ page }) => 
   const card = page.locator('.wb-usage');
   await expect(card).toBeHidden();
   await expect(card.locator('*')).toHaveCount(0);
-  // the WorkBuddy check above it keeps its own three rows
-  await expect(page.locator('.wb-check-row')).toHaveCount(3);
+  // the WorkBuddy check above it keeps its own four rows
+  await expect(page.locator('.wb-check-row')).toHaveCount(4);
 });
 
 test('a not-found answer also draws no card', async ({ page }) => {

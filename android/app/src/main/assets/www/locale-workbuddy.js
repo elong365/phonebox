@@ -17,9 +17,6 @@ function pbWorkBuddyMerge(prev, extra) {
 }
 window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocaleData || {}, {
   "en": {
-    "panel": {
-      "Last not delivered": "Last not delivered"
-    },
     "strings": {
       "s.workbuddy.alwaysAllow": "Offer Always allow on the phone for requests that only read files on this computer (reading, listing and searching them). The workspace and tool are remembered on this computer, and later requests that match are allowed without a card.",
       "s.workbuddy.alwaysList": "Allowed always (workspace and tool)",
@@ -955,9 +952,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
     }
   },
   "fa": {
-    "panel": {
-      "Last not delivered": "آخرین بار تحویل داده نشد"
-    },
     "strings": {
       "s.workbuddy.alwaysAllow": "نمایش «همیشه اجازه بده» روی گوشی برای درخواست‌هایی که فقط فایل‌های این رایانه را می‌خوانند (خواندن، فهرست کردن و جستجو). فضای کار و ابزار روی همین رایانه به خاطر سپرده می‌شوند و درخواست‌های همسان بعدی بدون کارت مجاز می‌شوند.",
       "s.workbuddy.alwaysList": "همیشه مجاز (فضای کار و ابزار)",
@@ -993,7 +987,8 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "Models in this task": "مدل های استفاده شده در این وظیفه",
       "{n} tokens": "{n} توکن",
       "{n} credits": "{n} اعتبار",
-      "{n} calls": "{n} فراخوانی"
+      "{n} calls": "{n} فراخوانی",
+      "Last not delivered": "آخرین بار تحویل داده نشد"
     }
   }
 }));
