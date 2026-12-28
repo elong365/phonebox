@@ -1861,6 +1861,14 @@ codex</pre>
         <p class="hint" style="margin:4px 0 0" data-i18n="s.claude.timeoutReinstall">Each hook keeps the seconds it was installed with: after changing them, remove the hook and install it again.</p>
 
         <div class="row" style="margin:14px 0 8px"><b style="min-width:92px">WorkBuddy</b><button class="btn" id="workbuddyHookBtn" data-i18n="s.claude.installHook">Install hook</button><span class="hint" id="workbuddyHookState"></span></div>
+        <div class="field" style="max-width:320px;margin-bottom:10px"><label for="workBuddyPreset" data-i18n="s.workbuddy.preset">Preset tier</label>
+          <select id="workBuddyPreset" data-bind="workBuddy.preset">
+            <option value="none" data-i18n="s.workbuddy.preset.none">No preset — set each switch below</option>
+            <option value="watch" data-i18n="s.workbuddy.preset.watch">Watch only — sessions, today, progress, usage</option>
+            <option value="approve" data-i18n="s.workbuddy.preset.approve">Watch + approve — adds phone approvals and forms</option>
+            <option value="everything" data-i18n="s.workbuddy.preset.everything">Everything — also shares titles, only when away</option>
+            <option value="custom" data-i18n="s.workbuddy.preset.custom" hidden>Custom — switches no longer match the tier</option>
+          </select></div>
         <label class="check"><input type="checkbox" data-bind="workBuddy.phoneApprovals"> <span data-i18n="s.claude.askOnPhone">Ask on the phone</span></label>
         <label class="check"><input type="checkbox" data-bind="workBuddy.answerElicitations"> <span data-i18n="s.workbuddy.answerElicitations">Answer WorkBuddy's forms on the phone</span></label>
         <p class="hint" style="margin:-4px 0 0 28px" data-i18n="s.workbuddy.answerElicitationsHint">Both switches must be on; the hook is added to settings.json by hand.</p>
@@ -10454,6 +10462,7 @@ function bindForm() {
       changed();
     };
   });
+  bindWorkBuddyPreset();
   bindCodexBar();
   renderMqtt();
   renderKlipper();
@@ -10496,6 +10505,59 @@ function bindForm() {
   renderTones();
   renderPhotoSource();
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
+}
+
+// The WorkBuddy preset tiers: one pick writes the switches of a tier, so "I turned on WorkBuddy" cannot
+// leave a switch off. The preset itself is saved as part of the config (workBuddy.preset); picking "no
+// preset" writes nothing, and editing any switch by hand turns the pick into "custom" (the current switch
+// set no longer matches the tier). Only the nine switches below belong to a tier: ProgressDetail, the
+// timeouts and QuickReplies keep their own values whatever the tier.
+const WORKBUDDY_PRESET_SWITCHES = ['phoneApprovals', 'answerElicitations', 'onlyWhenAway', 'alwaysAllow', 'sessions', 'showProgress', 'showToday', 'showUsage', 'shareSessionTitles'];
+const WORKBUDDY_TIERS = {
+  watch: { sessions: true, showToday: true, showProgress: true, showUsage: true },
+  approve: { sessions: true, showToday: true, showProgress: true, showUsage: true, phoneApprovals: true, answerElicitations: true, alwaysAllow: true },
+  everything: { sessions: true, showToday: true, showProgress: true, showUsage: true, phoneApprovals: true, answerElicitations: true, alwaysAllow: true, shareSessionTitles: true, onlyWhenAway: true },
+};
+function workBuddyTierMatches(tier) {
+  const want = WORKBUDDY_TIERS[tier];
+  return WORKBUDDY_PRESET_SWITCHES.every((k) => (cfg.workBuddy[k] === true) === (want[k] === true));
+}
+function workBuddyPresetValue() {
+  // the saved preset wins when the switches still match it; otherwise the switches say "custom"
+  const saved = cfg.workBuddy.preset;
+  const allOff = WORKBUDDY_PRESET_SWITCHES.every((k) => !cfg.workBuddy[k]);
+  if (saved && saved !== 'none' && WORKBUDDY_TIERS[saved] && workBuddyTierMatches(saved)) return saved;
+  if (allOff) return 'none'; // no tier chosen and nothing turned on: "no preset"
+  return 'custom';
+}
+function bindWorkBuddyPreset() {
+  const sel = $('workBuddyPreset');
+  if (!sel) return;
+  const custom = sel.querySelector('option[value="custom"]');
+  const sync = () => {
+    const v = workBuddyPresetValue();
+    sel.value = v;
+    custom.hidden = v !== 'custom';
+  };
+  sel.onchange = () => {
+    const tier = sel.value;
+    if (tier === 'custom' || tier === 'none') { if (tier === 'none') cfg.workBuddy.preset = 'none'; sync(); changed(); return; }
+    // write the tier's switches (a tier never turns a switch off: it only adds the ones it names)
+    cfg.workBuddy.preset = tier;
+    for (const k of WORKBUDDY_PRESET_SWITCHES) if (WORKBUDDY_TIERS[tier][k] === true) cfg.workBuddy[k] = true;
+    // the checkboxes are bound by data-bind: refresh them from the config
+    document.querySelectorAll('[data-bind^="workBuddy."]').forEach((el) => {
+      if (el.type === 'checkbox') el.checked = !!getPath(cfg, el.dataset.bind);
+    });
+    sync(); changed();
+  };
+  // a switch edited by hand makes the pick "custom" (and the saved preset stays in the config)
+  document.querySelectorAll('[data-bind^="workBuddy."]').forEach((el) => {
+    if (el.type !== 'checkbox') return;
+    const prev = el.onchange;
+    el.onchange = (e) => { prev && prev.call(el, e); sync(); };
+  });
+  sync();
 }
 
 function bindCodexBar() {
