@@ -222,6 +222,58 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         Assert.Equal("2026-12-07-06-00-00", row.Name);
     }
 
+    /// <summary>With several user-uuid folders, every folder's snapshot is read and merged:
+    /// a chat whose snapshot lives in one folder is found even when another folder was
+    /// written later. Before, only the newest folder's file was read, so a chat that had
+    /// moved between accounts lost its title.</summary>
+    [Fact]
+    public void TitlesMergeAcrossEveryUserFolder()
+    {
+        const string idA = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0007";
+        const string idB = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0008";
+        // folder A holds chat A, folder B holds chat B; B's file is written later
+        var dirA = Path.Combine(_home, ".workbuddy", "11111111-1111-1111-1111-111111111111");
+        Directory.CreateDirectory(dirA);
+        File.WriteAllText(Path.Combine(dirA, "sidebar-list-snapshot.json"),
+            JsonSerializer.Serialize(new { version = 3, items = new[] { new { id = idA, title = "用户A的会话" } } }));
+        File.SetLastWriteTimeUtc(Path.Combine(dirA, "sidebar-list-snapshot.json"),
+            DateTimeOffset.FromUnixTimeMilliseconds(_now).UtcDateTime);
+
+        var dirB = Path.Combine(_home, ".workbuddy", "22222222-2222-2222-2222-222222222222");
+        Directory.CreateDirectory(dirB);
+        File.WriteAllText(Path.Combine(dirB, "sidebar-list-snapshot.json"),
+            JsonSerializer.Serialize(new { version = 3, items = new[] { new { id = idB, title = "用户B的会话" } } }));
+        File.SetLastWriteTimeUtc(Path.Combine(dirB, "sidebar-list-snapshot.json"),
+            DateTimeOffset.FromUnixTimeMilliseconds(_now + 1).UtcDateTime);
+
+        // both chats are named, whichever folder they live in
+        Assert.Equal("用户A的会话", WorkBuddyTitles.For(idA, _home));
+        Assert.Equal("用户B的会话", WorkBuddyTitles.For(idB, _home));
+    }
+
+    /// <summary>When two folders name the same chat, the newest folder's snapshot wins —
+    /// the app's current user — exactly as it did when only the newest file was read.</summary>
+    [Fact]
+    public void TheNewestFolderWinsForTheSameChat()
+    {
+        const string id = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0009";
+        var dirA = Path.Combine(_home, ".workbuddy", "33333333-3333-3333-3333-333333333333");
+        Directory.CreateDirectory(dirA);
+        File.WriteAllText(Path.Combine(dirA, "sidebar-list-snapshot.json"),
+            JsonSerializer.Serialize(new { version = 3, items = new[] { new { id, title = "旧文件夹的标题" } } }));
+        File.SetLastWriteTimeUtc(Path.Combine(dirA, "sidebar-list-snapshot.json"),
+            DateTimeOffset.FromUnixTimeMilliseconds(_now).UtcDateTime);
+
+        var dirB = Path.Combine(_home, ".workbuddy", "44444444-4444-4444-4444-444444444444");
+        Directory.CreateDirectory(dirB);
+        File.WriteAllText(Path.Combine(dirB, "sidebar-list-snapshot.json"),
+            JsonSerializer.Serialize(new { version = 3, items = new[] { new { id, title = "新文件夹的标题" } } }));
+        File.SetLastWriteTimeUtc(Path.Combine(dirB, "sidebar-list-snapshot.json"),
+            DateTimeOffset.FromUnixTimeMilliseconds(_now + 1).UtcDateTime);
+
+        Assert.Equal("新文件夹的标题", WorkBuddyTitles.For(id, _home));
+    }
+
     /// <summary>A snapshot that cannot be read is not a licence to answer from another home's
     /// titles: home A's map must not name a chat asked for under home B. The stale map is kept
     /// for the file it came from (a rewrite there recovers at once), and a read of any other file
