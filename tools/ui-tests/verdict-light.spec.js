@@ -115,23 +115,25 @@ test('turning session sharing off removes the light without a page reload', asyn
 });
 
 // A WorkBuddy chat sitting on a question still reads `busy` in its row, so the row alone can never say "this needs a
-// decision". Issue #852 lists a pending WorkBuddy approval as one of the red conditions, and this is the test that
-// holds the light to it. The prompt goes in through the demo's own store and then through the real list request the
-// panel polls: a page.route stub would never fire, because the demo answers every same-origin path itself.
+// decision". It is not a failure either: the prompt is the one thing that keeps the work from going on, so the dot
+// names it as its own state, needs-you. The prompt goes in through the demo's own store and then through the real
+// list request the panel polls: a page.route stub would never fire, because the demo answers every same-origin path itself.
 const askApproval = async (page, sample) => page.evaluate(async (s) => {
   window.PhoneBoxDemo.ask(s);
   await (await import('/panel/main.js')).loadApprovals();
 }, sample);
 
-test('a pending WorkBuddy approval turns the light red', async ({ page }) => {
+test('a pending WorkBuddy approval turns the light to needs-you', async ({ page }) => {
   await load(page);
   await setRows(page, [{ status: 'busy' }]);
   const light = page.locator('.w-sessions .wb-light');
   await expect(light).toHaveAttribute('data-light', 'amber');
 
   await askApproval(page, { source: 'WorkBuddy', tool: 'Edit a file', detail: 'src/app.ts', session: 's1' });
-  // the row is still busy, so red here can only have come from the prompt
-  await expect(light).toHaveAttribute('data-light', 'red');
+  // the row is still busy, so needs-you here can only have come from the prompt
+  await expect(light).toHaveAttribute('data-light', 'needs-you');
+  // and the answer is named, not just drawn: aria-label is a screen reader's whole story
+  await expect(light).toHaveAttribute('aria-label', 'Needs you');
 });
 
 // The other half of the same rule: an agent of another tool dropping a prompt must leave this header alone. The name is
@@ -147,13 +149,14 @@ test('a pending approval from another tool leaves the light alone', async ({ pag
     await expect(light).toHaveAttribute('data-light', 'amber');
   }
 
-  // a finished, long-looked-at chat would read green: four foreign prompts must not drag it to red either
+  // a finished, long-looked-at chat would read green: four foreign prompts must not drag it
+  // out of green either — the dot follows only WorkBuddy's own prompts
   await setRows(page, [{ status: 'completed', age: 3 * 3_600_000 }]);
   await expect(light).toHaveAttribute('data-light', 'green');
 
   // and WorkBuddy's own, spelled with other capitals and padding, still counts
   await askApproval(page, { source: '  workbuddy ', tool: 'Edit a file', detail: 'x', session: 's' });
-  await expect(light).toHaveAttribute('data-light', 'red');
+  await expect(light).toHaveAttribute('data-light', 'needs-you');
 });
 
 test('the light never animates', async ({ page }) => {
