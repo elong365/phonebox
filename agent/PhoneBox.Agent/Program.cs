@@ -2234,6 +2234,11 @@ app.MapGet("/api/workbuddy/hook", () => Results.Json(new
 }));
 app.MapPost("/api/workbuddy/hook", (ConfigStore cfg) => WorkBuddyHook.Configure(true, Port, cfg.Get().WorkBuddy.TimeoutSec) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 app.MapDelete("/api/workbuddy/hook", (ConfigStore cfg) => WorkBuddyHook.Configure(false, Port, cfg.Get().WorkBuddy.TimeoutSec) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
+// The Elicitation hook is set up by hand (docs/WORKBUDDY.md): the settings page shows the JSON snippet
+// to paste, and the read-only check answers whether it is in place, on the agent's current port, and
+// of the shape PhoneBox reads. Both endpoints are local only, like the hook read above.
+app.MapGet("/api/workbuddy/form-snippet", () => Results.Json(new { snippet = WorkBuddyFormSnippet.ForPort(Port), port = Port }));
+app.MapPost("/api/workbuddy/form-snippet/check", () => Results.Json(WorkBuddyFormSnippet.Check(Port, WorkBuddyHook.SettingsPaths)));
 // What WorkBuddy's Allow always remembered, for the settings page's list, and Forget / Forget all. Settings page only:
 // not in Lan.AllowedOverLan or UsbLink's list, so the phone can neither read the workspace paths nor clear them.
 app.MapGet("/api/workbuddy/always", () => WorkBuddyAlways.ForSettings() is { } list
