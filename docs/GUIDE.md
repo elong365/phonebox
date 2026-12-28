@@ -1794,6 +1794,11 @@ on that machine, and `~/.claude/phonebox-hook.key` with them. Sessions on anothe
 the folder's name.
 
 WorkBuddy has its own controls under **Settings › General › AI coding agent permission prompts**.
+A **Preset tier** pick at the top of the WorkBuddy section turns on a named set of switches in one go, so
+"I turned on WorkBuddy" cannot leave a switch off: *Watch only* (sessions, today's card, task progress and
+usage), *Watch + approve* (adds phone approvals, forms and Always allow) or *Everything* (also shares session
+titles and uses the phone only when away). Picking a tier writes its switches; editing any switch by hand
+changes the pick to *Custom*; *No preset* writes nothing and every switch keeps its own value.
 Turn on **Ask on the phone** in the WorkBuddy section. Enable **Allow WorkBuddy approvals on the phone**
 in an AI sessions widget on an enabled page. Save the settings, then click **Install hook** in the WorkBuddy
 section. The installer uses the saved timeout and writes a `PermissionRequest` hook to each edition's
@@ -1820,6 +1825,11 @@ list stays, so it can still be cleared. Claude Code's card keeps its two buttons
 **Show WorkBuddy sessions** is a separate switch. It reads the live process status files under `~/.workbuddy/sessions`
 and displays the workspace name and activity. No chat titles or conversation text are read from those files.
 The AI sessions widget then also offers a **WorkBuddy history** fold-out listing the last seven days of past chats.
+
+A WorkBuddy session row's details panel carries a **WorkBuddy check** card that diagnoses the
+setup: whether the hook is installed, whether **Ask on the phone** is on, whether the hook
+commands point at the agent's current port, and how long ago the row's heartbeat moved.
+Anything unreadable says *unknown* — never a false "on".
 
 Pi and Gentle Shell ask through a Pi extension, not another session source: they share one session format and one
 reader, so a machine with both shows one entry each, and the approval options sit in the same permission-prompt card
