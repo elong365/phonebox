@@ -28,7 +28,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Short answers offered on the phone beside the text field of a form that expects a typed answer, one per line. Up to six texts of at most 80 characters; an empty list turns them off. Forms with fixed choices are unchanged.",
       "s.workbuddy.answerElicitations": "Answer WorkBuddy's forms on the phone",
       "s.workbuddy.answerElicitationsHint": "Both switches must be on; the hook is added to settings.json by hand.",
-      "s.workbuddy.quickRepliesNone": "No quick replies yet."
+      "s.workbuddy.quickRepliesNone": "No quick replies yet.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -73,7 +73,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Yazılan yanıt bekleyen bir formda telefondaki metin alanının yanında sunulan kısa yanıtlar, satırda bir tane. En fazla 80 karakterlik altı metin; liste boşsa özellik kapanır. Sabit seçenekli formlar değişmez.",
       "s.workbuddy.answerElicitations": "WorkBuddy formlarını telefonda yanıtla",
       "s.workbuddy.answerElicitationsHint": "Her iki anahtar da açık olmalı; kanca settings.json dosyasına elle eklenir.",
-      "s.workbuddy.quickRepliesNone": "Henüz hızlı yanıt yok."
+      "s.workbuddy.quickRepliesNone": "Henüz hızlı yanıt yok.",
       "s.workbuddy.preset": "Preset katman\u0131",
       "s.workbuddy.preset.none": "\u00d6n ayar yok \u2014 a\u015fa\u011f\u0131daki anahtarlar\u0131 kendiniz ayarlay\u0131n",
       "s.workbuddy.preset.watch": "Yaln\u0131zca izle \u2014 oturumlar, bug\u00fcn, ilerleme, kullan\u0131m",
@@ -118,7 +118,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Kurze Antworten, die auf dem Telefon neben dem Textfeld eines Formulars angeboten werden, das eine eingegebene Antwort erwartet, eine pro Zeile. Höchstens sechs Texte mit jeweils höchstens 80 Zeichen; eine leere Liste schaltet die Funktion aus. Formulare mit festen Auswahlmöglichkeiten bleiben unverändert.",
       "s.workbuddy.answerElicitations": "WorkBuddy-Formulare auf dem Telefon beantworten",
       "s.workbuddy.answerElicitationsHint": "Beide Schalter müssen eingeschaltet sein; der Hook wird von Hand zu settings.json hinzugefügt.",
-      "s.workbuddy.quickRepliesNone": "Noch keine Schnellantworten."
+      "s.workbuddy.quickRepliesNone": "Noch keine Schnellantworten.",
       "s.workbuddy.preset": "Voreinstellungsstufe",
       "s.workbuddy.preset.none": "Keine Voreinstellung \u2014 stellen Sie jeden Schalter unten selbst ein",
       "s.workbuddy.preset.watch": "Nur ansehen \u2014 Sitzungen, heute, Fortschritt, Nutzung",
@@ -163,7 +163,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Réponses courtes proposées sur le téléphone à côté du champ de texte d’un formulaire qui attend une réponse saisie, une par ligne. Jusqu’à six textes de 80 caractères maximum ; une liste vide désactive la fonction. Les formulaires à choix fixes ne changent pas.",
       "s.workbuddy.answerElicitations": "Répondre aux formulaires WorkBuddy sur le téléphone",
       "s.workbuddy.answerElicitationsHint": "Les deux interrupteurs doivent être activés ; le hook est ajouté à settings.json à la main.",
-      "s.workbuddy.quickRepliesNone": "Aucune réponse rapide pour le moment."
+      "s.workbuddy.quickRepliesNone": "Aucune réponse rapide pour le moment.",
       "s.workbuddy.preset": "Niveau de pr\u00e9r\u00e9glage",
       "s.workbuddy.preset.none": "Aucun pr\u00e9r\u00e9glage \u2014 r\u00e9glez chaque interrupteur ci-dessous",
       "s.workbuddy.preset.watch": "Regarder uniquement \u2014 sessions, aujourd\u2019hui, progr\u00e8s, usage",
@@ -208,7 +208,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Respuestas cortas que se ofrecen en el teléfono junto al campo de texto de un formulario que espera una respuesta escrita, una por línea. Hasta seis textos de 80 caracteres como máximo; una lista vacía desactiva la función. Los formularios con opciones fijas no cambian.",
       "s.workbuddy.answerElicitations": "Responder a los formularios de WorkBuddy en el teléfono",
       "s.workbuddy.answerElicitationsHint": "Ambos interruptores deben estar activados; el hook se añade a settings.json manualmente.",
-      "s.workbuddy.quickRepliesNone": "Todavía no hay respuestas rápidas."
+      "s.workbuddy.quickRepliesNone": "Todavía no hay respuestas rápidas.",
       "s.workbuddy.preset": "Nivel de ajuste preestablecido",
       "s.workbuddy.preset.none": "Sin ajuste \u2014 configure cada interruptor a continuaci\u00f3n",
       "s.workbuddy.preset.watch": "Solo ver \u2014 sesiones, hoy, progreso, uso",
@@ -253,7 +253,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Risposte brevi offerte sul telefono accanto al campo di testo di un modulo che attende una risposta digitata, una per riga. Fino a sei testi di al massimo 80 caratteri; un elenco vuoto disattiva la funzione. I moduli con scelte fisse non cambiano.",
       "s.workbuddy.answerElicitations": "Rispondi ai moduli WorkBuddy sul telefono",
       "s.workbuddy.answerElicitationsHint": "Entrambi gli interruttori devono essere attivi; l'hook viene aggiunto a settings.json manualmente.",
-      "s.workbuddy.quickRepliesNone": "Non ci sono ancora risposte rapide."
+      "s.workbuddy.quickRepliesNone": "Non ci sono ancora risposte rapide.",
       "s.workbuddy.preset": "Livello preimpostato",
       "s.workbuddy.preset.none": "Nessuna preimpostazione \u2014 imposta ogni interruttore qui sotto",
       "s.workbuddy.preset.watch": "Solo visualizzazione \u2014 sessioni, oggi, progressi, utilizzo",
@@ -298,7 +298,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Respostas curtas oferecidas no telefone ao lado do campo de texto de um formulário que espera uma resposta digitada, uma por linha. Até seis textos com no máximo 80 caracteres; uma lista vazia desativa o recurso. Formulários com opções fixas não mudam.",
       "s.workbuddy.answerElicitations": "Responder aos formulários do WorkBuddy no telemóvel",
       "s.workbuddy.answerElicitationsHint": "Ambos os interruptores têm de estar ligados; o hook é adicionado ao settings.json manualmente.",
-      "s.workbuddy.quickRepliesNone": "Ainda não há respostas rápidas."
+      "s.workbuddy.quickRepliesNone": "Ainda não há respostas rápidas.",
       "s.workbuddy.preset": "N\u00edvel de predefini\u00e7\u00e3o",
       "s.workbuddy.preset.none": "Sem predefini\u00e7\u00e3o \u2014 defina cada interruptor abaixo",
       "s.workbuddy.preset.watch": "Apenas ver \u2014 sess\u00f5es, hoje, progresso, uso",
@@ -343,7 +343,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Respostas curtas oferecidas no telefone ao lado do campo de texto de um formulário que espera uma resposta digitada, uma por linha. Até seis textos com no máximo 80 caracteres; uma lista vazia desativa o recurso. Formulários com opções fixas não mudam.",
       "s.workbuddy.answerElicitations": "Responder aos formulários do WorkBuddy no celular",
       "s.workbuddy.answerElicitationsHint": "Ambos os interruptores devem estar ligados; o hook é adicionado ao settings.json manualmente.",
-      "s.workbuddy.quickRepliesNone": "Ainda não há respostas rápidas."
+      "s.workbuddy.quickRepliesNone": "Ainda não há respostas rápidas.",
       "s.workbuddy.preset": "N\u00edvel de predefini\u00e7\u00e3o",
       "s.workbuddy.preset.none": "Sem predefini\u00e7\u00e3o \u2014 defina cada interruptor abaixo",
       "s.workbuddy.preset.watch": "Apenas ver \u2014 sess\u00f5es, hoje, progresso, uso",
@@ -388,7 +388,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Răspunsuri scurte oferite pe telefon lângă câmpul de text al unui formular care așteaptă un răspuns tastat, câte unul pe linie. Cel mult șase texte de maximum 80 de caractere; o listă goală dezactivează funcția. Formularele cu opțiuni fixe nu se schimbă.",
       "s.workbuddy.answerElicitations": "Răspunde la formularele WorkBuddy pe telefon",
       "s.workbuddy.answerElicitationsHint": "Ambele comutatoare trebuie să fie pornite; hook-ul se adaugă manual în settings.json.",
-      "s.workbuddy.quickRepliesNone": "Încă nu există răspunsuri rapide."
+      "s.workbuddy.quickRepliesNone": "Încă nu există răspunsuri rapide.",
       "s.workbuddy.preset": "Nivel de preset",
       "s.workbuddy.preset.none": "F\u0103r\u0103 preset \u2014 seteaz\u0103 fiecare comutator mai jos",
       "s.workbuddy.preset.watch": "Doar vizualizare \u2014 sesiuni, azi, progres, utilizare",
@@ -433,7 +433,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Korte antwoorden die op de telefoon naast het tekstveld worden aangeboden bij een formulier dat een getypt antwoord verwacht, één per regel. Maximaal zes teksten van hoogstens 80 tekens; een lege lijst zet de functie uit. Formulieren met vaste keuzes blijven ongewijzigd.",
       "s.workbuddy.answerElicitations": "WorkBuddy-formulieren op de telefoon beantwoorden",
       "s.workbuddy.answerElicitationsHint": "Beide schakelaars moeten aan staan; de hook wordt handmatig aan settings.json toegevoegd.",
-      "s.workbuddy.quickRepliesNone": "Nog geen snelle antwoorden."
+      "s.workbuddy.quickRepliesNone": "Nog geen snelle antwoorden.",
       "s.workbuddy.preset": "Voorinstellingsniveau",
       "s.workbuddy.preset.none": "Geen voorinstelling \u2014 stel elke schakelaar hieronder in",
       "s.workbuddy.preset.watch": "Alleen bekijken \u2014 sessies, vandaag, voortgang, gebruik",
@@ -478,7 +478,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Krótkie odpowiedzi oferowane na telefonie obok pola tekstowego formularza, który oczekuje wpisanej odpowiedzi, jedna na linię. Do sześciu tekstów o długości co najwyżej 80 znaków; pusta lista wyłącza funkcję. Formularze z ustalonymi opcjami pozostają bez zmian.",
       "s.workbuddy.answerElicitations": "Odpowiadaj na formularze WorkBuddy na telefonie",
       "s.workbuddy.answerElicitationsHint": "Oba przełączniki muszą być włączone; hook jest dodawany do settings.json ręcznie.",
-      "s.workbuddy.quickRepliesNone": "Nie ma jeszcze szybkich odpowiedzi."
+      "s.workbuddy.quickRepliesNone": "Nie ma jeszcze szybkich odpowiedzi.",
       "s.workbuddy.preset": "Poziom ustawienia wst\u0119pnego",
       "s.workbuddy.preset.none": "Bez ustawienia wst\u0119pnego \u2014 ustaw ka\u017cdy prze\u0142\u0105cznik poni\u017cej",
       "s.workbuddy.preset.watch": "Tylko podgl\u0105d \u2014 sesje, dzi\u015b, post\u0119p, u\u017cycie",
@@ -523,7 +523,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Короткие ответы, которые предлагаются на телефоне рядом с полем ввода формы, ожидающей введённый ответ, по одному на строку. Не более шести текстов длиной не более 80 символов; пустой список отключает функцию. Формы с фиксированным выбором не меняются.",
       "s.workbuddy.answerElicitations": "Отвечать на формы WorkBuddy на телефоне",
       "s.workbuddy.answerElicitationsHint": "Оба переключателя должны быть включены; хук добавляется в settings.json вручную.",
-      "s.workbuddy.quickRepliesNone": "Быстрых ответов пока нет."
+      "s.workbuddy.quickRepliesNone": "Быстрых ответов пока нет.",
       "s.workbuddy.preset": "\u0423\u0440\u043e\u0432\u0435\u043d\u044c \u043f\u0440\u0435\u0434\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438",
       "s.workbuddy.preset.none": "\u0411\u0435\u0437 \u043f\u0440\u0435\u0434\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438 \u2014 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u0442\u0435 \u043a\u0430\u0436\u0434\u044b\u0439 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u043d\u0438\u0436\u0435",
       "s.workbuddy.preset.watch": "\u0422\u043e\u043b\u044c\u043a\u043e \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u2014 \u0441\u0435\u0430\u043d\u0441\u044b, \u0441\u0435\u0433\u043e\u0434\u043d\u044f, \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441, \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u0435",
@@ -568,7 +568,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Σύντομες απαντήσεις που προσφέρονται στο τηλέφωνο δίπλα στο πεδίο κειμένου μιας φόρμας που περιμένει πληκτρολογημένη απάντηση, μία ανά γραμμή. Έως έξι κείμενα έως 80 χαρακτήρων το καθένα· μια κενή λίστα απενεργοποιεί τη λειτουργία. Οι φόρμες με σταθερές επιλογές δεν αλλάζουν.",
       "s.workbuddy.answerElicitations": "Απάντηση στις φόρμες WorkBuddy στο τηλέφωνο",
       "s.workbuddy.answerElicitationsHint": "Και οι δύο διακόπτες πρέπει να είναι ενεργοποιημένοι· το hook προστίθεται στο settings.json χειροκίνητα.",
-      "s.workbuddy.quickRepliesNone": "Δεν υπάρχουν ακόμη γρήγορες απαντήσεις."
+      "s.workbuddy.quickRepliesNone": "Δεν υπάρχουν ακόμη γρήγορες απαντήσεις.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -613,7 +613,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Các câu trả lời ngắn được đưa lên điện thoại bên cạnh ô văn bản của biểu mẫu cần câu trả lời gõ vào, mỗi dòng một câu. Tối đa sáu câu, mỗi câu không quá 80 ký tự; danh sách trống sẽ tắt tính năng. Biểu mẫu có sẵn lựa chọn không thay đổi.",
       "s.workbuddy.answerElicitations": "Trả lời biểu mẫu WorkBuddy trên điện thoại",
       "s.workbuddy.answerElicitationsHint": "Cả hai công tắc phải được bật; hook được thêm vào settings.json bằng tay.",
-      "s.workbuddy.quickRepliesNone": "Chưa có câu trả lời nhanh."
+      "s.workbuddy.quickRepliesNone": "Chưa có câu trả lời nhanh.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -658,7 +658,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "在期待输入文字的表单中，手机上输入框旁提供的简短回答，每行一条。最多六条，每条最多 80 个字符；列表为空即关闭此功能。带固定选项的表单不受影响。",
       "s.workbuddy.answerElicitations": "在手机上回答 WorkBuddy 的表单",
       "s.workbuddy.answerElicitationsHint": "两个开关都必须打开；hook 需手动添加到 settings.json。",
-      "s.workbuddy.quickRepliesNone": "暂无快捷回复。"
+      "s.workbuddy.quickRepliesNone": "暂无快捷回复。",
       "s.workbuddy.preset": "\u9884\u8bbe\u6863\u4f4d",
       "s.workbuddy.preset.none": "\u65e0\u9884\u8bbe \u2014 \u8bf7\u9010\u4e00\u8bbe\u7f6e\u4e0b\u65b9\u5f00\u5173",
       "s.workbuddy.preset.watch": "\u4ec5\u67e5\u770b \u2014 \u4f1a\u8bdd\u3001\u4eca\u65e5\u3001\u8fdb\u5ea6\u3001\u7528\u91cf",
@@ -703,7 +703,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "入力欄に答えを求めるフォームで、電話の入力欄のそばに表示する短い回答。1 行に 1 件。80 文字以内の回答を最大 6 件まで登録でき、空のリストでは機能をオフになります。選択肢が固定されたフォームは変更されません。",
       "s.workbuddy.answerElicitations": "電話で WorkBuddy のフォームに回答する",
       "s.workbuddy.answerElicitationsHint": "両方のスイッチをオンにする必要があります。フックは settings.json に手動で追加します。",
-      "s.workbuddy.quickRepliesNone": "クイック返信はまだありません。"
+      "s.workbuddy.quickRepliesNone": "クイック返信はまだありません。",
       "s.workbuddy.preset": "\u30d7\u30ea\u30bb\u30c3\u30c8\u30ec\u30d9\u30eb",
       "s.workbuddy.preset.none": "\u30d7\u30ea\u30bb\u30c3\u30c8\u306a\u3057 \u2014 \u4ee5\u4e0b\u306e\u5404\u30b9\u30a4\u30c3\u30c1\u3092\u8a2d\u5b9a\u3057\u307e\u3059",
       "s.workbuddy.preset.watch": "\u8868\u793a\u306e\u307f \u2014 \u30bb\u30c3\u30b7\u30e7\u30f3\u3001\u4eca\u65e5\u3001\u9032\u6357\u3001\u4f7f\u7528\u91cf",
@@ -748,7 +748,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "직접 입력하는 양식에서 핸드폰 입력란 옆에 표시할 짧은 답변입니다. 한 줄에 하나씩, 각 80자 이내로 최대 6개까지 등록하세요. 목록을 비우면 기능이 꺼집니다. 선택지가 정해진 양식에는 영향을 주지 않습니다.",
       "s.workbuddy.answerElicitations": "핸드폰에서 WorkBuddy 양식에 답변하기",
       "s.workbuddy.answerElicitationsHint": "두 스위치가 모두 켜져 있어야 합니다. 훅은 settings.json에 수동으로 추가됩니다.",
-      "s.workbuddy.quickRepliesNone": "아직 빠른 답변이 없습니다."
+      "s.workbuddy.quickRepliesNone": "아직 빠른 답변이 없습니다.",
       "s.workbuddy.preset": "\uc0ac\uc804 \uc124\uc815 \uc218\uc900",
       "s.workbuddy.preset.none": "\uc0ac\uc804 \uc124\uc815 \uc5c6\uc74c \u2014 \uc544\ub798\uc758 \uac01 \uc2a4\uc704\uce58\ub97c \uc124\uc815\ud558\uc138\uc694",
       "s.workbuddy.preset.watch": "\ubcf4\uae30\ub9cc \u2014 \uc138\uc158, \uc624\ub298, \uc9c4\ud589, \uc0ac\uc6a9\ub7c9",
@@ -793,7 +793,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Jawaban singkat yang ditawarkan di ponsel di samping kolom teks pada formulir yang menunggu jawaban ketikan, satu per baris. Maksimal enam teks dengan panjang maksimal 80 karakter; daftar kosong mematikan fitur ini. Formulir dengan pilihan tetap tidak berubah.",
       "s.workbuddy.answerElicitations": "Jawab formulir WorkBuddy di ponsel",
       "s.workbuddy.answerElicitationsHint": "Kedua sakelar harus aktif; hook ditambahkan ke settings.json secara manual.",
-      "s.workbuddy.quickRepliesNone": "Belum ada balasan cepat."
+      "s.workbuddy.quickRepliesNone": "Belum ada balasan cepat.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -838,7 +838,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "คำตอบสั้น ๆ ที่เสนอในโทรศัพท์ข้างช่องข้อความของฟอร์มที่ต้องการคำตอบที่พิมพ์ หนึ่งรายการต่อบรรทัด สูงสุดหกข้อความ โดยข้อความละไม่เกิน 80 อักขระ รายการที่ว่างเปล่าจะปิดใช้งานฟีเจอร์นี้ ฟอร์มที่มีตัวเลือกคงที่ไม่เปลี่ยนแปลง",
       "s.workbuddy.answerElicitations": "ตอบแบบฟอร์ม WorkBuddy บนโทรศัพท์",
       "s.workbuddy.answerElicitationsHint": "ต้องเปิดสวิตช์ทั้งสองตัว และคุณต้องเพิ่ม hook ลงใน settings.json เอง",
-      "s.workbuddy.quickRepliesNone": "ยังไม่มีคำตอบด่วน"
+      "s.workbuddy.quickRepliesNone": "ยังไม่มีคำตอบด่วน",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -883,7 +883,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Короткі відповіді, які пропонуються на телефоні поруч із полем введення форми, що очікує введену відповідь, по одній на рядок. Не більше шести текстів довжиною до 80 символів; порожній список вимикає функцію. Форми з фіксованим вибором не змінюються.",
       "s.workbuddy.answerElicitations": "Відповідати на форми WorkBuddy на телефоні",
       "s.workbuddy.answerElicitationsHint": "Обидва перемикачі мають бути ввімкнені; хук додається до settings.json вручну.",
-      "s.workbuddy.quickRepliesNone": "Швидких відповідей ще немає."
+      "s.workbuddy.quickRepliesNone": "Швидких відповідей ще немає.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -928,7 +928,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "टाइप किया जाने वाला उत्तर मांगने वाले फ़ॉर्म में फ़ोन पर टेक्स्ट फ़ील्ड के पास दिए जाने वाले छोटे उत्तर, एक पंक्ति में एक। अधिकतम 80 अक्षरों के छह उत्तर; खाली सूची इस सुविधा को बंद कर देती है। निश्चित विकल्प वाले फ़ॉर्म अपरिवर्तित रहते हैं।",
       "s.workbuddy.answerElicitations": "फ़ोन पर WorkBuddy के फ़ॉर्म का उत्तर दें",
       "s.workbuddy.answerElicitationsHint": "दोनों स्विच चालू होने चाहिए; हुक settings.json में मैन्युअल रूप से जोड़ा जाता है।",
-      "s.workbuddy.quickRepliesNone": "अभी कोई त्वरित उत्तर नहीं है।"
+      "s.workbuddy.quickRepliesNone": "अभी कोई त्वरित उत्तर नहीं है।",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -973,7 +973,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "Krátké odpovědi nabízené v telefonu vedle textového pole formuláře, který očekává psanou odpověď, jedna na řádek. Až šest textů o maximálně 80 znacích; prázdný seznam funkci vypne. Formuláře s pevnými možnostmi se nemění.",
       "s.workbuddy.answerElicitations": "Odpovídat na formuláře WorkBuddy v telefonu",
       "s.workbuddy.answerElicitationsHint": "Oba přepínače musí být zapnuté; hook se do settings.json přidává ručně.",
-      "s.workbuddy.quickRepliesNone": "Zatím žádné rychlé odpovědi."
+      "s.workbuddy.quickRepliesNone": "Zatím žádné rychlé odpovědi.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -1018,7 +1018,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "ردود قصيرة تُعرض على الهاتف بجوار حقل النص في نموذج ينتظر إجابة مكتوبة، واحدة في كل سطر. حتى ستة نصوص بطول 80 حرفًا كحد أقصى لكل منها؛ القائمة الفارغة تُوقف الميزة. النماذج ذات الخيارات الثابتة لا تتغير.",
       "s.workbuddy.answerElicitations": "الرد على نماذج WorkBuddy على الهاتف",
       "s.workbuddy.answerElicitationsHint": "يجب تشغيل كلا المفتاحين؛ تتم إضافة الخطاف إلى settings.json يدويًا.",
-      "s.workbuddy.quickRepliesNone": "لا توجد ردود سريعة بعد."
+      "s.workbuddy.quickRepliesNone": "لا توجد ردود سريعة بعد.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
@@ -1063,7 +1063,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "在期待輸入文字的表單中，手機上輸入框旁提供的簡短回答，每行一條。最多六條，每條最多 80 個字元；清單為空即關閉此功能。具固定選項的表單不受影響。",
       "s.workbuddy.answerElicitations": "在手機上回答 WorkBuddy 的表單",
       "s.workbuddy.answerElicitationsHint": "兩個開關都必須開啟；hook 需手動新增至 settings.json。",
-      "s.workbuddy.quickRepliesNone": "尚無快捷回覆。"
+      "s.workbuddy.quickRepliesNone": "尚無快捷回覆。",
       "s.workbuddy.preset": "\u9810\u8a2d\u6a94\u4f4d",
       "s.workbuddy.preset.none": "\u7121\u9810\u8a2d \u2014 \u8acb\u9010\u4e00\u8a2d\u5b9a\u4e0b\u65b9\u958b\u95dc",
       "s.workbuddy.preset.watch": "\u50c5\u67e5\u770b \u2014 \u6703\u8a71\u3001\u4eca\u65e5\u3001\u9032\u5ea6\u3001\u7528\u91cf",
@@ -1084,7 +1084,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesList": "پاسخ‌های کوتاهی که در تلفن کنار کادر متن فرمی که منتظر پاسخ تایپشده است ارائه میشوند، هر سطر یک مورد. حداکثر شش متن با حداکثر ۸۰ نویسه؛ فهرست خالی این قابلیت را خاموش میکند. فرمهای دارای گزینههای ثابت تغییری نمیکنند.",
       "s.workbuddy.answerElicitations": "پاسخ‌دادن به فرم‌های WorkBuddy در تلفن",
       "s.workbuddy.answerElicitationsHint": "هر دو کلید باید روشن باشند؛ هوک به‌صورت دستی به settings.json اضافه می‌شود.",
-      "s.workbuddy.quickRepliesNone": "هنوز پاسخ سریعی وجود ندارد."
+      "s.workbuddy.quickRepliesNone": "هنوز پاسخ سریعی وجود ندارد.",
       "s.workbuddy.preset": "Preset tier",
       "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
       "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
