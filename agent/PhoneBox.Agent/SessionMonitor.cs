@@ -1994,7 +1994,7 @@ public static class WorkFeed
     // again; the config file itself never leaves this computer). WorkBuddy rows are only sent
     // while sessions are shared, so the switches ride along every "work" frame for the card to read.
     public static object Build(SessionMonitor sessions, GitHubMonitor gh, WorkBuddyConfig? workbuddy = null,
-        bool hookInstalled = false, string? homeDir = null, HermesConfig? hermes = null)
+        bool hookInstalled = false, string? homeDir = null, HermesConfig? hermes = null, int? currentPort = null)
     {
         // one published read for both the rows and the progress keyed by them: two Snapshot() calls could answer
         // across a refresh, and a progress entry would then name a row this frame does not carry
@@ -2019,7 +2019,12 @@ public static class WorkFeed
                 // nothing was skipped since the agent started. The count is how many skips have
                 // been recorded (capped at Capacity).
                 skipped = WorkBuddyReceipts.Latest() is var r && r.HasValue
-                    ? new { code = r.Value.Code, at = r.Value.At, count = WorkBuddyReceipts.Count } : null },
+                    ? new { code = r.Value.Code, at = r.Value.At, count = WorkBuddyReceipts.Count } : null,
+                // whether the hook commands in the settings files point at this agent's
+                // port: true when a match is found, false when a file was read but none
+                // matched, null when no file could be read (the self-check card shows
+                // unknown, never a false "on").
+                hookPortMatches = currentPort is null ? null : WorkBuddyDoctor.PortMatches(currentPort.Value, WorkBuddyHook.SettingsPaths) },
             progress = Progress(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir,
                 steps: workbuddy is { ProgressDetail: not WorkBuddyProgressDetail.Off }),
             changes = Changes(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),
