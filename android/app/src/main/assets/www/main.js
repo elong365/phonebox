@@ -3944,16 +3944,20 @@ export const LIGHT_FRESH_MS = 10 * 60_000;
 export const isWorkBuddyApproval = (ap) => String(ap?.source ?? '').trim().toLowerCase() === 'workbuddy';
 
 /**
- * "red", "amber" or "green" for WorkBuddy's rows and its pending prompts; rows of any other tool are ignored. A session
- * whose feed went quiet reads red: silence is the one case the phone cannot judge, and it must never pass for calm.
+ * "needs-you", "red", "amber" or "green" for WorkBuddy's rows and its pending prompts; rows of any other tool are
+ * ignored. A session whose feed went quiet reads red: silence is the one case the phone cannot judge, and it must
+ * never pass for calm. A session waiting for the phone (permission, form, or silent) reads needs-you.
  * @param sessions the rows of the latest "work" frame
  * @param pending how many WorkBuddy approval prompts are waiting, not the size of the whole approval list
  * @param now the computer's clock, as `agentClock()` gives it (a status time is on that clock, not the phone's)
  */
 export function lightOf(sessions, pending = 0, now = agentClock()) {
   let amber = false;
+  let needsYou = false;
   for (const s of sessions || []) {
     if (s.tool !== 'workbuddy') continue;
+    // WB-04: a session waiting for the phone — permission, form, or silent — needs you
+    if (s.waitingFor) { needsYou = true; continue; }
     if (s.status === 'waiting' || s.status === 'failed' || s.outcome === 'failed') return 'red';
     // a feed that stopped: the row's own badge says why, the dot says it needs looking at
     if (s.status === 'unknown') return 'red';
@@ -3974,7 +3978,7 @@ export function lightOf(sessions, pending = 0, now = agentClock()) {
   }
   // An unanswered prompt is the one thing that keeps the work from going on: a WorkBuddy chat sitting on a question is
   // exactly what this dot exists to say, and the row itself still reads `busy` while it waits.
-  if (pending > 0) return 'red';
+  if (needsYou || pending > 0) return 'needs-you';
   return amber ? 'amber' : 'green';
 }
 
