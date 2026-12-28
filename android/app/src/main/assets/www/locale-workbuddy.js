@@ -29,6 +29,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Answer WorkBuddy's forms on the phone",
       "s.workbuddy.answerElicitationsHint": "Both switches must be on; the hook is added to settings.json by hand.",
       "s.workbuddy.quickRepliesNone": "No quick replies yet."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "tr": {
@@ -68,6 +74,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "WorkBuddy formlarını telefonda yanıtla",
       "s.workbuddy.answerElicitationsHint": "Her iki anahtar da açık olmalı; kanca settings.json dosyasına elle eklenir.",
       "s.workbuddy.quickRepliesNone": "Henüz hızlı yanıt yok."
+      "s.workbuddy.preset": "Preset katman\u0131",
+      "s.workbuddy.preset.none": "\u00d6n ayar yok \u2014 a\u015fa\u011f\u0131daki anahtarlar\u0131 kendiniz ayarlay\u0131n",
+      "s.workbuddy.preset.watch": "Yaln\u0131zca izle \u2014 oturumlar, bug\u00fcn, ilerleme, kullan\u0131m",
+      "s.workbuddy.preset.approve": "\u0130zle + onayla \u2014 telefon onaylar\u0131n\u0131 ve formlar\u0131n\u0131 ekler",
+      "s.workbuddy.preset.everything": "Her \u015fey \u2014 ba\u015fl\u0131klar\u0131 da payla\u015f\u0131r, yaln\u0131zca uzaktayken",
+      "s.workbuddy.preset.custom": "\u00d6zel \u2014 anahtarlar katmanla e\u015fle\u015fmiyor",
     }
   },
   "de": {
@@ -107,6 +119,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "WorkBuddy-Formulare auf dem Telefon beantworten",
       "s.workbuddy.answerElicitationsHint": "Beide Schalter müssen eingeschaltet sein; der Hook wird von Hand zu settings.json hinzugefügt.",
       "s.workbuddy.quickRepliesNone": "Noch keine Schnellantworten."
+      "s.workbuddy.preset": "Voreinstellungsstufe",
+      "s.workbuddy.preset.none": "Keine Voreinstellung \u2014 stellen Sie jeden Schalter unten selbst ein",
+      "s.workbuddy.preset.watch": "Nur ansehen \u2014 Sitzungen, heute, Fortschritt, Nutzung",
+      "s.workbuddy.preset.approve": "Ansehen + genehmigen \u2014 f\u00fcgt Telefon-Genehmigungen und Formulare hinzu",
+      "s.workbuddy.preset.everything": "Alles \u2014 teilt auch Titel, nur wenn abwesend",
+      "s.workbuddy.preset.custom": "Benutzerdefiniert \u2014 Schalter entsprechen nicht mehr der Stufe",
     }
   },
   "fr": {
@@ -146,6 +164,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Répondre aux formulaires WorkBuddy sur le téléphone",
       "s.workbuddy.answerElicitationsHint": "Les deux interrupteurs doivent être activés ; le hook est ajouté à settings.json à la main.",
       "s.workbuddy.quickRepliesNone": "Aucune réponse rapide pour le moment."
+      "s.workbuddy.preset": "Niveau de pr\u00e9r\u00e9glage",
+      "s.workbuddy.preset.none": "Aucun pr\u00e9r\u00e9glage \u2014 r\u00e9glez chaque interrupteur ci-dessous",
+      "s.workbuddy.preset.watch": "Regarder uniquement \u2014 sessions, aujourd\u2019hui, progr\u00e8s, usage",
+      "s.workbuddy.preset.approve": "Regarder + approuver \u2014 ajoute les approbations et formulaires du t\u00e9l\u00e9phone",
+      "s.workbuddy.preset.everything": "Tout \u2014 partage aussi les titres, seulement en cas d\u2019absence",
+      "s.workbuddy.preset.custom": "Personnalis\u00e9 \u2014 les interrupteurs ne correspondent plus au niveau",
     }
   },
   "es": {
@@ -185,6 +209,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Responder a los formularios de WorkBuddy en el teléfono",
       "s.workbuddy.answerElicitationsHint": "Ambos interruptores deben estar activados; el hook se añade a settings.json manualmente.",
       "s.workbuddy.quickRepliesNone": "Todavía no hay respuestas rápidas."
+      "s.workbuddy.preset": "Nivel de ajuste preestablecido",
+      "s.workbuddy.preset.none": "Sin ajuste \u2014 configure cada interruptor a continuaci\u00f3n",
+      "s.workbuddy.preset.watch": "Solo ver \u2014 sesiones, hoy, progreso, uso",
+      "s.workbuddy.preset.approve": "Ver + aprobar \u2014 a\u00f1ade aprobaciones y formularios del tel\u00e9fono",
+      "s.workbuddy.preset.everything": "Todo \u2014 tambi\u00e9n comparte t\u00edtulos, solo cuando est\u00e1s ausente",
+      "s.workbuddy.preset.custom": "Personalizado \u2014 los interruptores ya no coinciden con el nivel",
     }
   },
   "it": {
@@ -224,6 +254,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Rispondi ai moduli WorkBuddy sul telefono",
       "s.workbuddy.answerElicitationsHint": "Entrambi gli interruttori devono essere attivi; l'hook viene aggiunto a settings.json manualmente.",
       "s.workbuddy.quickRepliesNone": "Non ci sono ancora risposte rapide."
+      "s.workbuddy.preset": "Livello preimpostato",
+      "s.workbuddy.preset.none": "Nessuna preimpostazione \u2014 imposta ogni interruttore qui sotto",
+      "s.workbuddy.preset.watch": "Solo visualizzazione \u2014 sessioni, oggi, progressi, utilizzo",
+      "s.workbuddy.preset.approve": "Visualizza + approva \u2014 aggiunge approvazioni e moduli del telefono",
+      "s.workbuddy.preset.everything": "Tutto \u2014 condivide anche i titoli, solo quando sei assente",
+      "s.workbuddy.preset.custom": "Personalizzato \u2014 gli interruttori non corrispondono pi\u00f9 al livello",
     }
   },
   "pt": {
@@ -263,6 +299,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Responder aos formulários do WorkBuddy no telemóvel",
       "s.workbuddy.answerElicitationsHint": "Ambos os interruptores têm de estar ligados; o hook é adicionado ao settings.json manualmente.",
       "s.workbuddy.quickRepliesNone": "Ainda não há respostas rápidas."
+      "s.workbuddy.preset": "N\u00edvel de predefini\u00e7\u00e3o",
+      "s.workbuddy.preset.none": "Sem predefini\u00e7\u00e3o \u2014 defina cada interruptor abaixo",
+      "s.workbuddy.preset.watch": "Apenas ver \u2014 sess\u00f5es, hoje, progresso, uso",
+      "s.workbuddy.preset.approve": "Ver + aprovar \u2014 adiciona aprova\u00e7\u00f5es e formul\u00e1rios do telefone",
+      "s.workbuddy.preset.everything": "Tudo \u2014 tamb\u00e9m partilha t\u00edtulos, apenas quando ausente",
+      "s.workbuddy.preset.custom": "Personalizado \u2014 os interruptores j\u00e1 n\u00e3o correspondem ao n\u00edvel",
     }
   },
   "pt-BR": {
@@ -302,6 +344,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Responder aos formulários do WorkBuddy no celular",
       "s.workbuddy.answerElicitationsHint": "Ambos os interruptores devem estar ligados; o hook é adicionado ao settings.json manualmente.",
       "s.workbuddy.quickRepliesNone": "Ainda não há respostas rápidas."
+      "s.workbuddy.preset": "N\u00edvel de predefini\u00e7\u00e3o",
+      "s.workbuddy.preset.none": "Sem predefini\u00e7\u00e3o \u2014 defina cada interruptor abaixo",
+      "s.workbuddy.preset.watch": "Apenas ver \u2014 sess\u00f5es, hoje, progresso, uso",
+      "s.workbuddy.preset.approve": "Ver + aprovar \u2014 adiciona aprova\u00e7\u00f5es e formul\u00e1rios do telefone",
+      "s.workbuddy.preset.everything": "Tudo \u2014 tamb\u00e9m compartilha t\u00edtulos, apenas quando ausente",
+      "s.workbuddy.preset.custom": "Personalizado \u2014 os interruptores n\u00e3o correspondem mais ao n\u00edvel",
     }
   },
   "ro": {
@@ -341,6 +389,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Răspunde la formularele WorkBuddy pe telefon",
       "s.workbuddy.answerElicitationsHint": "Ambele comutatoare trebuie să fie pornite; hook-ul se adaugă manual în settings.json.",
       "s.workbuddy.quickRepliesNone": "Încă nu există răspunsuri rapide."
+      "s.workbuddy.preset": "Nivel de preset",
+      "s.workbuddy.preset.none": "F\u0103r\u0103 preset \u2014 seteaz\u0103 fiecare comutator mai jos",
+      "s.workbuddy.preset.watch": "Doar vizualizare \u2014 sesiuni, azi, progres, utilizare",
+      "s.workbuddy.preset.approve": "Vizualizare + aprobare \u2014 adaug\u0103 aprob\u0103ri \u0219i formulare pe telefon",
+      "s.workbuddy.preset.everything": "Tot \u2014 partajeaz\u0103 \u0219i titlurile, doar c\u00e2nd e\u0219ti plecat",
+      "s.workbuddy.preset.custom": "Personalizat \u2014 comutatoarele nu mai corespund nivelului",
     }
   },
   "nl": {
@@ -380,6 +434,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "WorkBuddy-formulieren op de telefoon beantwoorden",
       "s.workbuddy.answerElicitationsHint": "Beide schakelaars moeten aan staan; de hook wordt handmatig aan settings.json toegevoegd.",
       "s.workbuddy.quickRepliesNone": "Nog geen snelle antwoorden."
+      "s.workbuddy.preset": "Voorinstellingsniveau",
+      "s.workbuddy.preset.none": "Geen voorinstelling \u2014 stel elke schakelaar hieronder in",
+      "s.workbuddy.preset.watch": "Alleen bekijken \u2014 sessies, vandaag, voortgang, gebruik",
+      "s.workbuddy.preset.approve": "Bekijken + goedkeuren \u2014 voegt goedkeuringen en formulieren op de telefoon toe",
+      "s.workbuddy.preset.everything": "Alles \u2014 deelt ook titels, alleen wanneer afwezig",
+      "s.workbuddy.preset.custom": "Aangepast \u2014 schakelaars komen niet meer overeen met het niveau",
     }
   },
   "pl": {
@@ -419,6 +479,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Odpowiadaj na formularze WorkBuddy na telefonie",
       "s.workbuddy.answerElicitationsHint": "Oba przełączniki muszą być włączone; hook jest dodawany do settings.json ręcznie.",
       "s.workbuddy.quickRepliesNone": "Nie ma jeszcze szybkich odpowiedzi."
+      "s.workbuddy.preset": "Poziom ustawienia wst\u0119pnego",
+      "s.workbuddy.preset.none": "Bez ustawienia wst\u0119pnego \u2014 ustaw ka\u017cdy prze\u0142\u0105cznik poni\u017cej",
+      "s.workbuddy.preset.watch": "Tylko podgl\u0105d \u2014 sesje, dzi\u015b, post\u0119p, u\u017cycie",
+      "s.workbuddy.preset.approve": "Podgl\u0105d + zatwierdzanie \u2014 dodaje zatwierdzenia i formularze na telefonie",
+      "s.workbuddy.preset.everything": "Wszystko \u2014 udost\u0119pnia te\u017c tytu\u0142y, tylko gdy jeste\u015b nieobecny",
+      "s.workbuddy.preset.custom": "W\u0142asne \u2014 prze\u0142\u0105czniki nie pasuj\u0105 ju\u017c do poziomu",
     }
   },
   "ru": {
@@ -458,6 +524,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Отвечать на формы WorkBuddy на телефоне",
       "s.workbuddy.answerElicitationsHint": "Оба переключателя должны быть включены; хук добавляется в settings.json вручную.",
       "s.workbuddy.quickRepliesNone": "Быстрых ответов пока нет."
+      "s.workbuddy.preset": "\u0423\u0440\u043e\u0432\u0435\u043d\u044c \u043f\u0440\u0435\u0434\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438",
+      "s.workbuddy.preset.none": "\u0411\u0435\u0437 \u043f\u0440\u0435\u0434\u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438 \u2014 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u0442\u0435 \u043a\u0430\u0436\u0434\u044b\u0439 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u044c \u043d\u0438\u0436\u0435",
+      "s.workbuddy.preset.watch": "\u0422\u043e\u043b\u044c\u043a\u043e \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u2014 \u0441\u0435\u0430\u043d\u0441\u044b, \u0441\u0435\u0433\u043e\u0434\u043d\u044f, \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441, \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u0435",
+      "s.workbuddy.preset.approve": "\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 + \u043e\u0434\u043e\u0431\u0440\u0435\u043d\u0438\u0435 \u2014 \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 \u043e\u0434\u043e\u0431\u0440\u0435\u043d\u0438\u044f \u0438 \u0444\u043e\u0440\u043c\u044b \u043d\u0430 \u0442\u0435\u043b\u0435\u0444\u043e\u043d",
+      "s.workbuddy.preset.everything": "\u0412\u0441\u0451 \u2014 \u0442\u0430\u043a\u0436\u0435 \u0434\u0435\u043b\u0438\u0442\u0441\u044f \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043a\u0430\u043c\u0438, \u0442\u043e\u043b\u044c\u043a\u043e \u043a\u043e\u0433\u0434\u0430 \u0432\u0430\u0441 \u043d\u0435\u0442",
+      "s.workbuddy.preset.custom": "\u0421\u0432\u043e\u0451 \u2014 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u0441\u043e\u043e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u044e\u0442 \u0443\u0440\u043e\u0432\u043d\u044e",
     }
   },
   "el": {
@@ -497,6 +569,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Απάντηση στις φόρμες WorkBuddy στο τηλέφωνο",
       "s.workbuddy.answerElicitationsHint": "Και οι δύο διακόπτες πρέπει να είναι ενεργοποιημένοι· το hook προστίθεται στο settings.json χειροκίνητα.",
       "s.workbuddy.quickRepliesNone": "Δεν υπάρχουν ακόμη γρήγορες απαντήσεις."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "vi": {
@@ -536,6 +614,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Trả lời biểu mẫu WorkBuddy trên điện thoại",
       "s.workbuddy.answerElicitationsHint": "Cả hai công tắc phải được bật; hook được thêm vào settings.json bằng tay.",
       "s.workbuddy.quickRepliesNone": "Chưa có câu trả lời nhanh."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "zh": {
@@ -575,6 +659,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "在手机上回答 WorkBuddy 的表单",
       "s.workbuddy.answerElicitationsHint": "两个开关都必须打开；hook 需手动添加到 settings.json。",
       "s.workbuddy.quickRepliesNone": "暂无快捷回复。"
+      "s.workbuddy.preset": "\u9884\u8bbe\u6863\u4f4d",
+      "s.workbuddy.preset.none": "\u65e0\u9884\u8bbe \u2014 \u8bf7\u9010\u4e00\u8bbe\u7f6e\u4e0b\u65b9\u5f00\u5173",
+      "s.workbuddy.preset.watch": "\u4ec5\u67e5\u770b \u2014 \u4f1a\u8bdd\u3001\u4eca\u65e5\u3001\u8fdb\u5ea6\u3001\u7528\u91cf",
+      "s.workbuddy.preset.approve": "\u67e5\u770b + \u5ba1\u6279 \u2014 \u589e\u52a0\u624b\u673a\u5ba1\u6279\u4e0e\u8868\u5355",
+      "s.workbuddy.preset.everything": "\u5168\u90e8\u5f00\u542f \u2014 \u540c\u65f6\u5171\u4eab\u6807\u9898\uff0c\u4ec5\u79bb\u5f00\u65f6\u4f7f\u7528",
+      "s.workbuddy.preset.custom": "\u81ea\u5b9a\u4e49 \u2014 \u5f00\u5173\u5df2\u4e0d\u518d\u5339\u914d\u6863\u4f4d",
     }
   },
   "ja": {
@@ -614,6 +704,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "電話で WorkBuddy のフォームに回答する",
       "s.workbuddy.answerElicitationsHint": "両方のスイッチをオンにする必要があります。フックは settings.json に手動で追加します。",
       "s.workbuddy.quickRepliesNone": "クイック返信はまだありません。"
+      "s.workbuddy.preset": "\u30d7\u30ea\u30bb\u30c3\u30c8\u30ec\u30d9\u30eb",
+      "s.workbuddy.preset.none": "\u30d7\u30ea\u30bb\u30c3\u30c8\u306a\u3057 \u2014 \u4ee5\u4e0b\u306e\u5404\u30b9\u30a4\u30c3\u30c1\u3092\u8a2d\u5b9a\u3057\u307e\u3059",
+      "s.workbuddy.preset.watch": "\u8868\u793a\u306e\u307f \u2014 \u30bb\u30c3\u30b7\u30e7\u30f3\u3001\u4eca\u65e5\u3001\u9032\u6357\u3001\u4f7f\u7528\u91cf",
+      "s.workbuddy.preset.approve": "\u8868\u793a + \u627f\u8a8d \u2014 \u96fb\u8a71\u3067\u306e\u627f\u8a8d\u3068\u30d5\u30a9\u30fc\u30e0\u3092\u8ffd\u52a0",
+      "s.workbuddy.preset.everything": "\u3059\u3079\u3066 \u2014 \u30bf\u30a4\u30c8\u30eb\u3082\u5171\u6709\u3001\u96e2\u5e2d\u6642\u306e\u307f",
+      "s.workbuddy.preset.custom": "\u30ab\u30b9\u30bf\u30e0 \u2014 \u30b9\u30a4\u30c3\u30c1\u304c\u30ec\u30d9\u30eb\u3068\u4e00\u81f4\u3057\u306a\u304f\u306a\u308a\u307e\u3057\u305f",
     }
   },
   "ko": {
@@ -653,6 +749,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "핸드폰에서 WorkBuddy 양식에 답변하기",
       "s.workbuddy.answerElicitationsHint": "두 스위치가 모두 켜져 있어야 합니다. 훅은 settings.json에 수동으로 추가됩니다.",
       "s.workbuddy.quickRepliesNone": "아직 빠른 답변이 없습니다."
+      "s.workbuddy.preset": "\uc0ac\uc804 \uc124\uc815 \uc218\uc900",
+      "s.workbuddy.preset.none": "\uc0ac\uc804 \uc124\uc815 \uc5c6\uc74c \u2014 \uc544\ub798\uc758 \uac01 \uc2a4\uc704\uce58\ub97c \uc124\uc815\ud558\uc138\uc694",
+      "s.workbuddy.preset.watch": "\ubcf4\uae30\ub9cc \u2014 \uc138\uc158, \uc624\ub298, \uc9c4\ud589, \uc0ac\uc6a9\ub7c9",
+      "s.workbuddy.preset.approve": "\ubcf4\uae30 + \uc2b9\uc778 \u2014 \uc804\ud654 \uc2b9\uc778 \ubc0f \ud3fc \ucd94\uac00",
+      "s.workbuddy.preset.everything": "\ubaa8\ub450 \u2014 \uc81c\ubaa9\ub3c4 \uacf5\uc720, \uc790\ub9ac \ube44\uc6e0\uc744 \ub54c\ub9cc",
+      "s.workbuddy.preset.custom": "\uc0ac\uc6a9\uc790 \uc9c0\uc815 \u2014 \uc2a4\uc704\uce58\uac00 \ub354 \uc774\uc0c1 \uc218\uc900\uacfc \uc77c\uce58\ud558\uc9c0 \uc54a\uc74c",
     }
   },
   "id": {
@@ -692,6 +794,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Jawab formulir WorkBuddy di ponsel",
       "s.workbuddy.answerElicitationsHint": "Kedua sakelar harus aktif; hook ditambahkan ke settings.json secara manual.",
       "s.workbuddy.quickRepliesNone": "Belum ada balasan cepat."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "th": {
@@ -731,6 +839,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "ตอบแบบฟอร์ม WorkBuddy บนโทรศัพท์",
       "s.workbuddy.answerElicitationsHint": "ต้องเปิดสวิตช์ทั้งสองตัว และคุณต้องเพิ่ม hook ลงใน settings.json เอง",
       "s.workbuddy.quickRepliesNone": "ยังไม่มีคำตอบด่วน"
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "uk": {
@@ -770,6 +884,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Відповідати на форми WorkBuddy на телефоні",
       "s.workbuddy.answerElicitationsHint": "Обидва перемикачі мають бути ввімкнені; хук додається до settings.json вручну.",
       "s.workbuddy.quickRepliesNone": "Швидких відповідей ще немає."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "hi": {
@@ -809,6 +929,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "फ़ोन पर WorkBuddy के फ़ॉर्म का उत्तर दें",
       "s.workbuddy.answerElicitationsHint": "दोनों स्विच चालू होने चाहिए; हुक settings.json में मैन्युअल रूप से जोड़ा जाता है।",
       "s.workbuddy.quickRepliesNone": "अभी कोई त्वरित उत्तर नहीं है।"
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "cs": {
@@ -848,6 +974,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "Odpovídat na formuláře WorkBuddy v telefonu",
       "s.workbuddy.answerElicitationsHint": "Oba přepínače musí být zapnuté; hook se do settings.json přidává ručně.",
       "s.workbuddy.quickRepliesNone": "Zatím žádné rychlé odpovědi."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "ar": {
@@ -887,6 +1019,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "الرد على نماذج WorkBuddy على الهاتف",
       "s.workbuddy.answerElicitationsHint": "يجب تشغيل كلا المفتاحين؛ تتم إضافة الخطاف إلى settings.json يدويًا.",
       "s.workbuddy.quickRepliesNone": "لا توجد ردود سريعة بعد."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     }
   },
   "zh-Hant": {
@@ -926,6 +1064,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "在手機上回答 WorkBuddy 的表單",
       "s.workbuddy.answerElicitationsHint": "兩個開關都必須開啟；hook 需手動新增至 settings.json。",
       "s.workbuddy.quickRepliesNone": "尚無快捷回覆。"
+      "s.workbuddy.preset": "\u9810\u8a2d\u6a94\u4f4d",
+      "s.workbuddy.preset.none": "\u7121\u9810\u8a2d \u2014 \u8acb\u9010\u4e00\u8a2d\u5b9a\u4e0b\u65b9\u958b\u95dc",
+      "s.workbuddy.preset.watch": "\u50c5\u67e5\u770b \u2014 \u6703\u8a71\u3001\u4eca\u65e5\u3001\u9032\u5ea6\u3001\u7528\u91cf",
+      "s.workbuddy.preset.approve": "\u67e5\u770b + \u5be9\u6279 \u2014 \u589e\u52a0\u624b\u6a5f\u5be9\u6279\u8207\u8868\u55ae",
+      "s.workbuddy.preset.everything": "\u5168\u90e8\u958b\u555f \u2014 \u540c\u6642\u5206\u4eab\u6a19\u984c\uff0c\u50c5\u96e2\u958b\u6642\u4f7f\u7528",
+      "s.workbuddy.preset.custom": "\u81ea\u8a02 \u2014 \u958b\u95dc\u5df2\u4e0d\u518d\u5339\u914d\u6a94\u4f4d",
     }
   },
   "fa": {
@@ -941,6 +1085,12 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.answerElicitations": "پاسخ‌دادن به فرم‌های WorkBuddy در تلفن",
       "s.workbuddy.answerElicitationsHint": "هر دو کلید باید روشن باشند؛ هوک به‌صورت دستی به settings.json اضافه می‌شود.",
       "s.workbuddy.quickRepliesNone": "هنوز پاسخ سریعی وجود ندارد."
+      "s.workbuddy.preset": "Preset tier",
+      "s.workbuddy.preset.none": "No preset \u2014 set each switch below",
+      "s.workbuddy.preset.watch": "Watch only \u2014 sessions, today, progress, usage",
+      "s.workbuddy.preset.approve": "Watch + approve \u2014 adds phone approvals and forms",
+      "s.workbuddy.preset.everything": "Everything \u2014 also shares titles, only when away",
+      "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
     },
     "panel": {
       "WorkBuddy history": "تاریخچه WorkBuddy",

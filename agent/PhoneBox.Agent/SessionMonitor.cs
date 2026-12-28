@@ -2009,6 +2009,9 @@ public static class WorkFeed
                 // how far the session row itself draws a chat's steps; the panel reads it from this frame
                 // Task usage is fetched on demand from /api/work/usage?id=, never read or sent per frame.
                 progressDetail = workbuddy.ProgressDetail.ToString().ToLowerInvariant(),
+                // which one-tap tier the settings page last wrote, so the phone can show the same
+                // tier (or "custom" when the switches no longer match it)
+                preset = workbuddy.Preset.ToString().ToLowerInvariant(),
                 // which editions this machine runs, so the phone's badge and edition
                 // filter exist only on a machine with both installed (a single-edition
                 // user sees no new UI at all). Folder existence is the whole question:
