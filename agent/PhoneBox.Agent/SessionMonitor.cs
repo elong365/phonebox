@@ -2013,7 +2013,13 @@ public static class WorkFeed
                 // filter exist only on a machine with both installed (a single-edition
                 // user sees no new UI at all). Folder existence is the whole question:
                 // the same check the readers themselves gate on.
-                editions = Editions(homeDir) },
+                editions = Editions(homeDir),
+                // the latest silent-path receipt: why a prompt was left to WorkBuddy's own window
+                // instead of the phone, as a stable code and the moment it happened. Null when
+                // nothing was skipped since the agent started. The count is how many skips have
+                // been recorded (capped at Capacity).
+                skipped = WorkBuddyReceipts.Latest() is var r && r.HasValue
+                    ? new { code = r.Value.Code, at = r.Value.At, count = WorkBuddyReceipts.Count } : null },
             progress = Progress(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir,
                 steps: workbuddy is { ProgressDetail: not WorkBuddyProgressDetail.Off }),
             changes = Changes(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),
