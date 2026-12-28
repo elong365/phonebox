@@ -2238,7 +2238,7 @@ W.sessions = {
             light.dataset.light = verdict;
             // the dot is decorative to a screen reader, but the answer itself is worth naming
             light.setAttribute('role', 'img');
-            light.setAttribute('aria-label', tp(verdict === 'red' ? 'Needs attention' : verdict === 'amber' ? 'Work in progress' : 'All clear'));
+            light.setAttribute('aria-label', tp(verdict === 'needs-you' ? 'Needs you' : verdict === 'red' ? 'Needs attention' : verdict === 'amber' ? 'Work in progress' : 'All clear'));
           }
         }
         // The day's totals, or nothing at all: null is the agent saying the feature is off, so the card is not drawn
