@@ -1862,7 +1862,7 @@ codex</pre>
 
         <div class="row" style="margin:14px 0 8px"><b style="min-width:92px">WorkBuddy</b><button class="btn" id="workbuddyHookBtn" data-i18n="s.claude.installHook">Install hook</button><span class="hint" id="workbuddyHookState"></span></div>
         <div class="field" style="max-width:320px;margin-bottom:10px"><label for="workBuddyPreset" data-i18n="s.workbuddy.preset">Preset tier</label>
-          <select id="workBuddyPreset" data-bind="workBuddy.preset">
+          <select id="workBuddyPreset">
             <option value="none" data-i18n="s.workbuddy.preset.none">No preset — set each switch below</option>
             <option value="watch" data-i18n="s.workbuddy.preset.watch">Watch only — sessions, today, progress, usage</option>
             <option value="approve" data-i18n="s.workbuddy.preset.approve">Watch + approve — adds phone approvals and forms</option>
@@ -10507,27 +10507,26 @@ function bindForm() {
   $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
 }
 
-// The WorkBuddy preset tiers: one pick writes the switches of a tier, so "I turned on WorkBuddy" cannot
-// leave a switch off. The preset itself is saved as part of the config (workBuddy.preset); picking "no
-// preset" writes nothing, and editing any switch by hand turns the pick into "custom" (the current switch
-// set no longer matches the tier). Only the nine switches below belong to a tier: ProgressDetail, the
-// timeouts and QuickReplies keep their own values whatever the tier.
-const WORKBUDDY_PRESET_SWITCHES = ['phoneApprovals', 'answerElicitations', 'onlyWhenAway', 'alwaysAllow', 'sessions', 'showProgress', 'showToday', 'showUsage', 'shareSessionTitles'];
+// The WorkBuddy preset tiers: one pick writes every switch a tier covers (including off), so
+// "I turned on WorkBuddy" cannot leave a switch off. The pick itself is never stored — only the
+// switches are written, and the pick is derived from them on every page load. Editing any switch
+// by hand turns the pick into "custom" (the current switch set no longer matches the tier).
+// AlwaysAllow and ShareSessionTitles are never touched by any tier — they are set by hand only.
+const WORKBUDDY_PRESET_SWITCHES = ['phoneApprovals', 'answerElicitations', 'onlyWhenAway', 'sessions', 'showProgress', 'showToday', 'showUsage'];
 const WORKBUDDY_TIERS = {
   watch: { sessions: true, showToday: true, showProgress: true, showUsage: true },
-  approve: { sessions: true, showToday: true, showProgress: true, showUsage: true, phoneApprovals: true, answerElicitations: true, alwaysAllow: true },
-  everything: { sessions: true, showToday: true, showProgress: true, showUsage: true, phoneApprovals: true, answerElicitations: true, alwaysAllow: true, shareSessionTitles: true, onlyWhenAway: true },
+  approve: { sessions: true, showToday: true, showProgress: true, showUsage: true, phoneApprovals: true, answerElicitations: true },
+  everything: { sessions: true, showToday: true, showProgress: true, showUsage: true, phoneApprovals: true, answerElicitations: true, onlyWhenAway: true },
 };
 function workBuddyTierMatches(tier) {
   const want = WORKBUDDY_TIERS[tier];
   return WORKBUDDY_PRESET_SWITCHES.every((k) => (cfg.workBuddy[k] === true) === (want[k] === true));
 }
 function workBuddyPresetValue() {
-  // the saved preset wins when the switches still match it; otherwise the switches say "custom"
-  const saved = cfg.workBuddy.preset;
+  // derive the pick from the switches alone — no stored preset field
   const allOff = WORKBUDDY_PRESET_SWITCHES.every((k) => !cfg.workBuddy[k]);
-  if (saved && saved !== 'none' && WORKBUDDY_TIERS[saved] && workBuddyTierMatches(saved)) return saved;
-  if (allOff) return 'none'; // no tier chosen and nothing turned on: "no preset"
+  if (allOff) return 'none';
+  for (const t of ['everything', 'approve', 'watch']) if (workBuddyTierMatches(t)) return t;
   return 'custom';
 }
 function bindWorkBuddyPreset() {
@@ -10541,17 +10540,17 @@ function bindWorkBuddyPreset() {
   };
   sel.onchange = () => {
     const tier = sel.value;
-    if (tier === 'custom' || tier === 'none') { if (tier === 'none') cfg.workBuddy.preset = 'none'; sync(); changed(); return; }
-    // write the tier's switches (a tier never turns a switch off: it only adds the ones it names)
-    cfg.workBuddy.preset = tier;
-    for (const k of WORKBUDDY_PRESET_SWITCHES) if (WORKBUDDY_TIERS[tier][k] === true) cfg.workBuddy[k] = true;
+    if (tier === 'custom' || tier === 'none') { sync(); changed(); return; }
+    // write every switch the tier covers — both on and off — so switching from "everything"
+    // to "watch" turns off phoneApprovals, answerElicitations and onlyWhenAway
+    for (const k of WORKBUDDY_PRESET_SWITCHES) cfg.workBuddy[k] = WORKBUDDY_TIERS[tier][k] === true;
     // the checkboxes are bound by data-bind: refresh them from the config
     document.querySelectorAll('[data-bind^="workBuddy."]').forEach((el) => {
       if (el.type === 'checkbox') el.checked = !!getPath(cfg, el.dataset.bind);
     });
     sync(); changed();
   };
-  // a switch edited by hand makes the pick "custom" (and the saved preset stays in the config)
+  // a switch edited by hand makes the pick "custom"
   document.querySelectorAll('[data-bind^="workBuddy."]').forEach((el) => {
     if (el.type !== 'checkbox') return;
     const prev = el.onchange;

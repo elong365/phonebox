@@ -1368,13 +1368,6 @@ public sealed class ClineConfig
 /// sessions come from ~/.workbuddy/sessions. Like Claude's, the hook is installed from Settings.</summary>
 public sealed class WorkBuddyConfig
 {
-    /// <summary>One-tap tiers for the switches below: "watch" turns on the read-only views (sessions,
-    /// today, progress, usage), "approve" adds the phone's permission prompts and forms, "everything"
-    /// also shares chat titles and uses the phone only when away. Choosing a tier writes its switches;
-    /// none leaves every switch as it is. A hand-edited 0 or "no" reads as off, never failing the file
-    /// (the same lenient read the switches themselves use).</summary>
-    [JsonConverter(typeof(OptInEnumJsonConverter<WorkBuddyPreset>))]
-    public WorkBuddyPreset Preset { get; set; } = WorkBuddyPreset.None;
     /// <summary>Show WorkBuddy permission prompts on the phone (uses the Claude hook protocol).</summary>
     public bool PhoneApprovals { get; set; }
     /// <summary>Answer WorkBuddy's Elicitation forms on the phone: the question text and the option
@@ -1461,17 +1454,6 @@ public enum WorkBuddyProgressDetail
     Off = 0,
     Compact = 1,
     Full = 2,
-}
-
-/// <summary>One-tap tiers for the WorkBuddy switches: a tier is a named set of switches the settings
-/// page writes in one go, so "I turned on WorkBuddy" cannot leave a switch off. None means no tier
-/// was chosen and every switch keeps its own value; the enum itself never turns a switch on.</summary>
-public enum WorkBuddyPreset
-{
-    None = 0,
-    Watch = 1,
-    Approve = 2,
-    Everything = 3,
 }
 
 /// <summary>DeepSeek Harness: permission prompts are forwarded by a DSH plugin to this agent's loopback hook endpoint.
@@ -4620,8 +4602,6 @@ internal sealed class VibeTimeoutSecJsonConverter : JsonConverter<int>
 internal sealed class OptInEnumJsonConverter<T> : JsonConverter<T> where T : struct, Enum
 {
     private readonly T _default = default;
-
-    public override bool HandleNull => true;
 
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
