@@ -1547,6 +1547,8 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .mq-age { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .push-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; color: var(--muted); font-size: 12px; }
 .push-empty code { font: 10.5px "Roboto Mono", monospace; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.push-video { cursor: pointer; }
+.push-video .pl-l, .push-video .pl-l:empty + .pl-v, .push-video .pv, .push-video .g-val { text-decoration: underline; text-underline-offset: .15em; }
 .push-big { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
 .pv { font-size: min(42cqh, 20cqw); font-weight: 400; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c, var(--text)); }
 .pv small { font-size: .45em; color: var(--muted); margin-left: 3px; }

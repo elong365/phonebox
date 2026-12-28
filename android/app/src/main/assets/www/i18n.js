@@ -18569,6 +18569,39 @@
     CATALOG[lang] = Object.assign(CATALOG[lang] || {}, { Cline: 'Cline' });
   }
 
+  // The Synced lyrics and Now playing widgets: also search in Traditional Chinese when the Simplified searches miss
+  const TRADITIONAL_LYRICS_CATALOG = {
+    tr: "Hiçbir şey bulunamadığında Geleneksel Çinceyi de dene (Geleneksel başlık ve sanatçıyı LRCLIB'e gönderir)",
+    de: "Traditionelles Chinesisch versuchen, wenn nichts gefunden wird (sendet den traditionellen Titel und Künstler an LRCLIB)",
+    fr: "Essayer le chinois traditionnel quand rien n’est trouvé (envoie le titre et l’artiste en chinois traditionnel à LRCLIB)",
+    es: "Probar chino tradicional cuando no se encuentre nada (envía el título y el artista en chino tradicional a LRCLIB)",
+    it: "Prova il cinese tradizionale quando non si trova nulla (invia titolo e artista in cinese tradizionale a LRCLIB)",
+    pt: "Tentar chinês tradicional quando nada for encontrado (envia o título e o artista em chinês tradicional para o LRCLIB)",
+    "pt-BR": "Tentar chinês tradicional quando nada for encontrado (envia o título e o artista em chinês tradicional para o LRCLIB)",
+    ro: "Încearcă chineza tradițională când nu se găsește nimic (trimite titlul și artistul în chineză tradițională către LRCLIB)",
+    nl: "Traditioneel Chinees proberen als niets wordt gevonden (stuurt de traditionele titel en artiest naar LRCLIB)",
+    pl: "Wypróbuj chiński tradycyjny, gdy nic nie zostanie znalezione (wysyła tradycyjny tytuł i wykonawcę do LRCLIB)",
+    ru: "Пробовать традиционный китайский, если ничего не найдено (отправляет название и исполнителя на традиционном китайском в LRCLIB)",
+    el: "Δοκίμασε παραδοσιακά κινεζικά όταν δεν βρεθεί τίποτα (στέλνει τον τίτλο και τον καλλιτέχνη στα παραδοσιακά κινεζικά στο LRCLIB)",
+    vi: "Thử tiếng Trung phồn thể khi không tìm thấy gì (gửi tên bài và nghệ sĩ bằng tiếng Trung phồn thể đến LRCLIB)",
+    zh: "未找到时尝试繁体中文（向 LRCLIB 发送繁体曲名和艺术家）",
+    ja: "見つからないときに繁体字中国語も試す（繁体字の曲名とアーティストを LRCLIB に送信）",
+    ko: "찾지 못하면 번체 중국어도 시도 (번체 제목과 아티스트를 LRCLIB에 보냄)",
+    id: "Coba bahasa Tionghoa Tradisional jika tidak ditemukan (mengirim judul dan artis Tradisional ke LRCLIB)",
+    th: "ลองภาษาจีนตัวเต็มเมื่อไม่พบผลลัพธ์ (ส่งชื่อเพลงและศิลปินแบบตัวเต็มไปยัง LRCLIB)",
+    uk: "Спробувати традиційну китайську, якщо нічого не знайдено (надсилає назву й виконавця традиційною китайською до LRCLIB)",
+    hi: "कुछ न मिलने पर पारंपरिक चीनी भी आज़माएँ (पारंपरिक शीर्षक और कलाकार LRCLIB को भेजता है)",
+    cs: "Když se nic nenajde, zkusit tradiční čínštinu (odešle tradiční název a interpreta do LRCLIB)",
+    ar: "جرّب الصينية التقليدية عند عدم العثور على شيء (يرسل العنوان والفنان بالصينية التقليدية إلى LRCLIB)",
+    fa: "اگر چیزی پیدا نشد، چینی سنتی را هم امتحان کن (عنوان و هنرمند به چینی سنتی به LRCLIB فرستاده می‌شود)",
+    "zh-Hant": "找不到時嘗試繁體中文（將繁體歌名與藝人傳送給 LRCLIB）",
+  };
+  for (const [lang, label] of Object.entries(TRADITIONAL_LYRICS_CATALOG)) {
+    CATALOG[lang] = Object.assign(CATALOG[lang] || {}, {
+      "Try Traditional Chinese when nothing is found (sends the Traditional title and artist to LRCLIB)": label,
+    });
+  }
+
   window.PhoneBoxI18n = Object.freeze({
     LANGUAGES,
     STRINGS,

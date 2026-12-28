@@ -244,9 +244,8 @@
       // like MqttActions.ForPhone: the actions an MQTT widget on an enabled page lists with its control option on, without
       // their topics, payloads, QoS or retain flags
       mqttActions: mqttActionsFor(c),
-      // bridge: the agent says whether this computer has a phone bridge (macOS) and whether its switch is on; the demo has
-      // none, so only a config that sets it carries it (see bridge-overview.spec.js)
-      ...(c.bridge ? { bridge: { clipboard: !!c.bridge.clipboard, supported: c.bridge.supported === true } } : {}),
+      // Only a demo config that sets bridge capabilities advertises them (see bridge-overview.spec.js).
+      ...(c.bridge ? { bridge: { clipboard: !!c.bridge.clipboard, supported: c.bridge.supported === true, battery: c.bridge.battery === true } } : {}),
       // like AgentConfig.ToPublic: the WorkBuddy switches as booleans, so the phone can follow them (the paths and
       // timeouts stay with the agent). showProgress is the switch the sessions widget's light sits behind.
       ...(c.workBuddy ? { workBuddy: { phoneApprovals: !!c.workBuddy.phoneApprovals, sessions: !!c.workBuddy.sessions,

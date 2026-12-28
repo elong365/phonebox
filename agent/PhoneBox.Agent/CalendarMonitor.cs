@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 
 namespace PhoneBox.Agent;
 
@@ -21,13 +22,14 @@ public sealed record CalendarSnapshot(IReadOnlyList<CalendarEvent> Events, long 
 /// Upcoming events from iCalendar (ICS) feeds — Google's "secret address in iCal format", Outlook's published
 /// calendar link, iCloud public calendars, any CalDAV server's export — and, on a Mac, from the calendars of this Mac's
 /// Calendar app ("mac-calendar:" addresses, read by <see cref="IMacCalendars"/>). Fetched every 10 minutes; the URLs stay on
-/// this computer (they are secrets), the phone only gets the events of the next two weeks.
+/// this computer (they are secrets), the phone gets events for two weeks by default, or up to a month when an Agenda requests it.
 /// Recurring events are expanded for the usual rules (daily / weekly / monthly / yearly, INTERVAL, COUNT, UNTIL,
 /// BYDAY, EXDATE, moved occurrences via RECURRENCE-ID).
 /// </summary>
 public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor> log, IMacCalendars? mac = null) : BackgroundService
 {
-    private const int DaysAhead = 14;
+    private const int DefaultDaysAhead = 14;
+    private const int MaxDaysAhead = 31;
     /// <summary>
     /// More room than a news feed gets: Google's secret iCal address sends the calendar's whole history, not only the
     /// upcoming events (a busy calendar from 2018 passes 10 MB, #2244), while the cap still bounds a hostile or broken answer.
@@ -40,6 +42,7 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
     private const string Accept = "text/calendar, */*;q=0.1";
     private volatile CalendarSnapshot _snap = new([], 0, []);
     private string _sourcesKey = "";
+    private int _daysAhead;
 
     /// <summary>Test seam: the HTTP handler behind the fetches (the real ones refuse loopback, and private addresses except for local hosts).</summary>
     internal HttpMessageHandler? Handler { get; init; }
@@ -96,28 +99,47 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
         var wakes = Wake.Count;
         while (!ct.IsCancellationRequested)
         {
-            var sources = config.Get().Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList();
+            var cfg = config.Get();
+            var sources = cfg.Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList();
+            var daysAhead = RequestedDaysAhead(cfg);
             var key = string.Join("|", sources.Select(s => s.Url + s.Name + s.Color));
-            // every 10 minutes, right after the calendars change, and on /api/refresh
-            if (key != _sourcesKey || DateTime.UtcNow >= next || Wake.Count != wakes)
+            // every 10 minutes, right after the calendars or the requested window change, and on /api/refresh
+            if (key != _sourcesKey || daysAhead != _daysAhead || DateTime.UtcNow >= next || Wake.Count != wakes)
             {
                 _sourcesKey = key;
+                _daysAhead = daysAhead;
                 wakes = Wake.Count;
-                await Refresh(sources, ct);
+                await RefreshWindow(sources, daysAhead, ct);
                 next = DateTime.UtcNow.AddMinutes(10);
             }
             await Wake.Delay(TimeSpan.FromSeconds(3), ct);
         }
     }
 
+    /// <summary>Keep the ordinary two-week window unless an enabled Agenda (including Smart Stack cards) asks for more.</summary>
+    internal static int RequestedDaysAhead(AgentConfig cfg)
+    {
+        var daysAhead = DefaultDaysAhead;
+        foreach (var widget in cfg.Widgets(enabledPagesOnly: true).Where(w => w.Type == "agenda"))
+        {
+            if (widget.Opt("days") is { ValueKind: JsonValueKind.Number } option && option.TryGetDouble(out var days) && double.IsFinite(days))
+                daysAhead = Math.Max(daysAhead, (int)Math.Ceiling(Math.Clamp(days, DefaultDaysAhead, MaxDaysAhead)));
+        }
+        return daysAhead;
+    }
+
     private readonly Dictionary<string, List<CalendarEvent>> _lastGood = [];
 
-    internal async Task Refresh(List<CalendarSource> sources, CancellationToken ct)
+    internal Task Refresh(List<CalendarSource> sources, CancellationToken ct) => RefreshWindow(sources, RequestedDaysAhead(config.Get()), ct);
+
+    private async Task RefreshWindow(List<CalendarSource> sources, int daysAhead, CancellationToken ct)
     {
         var events = new List<CalendarEvent>();
         var errors = new List<string>();
         var from = DateTime.UtcNow.Date.AddDays(-1);
-        var to = from.AddDays(DaysAhead + 1);
+        // A longer widget uses local days; allow a day at the far end for phones west of UTC.
+        // Keep the original UTC window for people who haven't chosen an extended Agenda.
+        var to = from.AddDays(daysAhead + (daysAhead > DefaultDaysAhead ? 2 : 1));
         // the calendars of this Mac are read together, in one run of the calendar reader
         var macSources = sources.Where(s => MacCalendarSource.IdOf(s.Url) is not null).ToList();
         MacCalendarEvents? macEvents = null;
@@ -172,7 +194,9 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
             }
         }
         foreach (var gone in _lastGood.Keys.Except(sources.Select(s => s.Url)).ToList()) _lastGood.Remove(gone);
-        _snap = new(events.OrderBy(e => e.Start).ThenBy(e => e.Title).ToList(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), errors);
+        // A failed feed can retain a previously longer window; don't send those extra events after the setting is reduced.
+        var toMs = new DateTimeOffset(to).ToUnixTimeMilliseconds();
+        _snap = new(events.Where(e => e.Start < toMs).OrderBy(e => e.Start).ThenBy(e => e.Title).ToList(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), errors);
         if (sources.Count > 0) log.LogInformation("calendars: {Count} events{Errors}", events.Count, errors.Count > 0 ? "; " + string.Join("; ", errors) : "");
     }
 

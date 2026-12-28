@@ -33,6 +33,40 @@ test('a one-day agenda ends at local midnight when clocks spring forward', async
   await expect(agenda).not.toContainText('Early Monday');
 });
 
+test('a 31-day agenda shows events after two weeks and respects its own end date', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-03-10T19:00:00Z'));
+  await page.addInitScript(() => {
+    const config = JSON.stringify({
+      night: { enabled: false }, rules: [], shortcuts: [],
+      pages: [{ id: 'agenda-test', title: 'Agenda', widgets: [
+        { id: 'short', type: 'agenda', x: 0, y: 0, w: 6, h: 6, options: { days: 14 } },
+        { id: 'long', type: 'agenda', x: 6, y: 0, w: 6, h: 6, options: { days: 31 } },
+      ] }],
+    });
+    localStorage.setItem('cfg', config);
+    localStorage.setItem('pb-demo-config', config);
+  });
+  await page.goto('/panel/');
+  const agendas = page.locator('[data-id="agenda-test"] .w-agenda');
+  await expect(agendas).toHaveCount(2);
+  await page.evaluate(async () => {
+    const { D, emit } = await import('/panel/main.js');
+    const event = (title, start) => ({
+      title, start: Date.parse(start), end: Date.parse(start) + 30 * 60_000, calendar: 'Work',
+    });
+    D.calendar = { updated: Date.now(), events: [
+      event('In three weeks', '2026-03-31T14:00:00Z'),
+      event('Last day', '2026-04-10T03:30:00Z'),
+      event('Beyond 31 days', '2026-04-10T04:30:00Z'),
+    ] };
+    emit('calendar');
+  });
+  await expect(agendas.nth(0)).not.toContainText('In three weeks');
+  await expect(agendas.nth(1)).toContainText('In three weeks');
+  await expect(agendas.nth(1)).toContainText('Last day');
+  await expect(agendas.nth(1)).not.toContainText('Beyond 31 days');
+});
+
 test.describe('where the clocks change at midnight', () => {
   test.use({ timezoneId: 'America/Santiago' });
 

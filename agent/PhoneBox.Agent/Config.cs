@@ -359,9 +359,8 @@ public sealed class AgentConfig
         // only draw what it is told (an older agent that sends no field reads as off on the phone).
         // ShowUsage lets an already-open details panel clear its cached usage as soon as the switch is off.
         workBuddy = new { WorkBuddy.PhoneApprovals, WorkBuddy.Sessions, WorkBuddy.OnlyWhenAway, WorkBuddy.ShowProgress, WorkBuddy.ShowToday, WorkBuddy.ShowUsage, WorkBuddy.ShareSessionTitles, WorkBuddy.AlwaysCountdownSec, ProgressDetail = WorkBuddy.ProgressDetail.ToString().ToLowerInvariant() },
-        // the bridge switches: the phone's Phone bridge screen follows them (nothing here is a secret). "supported" is what the
-        // panel's Phone bridge button waits for: on Windows and Linux there is no bridge, and the screen could only say so.
-        bridge = new { Bridge.Clipboard, Bridge.Notifications, Bridge.CopyCodes, supported = bridgeExists ?? BridgeConfig.PlatformHasBridge },
+        // "supported" refers to the Mac clipboard/notifications bridge. Battery reports work on all platforms.
+        bridge = new { Bridge.Clipboard, Bridge.Notifications, Bridge.CopyCodes, supported = bridgeExists ?? BridgeConfig.PlatformHasBridge, battery = true },
         // Home Assistant dashboard widget: the server's address, which the phone opens itself; the token stays here.
         // Sent only while a page this phone shows has such a widget; with a .local name, its IP addresses to try too (HaAddress).
         homeAssistant = PagesFor(deviceId).SelectMany(p => p.Widgets ?? []).SelectMany(w => new[] { w }.Concat(StackWidgets.Children(w)
@@ -791,7 +790,7 @@ public sealed class DisplayConfig
     /// </summary>
     [JsonConverter(typeof(LenientStringJsonConverter))]
     public string FinishStyle { get; set; } = "banner";
-    /// <summary>A tap on such a message brings the session's window to the front on the computer (Windows and macOS, #1164).</summary>
+    /// <summary>A tap on such a message brings the session's window to the front on the computer (Windows, macOS, and Linux under X11, #1164).</summary>
     public bool SessionTap { get; set; }
     /// <summary>Play a chime when a session finishes.</summary>
     public bool FinishSound { get; set; }

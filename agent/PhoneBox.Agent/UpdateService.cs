@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace PhoneBox.Agent;
 
 public sealed record UpdateStatus(string AgentVersion, string? AppVersion, string? Latest, string? ReleaseUrl,
-    bool AgentUpdate, bool AppUpdate, long? LastCheck, string State, string? Error);
+    bool AgentUpdate, bool AppUpdate, long? LastCheck, string State, string? Error, bool AppFromPlay = false);
 
 /// <summary>
 /// Keeps the agent and the phone app up to date from GitHub releases (PhoneBox-&lt;v&gt;.apk and
@@ -39,8 +39,26 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, PhoneFailure> _phoneFailures = new();
     internal Func<DateTime> Clock { get; init; } = () => DateTime.UtcNow;
 
-    /// <summary>Android app version reported by the Android client.</summary>
+    /// <summary>Android app version reported by the Android client; an app from Google Play reports to <see cref="PlayAppVersion"/>.</summary>
     public static volatile string? AppVersion;
+
+    /// <summary>Version of an app from Google Play, which updates it: never offered here. Kept apart, so that such a phone
+    /// can't hide the update of another one that has the APK from GitHub.</summary>
+    public static volatile string? PlayAppVersion;
+    private static volatile string? _appVersionPhone; // the phone AppVersion came from
+
+    internal static void AppReported(string version, string? phone, bool fromPlay)
+    {
+        if (!fromPlay)
+        {
+            _appVersionPhone = phone;
+            AppVersion = version;
+            return;
+        }
+        PlayAppVersion = version;
+        // this phone had the APK from GitHub before: that version is gone with it
+        if (phone is not null && phone == _appVersionPhone) AppVersion = _appVersionPhone = null;
+    }
 
     public static bool RunningInstalled => SameFolder(AppContext.BaseDirectory, InstallDir);
 
@@ -97,11 +115,12 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     {
         var latest = _latest?.Version;
         var appVersion = includeAndroid ? AppVersion : null;
-        return new UpdateStatus(AppPaths.Version, appVersion, latest, _latest?.Url,
+        var playVersion = includeAndroid && appVersion is null ? PlayAppVersion : null;
+        return new UpdateStatus(AppPaths.Version, appVersion ?? playVersion, latest, _latest?.Url,
             latest is not null && Newer(latest, AppPaths.Version) && (RunningInBundle ? _latest!.AgentDmg : _latest!.AgentZip) is not null,
             includeAndroid && latest is not null && _latest!.Apk is not null
                 && (appVersion is not null && Newer(latest, appVersion) || PhoneRetryPending),
-            _lastCheck, _state, _error);
+            _lastCheck, _state, _error, playVersion is not null);
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -480,6 +499,13 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 {
                     withoutApp.Add(serial);
                     SkipOnce(serial, "the PhoneBox app is not installed there, and an update never installs it (Settings › General › Install the phone app does)");
+                    continue;
+                }
+                // Google Play updates the app it installed. Its release can come later than GitHub's, so the version says nothing here.
+                if (AppFromPlayOn(dump))
+                {
+                    _phoneFailures.TryRemove(adb.StableIdOf(serial), out _);
+                    SkipOnce(serial, "the PhoneBox app there comes from Google Play, which updates it");
                     continue;
                 }
                 // updated another way meanwhile (by hand, or from a store): nothing to install, and no retry left (#353)
@@ -1206,6 +1232,10 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         // the whole versionName field, and only a version that compares: 0.9.25+local or 0.9.26_local installs as before
         System.Text.RegularExpressions.Regex.Match(dumpsys, @"versionName=(\S+)") is { Success: true } m
         && Version.TryParse(latest, out var l) && Version.TryParse(m.Groups[1].Value.Split('-')[0], out var i) && i >= l;
+
+    /// <summary>Google Play installed the app on this phone, or updated it last ("dumpsys package").</summary>
+    internal static bool AppFromPlayOn(string dumpsys) =>
+        System.Text.RegularExpressions.Regex.IsMatch(dumpsys, @"(?m)^\s*installerPackageName=com\.android\.vending\s*$");
 
     internal static string[] PhoneTargets(string[] connected, bool appCurrent, string[] retry, Func<string, string>? idOf = null) =>
         appCurrent ? connected.Where(d => retry.Contains(idOf?.Invoke(d) ?? d)).ToArray() : connected;

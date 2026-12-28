@@ -1655,11 +1655,14 @@ app.MapGet("/api/lyrics", async (string? widget, HttpRequest req, MediaMonitor m
 app.MapPost("/api/lyrics/files", async (LyricsConfig folder, LyricsService lyrics, CancellationToken ct) =>
     Results.Json(new { files = await lyrics.CountFiles(folder.Folder, ct) }));
 
-// Battery levels of wireless devices (headphones, mice, keyboards…), for the Device batteries widget.
+// The panel adds its own local battery separately. Only include reports from other phones.
 var batteryIds = new BatteryDeviceIds(configDir);
 // Read completion first so a scan finishing during Snapshot cannot label an earlier empty result as final.
-app.MapGet("/api/batteries", (BatteryMonitor b, bool? individual) =>
-    Results.Json(new { scanned = b.Scanned, devices = b.Snapshot(individual == true).Select(batteryIds.ForPanel) }));
+app.MapGet("/api/batteries", (HttpRequest req, BatteryMonitor b, bool? individual) =>
+{
+    var phones = PhoneRegistry.Batteries.Snapshot(req.Headers["X-PhoneBox-Device"].ToString().Trim());
+    return Results.Json(new { scanned = b.Scanned, devices = b.Snapshot(individual == true).Concat(phones).Select(batteryIds.ForPanel) });
+});
 
 // Clipboard history widget: the texts copied while a widget allows recording (memory only); the phone picks one by id
 // (only to a phone whose own pages show a recording Clipboard history widget)
@@ -1698,9 +1701,9 @@ app.MapPost("/api/rules/test", (RuleConfig rule, RuleEngine rules) =>
     return Results.Ok(new { ok = true });
 });
 
-// Phone bridge: clipboard text, phone notifications, and the stream of text copied on this computer. Phone endpoints
+// Phone bridge: battery reports on all platforms, clipboard and notifications on macOS. Phone endpoints
 // are reachable only through the USB tunnel or the Wi-Fi port with the phone's key (RequestGate refuses them on the
-// local port); /api/bridge/notification/test is local only (Settings page). 403 while the switch is off, 501 off macOS.
+// local port); /api/bridge/notification/test is local only (Settings page).
 BridgeApi.Map(app, gate);
 
 // The phone reports its battery (charge guard); the settings show the guard's state and can switch the power to test it.

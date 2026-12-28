@@ -1701,13 +1701,14 @@ W.sessions = {
     // One paint for the fold: rows in server order minus the ones currently live, then at
     // most one trailing control (Load more when a page follows, Retry after a failure, an
     // empty note when there is nothing). Called by every path that can change visibility.
-    const histPaint = (more, retry) => {
+    const histPaint = (more, retry, note) => {
       const live = liveIds();
       const kids = [];
       for (const [id, r] of histRows) {
         if (live.has(id)) continue; // hidden while live, kept so it returns when the chat ends
         kids.push(histRow(r));
       }
+      if (note) kids.push(note); // why the last page is missing, above its Retry
       if (more) kids.push(more);
       else if (retry) kids.push(retry);
       else if (!kids.length) kids.push(h('div', 'empty', tp('No history yet')));
@@ -2212,7 +2213,9 @@ W.sessions = {
           // in the map, so the repaint only rebuilds a handful of DOM nodes and carries the
           // trailing button over. This runs even when histLoaded is false (e.g. after a failed
           // append): the rows already read stay visible and their live/hidden state stays current. #1693
-          histPaint(histBody.querySelector('.wb-history-more'), null);
+          const trailing = histBody.querySelector('.wb-history-more');
+          // a note beside the button says that the last page failed: it stays until Retry gets an answer
+          histPaint(trailing, null, trailing && histBody.querySelector('.empty'));
         }
         histWrap.hidden = !wbOn;
         }
@@ -3499,6 +3502,25 @@ W.command = {
   },
 };
 
+function linkYouTubeVideo(row, id) {
+  if (PREVIEW || !bridge?.openYouTubeVideo || typeof id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+  row.setAttribute('role', 'button');
+  row.tabIndex = 0;
+  row.classList.add('push-video');
+  row.dataset.videoId = id;
+  const open = (event) => {
+    if (!event.isTrusted) return;
+    haptic();
+    bridge.openYouTubeVideo(id);
+  };
+  row.addEventListener('click', open);
+  row.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) open(event);
+  });
+}
+
 W.push = {
   needs: ['push', 'tick'],
   create(box, { o }) {
@@ -3533,11 +3555,14 @@ W.push = {
         body = h('div', 'push-list', items.slice(0, 30).map((x) => {
           if (x && typeof x === 'object') {
             const li = h('div', 'pl-i', h('span', 'pl-l', x.label ?? x.title ?? x.name ?? ''), h('span', 'pl-v', fmtValue(x.value ?? x.status ?? '')));
+            linkYouTubeVideo(li, v.items ? x.youtubeVideoId : item?.data?.youtubeVideoId);
             const lc = LEVEL_COLOR[x.level || levelOf({ value: x.value ?? x.status })];
             if (lc) li.style.setProperty('--lc', lc);
             return li;
           }
-          return h('div', 'pl-i', h('span', 'pl-l', fmtValue(x)));
+          const li = h('div', 'pl-i', h('span', 'pl-l', fmtValue(x)));
+          if (!v.items) linkYouTubeVideo(li, item?.data?.youtubeVideoId);
+          return li;
         }));
       } else if (style === 'gauge') {
         const min = v.min ?? (typeof o.min === 'number' ? o.min : 0), max = v.max ?? (typeof o.max === 'number' ? o.max : 100);
@@ -3555,8 +3580,17 @@ W.push = {
         const bar = body.querySelector('.track i');
         if (bar) bar.style.width = Math.max(0, Math.min(100, v.progress * 100)) + '%';
       }
+      if (style !== 'list') linkYouTubeVideo(body, item?.data?.youtubeVideoId);
       box.className = box.className.replace(/\bps-\w+/g, '') + ' ps-' + style;
+      // Follow the focused video across refreshes and reordering, never a different video in its slot.
+      const active = document.activeElement;
+      const videoId = box.contains(active) && active?.dataset?.videoId;
       box.replaceChildren(title, body);
+      if (videoId) {
+        const target = body.dataset.videoId === videoId ? body
+          : Array.from(body.querySelectorAll('.push-video')).find((row) => row.dataset.videoId === videoId);
+        target?.focus({ preventScroll: true });
+      }
     };
     return { update: render };
   },

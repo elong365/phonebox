@@ -1626,7 +1626,7 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         if (!_oldApp.Add(d)) return;
         log.LogWarning("{Device}: the PhoneBox app on the phone is too old for this agent's USB connection; update it from the settings page", d);
         // it can't report its version over USB any more, so the update check takes it from here
-        if (UsbLink.ParseVersionName(dump) is { } version) UpdateService.AppVersion ??= version;
+        if (UsbLink.ParseVersionName(dump) is { } version && !UpdateService.AppFromPlayOn(dump)) UpdateService.AppVersion ??= version;
     }
 
     private bool KeyAskedRecently(string d, long window) =>
