@@ -17,6 +17,11 @@ function pbWorkBuddyMerge(prev, extra) {
 }
 window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocaleData || {}, {
   "en": {
+    "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
+    },
     "strings": {
       "s.workbuddy.alwaysAllow": "Offer Always allow on the phone for requests that only read files on this computer (reading, listing and searching them). The workspace and tool are remembered on this computer, and later requests that match are allowed without a card.",
       "s.workbuddy.alwaysList": "Allowed always (workspace and tool)",
@@ -33,6 +38,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "tr": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "WorkBuddy geçmişi",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy geçmişi kapalı. Ayarlar'dan WorkBuddy oturumlarını açın.",
       "WorkBuddy history is not available on this computer.": "Bu bilgisayarda WorkBuddy geçmişi kullanılamıyor.",
@@ -72,6 +80,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "de": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "WorkBuddy-Verlauf",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy-Verlauf ist aus. Aktiviere WorkBuddy-Sitzungen in den Einstellungen.",
       "WorkBuddy history is not available on this computer.": "WorkBuddy-Verlauf ist auf diesem Computer nicht verfügbar.",
@@ -111,6 +122,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "fr": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Historique WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "L'historique WorkBuddy est désactivé. Activez les sessions WorkBuddy dans les paramètres.",
       "WorkBuddy history is not available on this computer.": "L'historique WorkBuddy n'est pas disponible sur cet ordinateur.",
@@ -150,6 +164,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "es": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Historial de WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "El historial de WorkBuddy está desactivado. Activa las sesiones de WorkBuddy en Ajustes.",
       "WorkBuddy history is not available on this computer.": "El historial de WorkBuddy no está disponible en este equipo.",
@@ -189,6 +206,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "it": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Cronologia WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "La cronologia WorkBuddy è disattivata. Attiva le sessioni WorkBuddy nelle impostazioni.",
       "WorkBuddy history is not available on this computer.": "La cronologia WorkBuddy non è disponibile su questo computer.",
@@ -228,6 +248,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pt": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Histórico do WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "O histórico do WorkBuddy está desativado. Ative as sessões do WorkBuddy nas definições.",
       "WorkBuddy history is not available on this computer.": "O histórico do WorkBuddy não está disponível neste computador.",
@@ -267,6 +290,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pt-BR": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Histórico do WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "O histórico do WorkBuddy está desativado. Ative as sessões do WorkBuddy nas configurações.",
       "WorkBuddy history is not available on this computer.": "O histórico do WorkBuddy não está disponível neste computador.",
@@ -306,6 +332,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ro": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Istoricul WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Istoricul WorkBuddy este dezactivat. Activează sesiunile WorkBuddy în Setări.",
       "WorkBuddy history is not available on this computer.": "Istoricul WorkBuddy nu este disponibil pe acest computer.",
@@ -345,6 +374,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "nl": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "WorkBuddy-geschiedenis",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy-geschiedenis staat uit. Zet WorkBuddy-sessies aan in Instellingen.",
       "WorkBuddy history is not available on this computer.": "WorkBuddy-geschiedenis is niet beschikbaar op deze computer.",
@@ -384,6 +416,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "pl": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Historia WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Historia WorkBuddy jest wyłączona. Włącz sesje WorkBuddy w Ustawieniach.",
       "WorkBuddy history is not available on this computer.": "Historia WorkBuddy nie jest dostępna na tym komputerze.",
@@ -423,6 +458,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ru": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "История WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "История WorkBuddy отключена. Включите сеансы WorkBuddy в настройках.",
       "WorkBuddy history is not available on this computer.": "История WorkBuddy недоступна на этом компьютере.",
@@ -462,6 +500,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "el": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Ιστορικό WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Το ιστορικό WorkBuddy είναι κλειστό. Ενεργοποιήστε τις συνεδρίες WorkBuddy στις Ρυθμίσεις.",
       "WorkBuddy history is not available on this computer.": "Το ιστορικό WorkBuddy δεν είναι διαθέσιμο σε αυτόν τον υπολογιστή.",
@@ -501,6 +542,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "vi": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Lịch sử WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Lịch sử WorkBuddy đã tắt. Bật phiên WorkBuddy trong Cài đặt.",
       "WorkBuddy history is not available on this computer.": "Lịch sử WorkBuddy không khả dụng trên máy tính này.",
@@ -540,6 +584,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "zh": {
     "panel": {
+      "Port": "端口",
+      "matches": "匹配",
+      "does not match": "不匹配",
       "WorkBuddy history": "WorkBuddy 历史",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy 历史已关闭。请在设置中打开 WorkBuddy 会话。",
       "WorkBuddy history is not available on this computer.": "此电脑上无法使用 WorkBuddy 历史。",
@@ -579,6 +626,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ja": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "WorkBuddy 履歴",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy 履歴はオフです。設定で WorkBuddy セッションをオンにしてください。",
       "WorkBuddy history is not available on this computer.": "このコンピューターでは WorkBuddy 履歴を利用できません。",
@@ -618,6 +668,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ko": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "WorkBuddy 기록",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy 기록이 꺼져 있습니다. 설정에서 WorkBuddy 세션을 켜세요.",
       "WorkBuddy history is not available on this computer.": "이 컴퓨터에서 WorkBuddy 기록을 사용할 수 없습니다.",
@@ -657,6 +710,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "id": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Riwayat WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Riwayat WorkBuddy nonaktif. Aktifkan sesi WorkBuddy di Pengaturan.",
       "WorkBuddy history is not available on this computer.": "Riwayat WorkBuddy tidak tersedia di komputer ini.",
@@ -696,6 +752,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "th": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "ประวัติ WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "ปิดประวัติ WorkBuddy แล้ว เปิดใช้งานเซสชัน WorkBuddy ในการตั้งค่า",
       "WorkBuddy history is not available on this computer.": "ประวัติ WorkBuddy ไม่พร้อมใช้งานบนคอมพิวเตอร์นี้",
@@ -735,6 +794,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "uk": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Історія WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Історію WorkBuddy вимкнено. Увімкніть сеанси WorkBuddy у налаштуваннях.",
       "WorkBuddy history is not available on this computer.": "Історія WorkBuddy недоступна на цьому комп'ютері.",
@@ -774,6 +836,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "hi": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "WorkBuddy इतिहास",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy इतिहास बंद है। सेटिंग्स में WorkBuddy सत्र चालू करें।",
       "WorkBuddy history is not available on this computer.": "इस कंप्यूटर पर WorkBuddy इतिहास उपलब्ध नहीं है।",
@@ -813,6 +878,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "cs": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "Historie WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "Historie WorkBuddy je vypnutá. Zapněte relace WorkBuddy v Nastavení.",
       "WorkBuddy history is not available on this computer.": "Historie WorkBuddy není v tomto počítači dostupná.",
@@ -852,6 +920,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "ar": {
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "سجل WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "سجل WorkBuddy متوقف. فعّل جلسات WorkBuddy في الإعدادات.",
       "WorkBuddy history is not available on this computer.": "سجل WorkBuddy غير متاح على هذا الكمبيوتر.",
@@ -891,6 +962,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
   },
   "zh-Hant": {
     "panel": {
+      "Port": "端口",
+      "matches": "匹配",
+      "does not match": "不匹配",
       "WorkBuddy history": "WorkBuddy 記錄",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "WorkBuddy 記錄已關閉。請在設定中開啟 WorkBuddy 工作階段。",
       "WorkBuddy history is not available on this computer.": "此電腦上無法使用 WorkBuddy 記錄。",
@@ -943,6 +1017,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.quickRepliesNone": "هنوز پاسخ سریعی وجود ندارد."
     },
     "panel": {
+      "Port": "Port",
+      "matches": "matches",
+      "does not match": "does not match",
       "WorkBuddy history": "تاریخچه WorkBuddy",
       "WorkBuddy history is off. Turn on WorkBuddy sessions in Settings.": "تاریخچه WorkBuddy خاموش است. جلسات WorkBuddy را در تنظیمات روشن کنید.",
       "WorkBuddy history is not available on this computer.": "تاریخچه WorkBuddy در این رایانه در دسترس نیست.",
