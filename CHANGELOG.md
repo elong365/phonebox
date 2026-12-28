@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **WorkBuddy: elicitation cards carry the session id so waiting rows can name them** ([#5](https://github.com/elong365/phonebox/pull/5), thanks @elong365): the form card's Session is now the chat's own id from the input, so the phone's isOf() can hang the waiting form on the chat's row instead of counting it as an unnamed card.
+- **WorkBuddy: skipped prompts leave a receipt on the phone's self-check card** ([#5](https://github.com/elong365/phonebox/pull/5), thanks @elong365): when a WorkBuddy prompt is left to the computer instead of the phone, the self-check card's new "last not delivered" line shows why, as a short stable code and how long ago — never the question's or the chat's words.
+
 ## 0.13.5 — 2026-12-27
 
 - **All apps: now on Windows too** ([#2582](https://github.com/ersinkoc/phonebox/pull/2582), thanks @kabelan-10): the apps of the Start menu with their icons, searched and opened from the phone.
