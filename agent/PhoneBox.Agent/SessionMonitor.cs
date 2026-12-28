@@ -2017,9 +2017,12 @@ public static class WorkFeed
                 // the latest silent-path receipt: why a prompt was left to WorkBuddy's own window
                 // instead of the phone, as a stable code and the moment it happened. Null when
                 // nothing was skipped since the agent started. The count is how many skips have
-                // been recorded (capped at Capacity).
-                skipped = WorkBuddyReceipts.Latest() is var r && r.HasValue
-                    ? new { code = r.Value.Code, at = r.Value.At, count = WorkBuddyReceipts.Count } : null },
+                // been recorded (capped at Capacity). The field is only sent while a WorkBuddy
+                // phone feature is on: with both switches off nothing about a skip reaches the phone.
+                skipped = workbuddy is { PhoneApprovals: true } or { AnswerElicitations: true }
+                    ? WorkBuddyReceipts.Latest() is var r && r.HasValue
+                        ? new { code = r.Value.Code, at = r.Value.At, count = WorkBuddyReceipts.Count } : null
+                    : null },
             progress = Progress(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir,
                 steps: workbuddy is { ProgressDetail: not WorkBuddyProgressDetail.Off }),
             changes = Changes(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),

@@ -1920,8 +1920,8 @@ W.sessions = {
         // had no time at all: there is nothing to judge, so it reads unknown, not stale.
         const beat = s.heartbeat > 0 ? s.heartbeat : s.since > 0 ? s.since : null;
         const beatAge = beat != null ? Math.max(0, Math.round((agentClock() - beat) / 1000)) : null;
-        const skip = wb?.skipped || null;
-        const skipAge = skip ? Math.max(0, Math.round((agentClock() - skip.at) / 1000)) : null;
+        const skip = wb?.skipped;
+        const skipAge = skip != null && typeof skip === 'object' ? Math.max(0, Math.round((agentClock() - skip.at) / 1000)) : null;
         const rows = [
           [tp('Hook'), wb == null ? null : wb.installed === true ? tp('installed') : wb.installed === false ? tp('not installed') : null],
           [tp('Agent setting'), wb == null ? null : wb.approvals === true ? tp('on') : wb.approvals === false ? tp('off') : null],
@@ -1937,8 +1937,10 @@ W.sessions = {
           // the latest silent-path receipt: why a WorkBuddy prompt was left to the computer
           // instead of the phone, as a stable code and how long ago it happened. The code is
           // a short ASCII enum — no question text, no chat words, no path — so it is safe to
-          // show on the phone. Null when nothing was skipped since the agent started.
-          [tp('Last not delivered'), skip == null ? null
+          // show on the phone. Undefined (an older agent that does not send the field) reads
+          // unknown; null (newer agent, nothing skipped) reads None.
+          [tp('Last not delivered'), skip === undefined ? null
+            : skip === null ? tp('None')
             : skip.code + ' · ' + (skipAge < 60 ? tpv('{n}s ago', { n: skipAge }) : t('time.ago', { dur: shortDur(skipAge * 1000) }))],
         ];
         box.replaceChildren(h('div', 'conv-h', tp('WorkBuddy check')), ...rows.map(([label, text]) => {

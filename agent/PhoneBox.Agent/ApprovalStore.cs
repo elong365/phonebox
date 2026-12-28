@@ -89,11 +89,14 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log, 
     /// <summary>Notes in the log why a coding agent's prompt was left to its own window instead of the phone.
     /// A WorkBuddy skip also leaves a receipt — its stable code and the moment it happened — for the phone's
     /// self-check card, so a prompt that never reached the phone is not invisible there either. The receipt
-    /// never carries the reason text, which can hold the question or the chat's words.</summary>
+    /// never carries the reason text, which can hold the question or the chat's words. A receipt is only
+    /// recorded while a WorkBuddy phone feature is on: with both switches off nothing about a skip reaches
+    /// the phone.</summary>
     public void Skipped(string source, string reason)
     {
         log.LogInformation("{Source} permission prompt left to the computer: {Reason}", source, reason);
-        if (source == "WorkBuddy") WorkBuddyReceipts.Record(WorkBuddyReceipts.CodeFor(reason));
+        if (source == "WorkBuddy" && config?.Get().WorkBuddy is { } wb && (wb.PhoneApprovals || wb.AnswerElicitations))
+            WorkBuddyReceipts.Record(WorkBuddyReceipts.CodeFor(reason));
     }
 
     /// <summary>The audit line for a request allowed without a card because the phone allowed it always before
