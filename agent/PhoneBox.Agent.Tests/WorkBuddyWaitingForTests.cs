@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using PhoneBox.Agent;
 using Xunit;
 
@@ -90,6 +92,70 @@ public sealed class WorkBuddyWaitingForTests : IDisposable
         Assert.Null(row.WaitingFor);
     }
 
+    // ---- WB-03b: transcript silent waiting ----
+
+    /// <summary>A transcript whose turn is still open (no terminal record) and whose
+    /// last write is older than 90 s carries silent:&lt;seconds&gt;.</summary>
+    [Fact]
+    public void TranscriptSilentWhenTurnOpenAndQuiet()
+    {
+        var id = "bb020000-0000-0000-0000-000000000001";
+        var written = _now - 300_000; // 5 minutes ago
+        WriteTranscript(id, written,
+            """{"type":"function_call","sessionId":"x","cwd":"D:/work/silent","timestamp":1}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => false, nowMs: _now));
+        Assert.Equal("workbuddy:" + id, row.Id);
+        Assert.Equal("busy", row.Status);
+        Assert.Equal("silent:300", row.WaitingFor); // 300 s
+    }
+
+    /// <summary>A transcript written inside the last 90 s is still active — no
+    /// silent waiting.</summary>
+    [Fact]
+    public void TranscriptNoSilentWhenRecentWrite()
+    {
+        var id = "bb020000-0000-0000-0000-000000000002";
+        var written = _now - 30_000; // 30 seconds ago
+        WriteTranscript(id, written,
+            """{"type":"function_call","sessionId":"x","cwd":"D:/work/recent","timestamp":1}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => false, nowMs: _now));
+        Assert.Equal("busy", row.Status);
+        Assert.Null(row.WaitingFor);
+    }
+
+    /// <summary>A transcript whose turn has ended (acp-terminal-state) carries no
+    /// silent waiting — the row reads completed.</summary>
+    [Fact]
+    public void TranscriptNoSilentWhenTurnEnded()
+    {
+        var id = "bb020000-0000-0000-0000-000000000003";
+        var endedAt = _now - 300_000;
+        var written = endedAt;
+        WriteTranscript(id, written,
+            """{"type":"message","sessionId":"x","cwd":"D:/work/ended","timestamp":1}""",
+            $$"""{"type":"acp-terminal-state","stopReason":"end_turn","timestamp":{{endedAt}},"cwd":"D:/work/ended"}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => false, nowMs: _now));
+        Assert.Equal("completed", row.Status);
+        Assert.Null(row.WaitingFor);
+    }
+
+    /// <summary>The silent seconds reflect the exact quiet duration, not a fixed
+    /// value.</summary>
+    [Fact]
+    public void TranscriptSilentSecondsReflectsQuietDuration()
+    {
+        var id = "bb020000-0000-0000-0000-000000000004";
+        var written = _now - 600_000; // 10 minutes ago
+        WriteTranscript(id, written,
+            """{"type":"message","sessionId":"x","cwd":"D:/work/quiet","timestamp":1}""");
+
+        var row = Assert.Single(SessionMonitor.ReadWorkBuddy(_home, pid => false, nowMs: _now));
+        Assert.Equal("silent:600", row.WaitingFor);
+    }
+
     // ---- fixtures ----
 
     private void WriteStatusFile(string sessionId, int pid, long heartbeat)
@@ -97,6 +163,15 @@ public sealed class WorkBuddyWaitingForTests : IDisposable
         var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "sessions"));
         File.WriteAllText(Path.Combine(dir.FullName, pid + ".json"),
             $$"""{"pid":{{pid}},"kind":"interactive","sessionId":"{{sessionId}}","cwd":"D:/work/waiting","startedAt":1,"lastHeartbeat":{{heartbeat}}}""");
+    }
+
+    private string WriteTranscript(string sessionId, long writtenAt, params string[] records)
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", "projects", "d-work-waiting"));
+        var path = Path.Combine(dir.FullName, sessionId + ".jsonl");
+        File.WriteAllText(path, string.Join('\n', records) + "\n", new UTF8Encoding(false));
+        File.SetLastWriteTimeUtc(path, DateTimeOffset.FromUnixTimeMilliseconds(writtenAt).UtcDateTime);
+        return path;
     }
 
     public void Dispose()

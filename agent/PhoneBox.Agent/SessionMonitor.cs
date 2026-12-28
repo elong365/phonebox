@@ -801,6 +801,11 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                 var since = turnEnded && endedAt is { } e && e.At <= written && e.At >= now - windowMs
                     ? e.At
                     : written;
+                // WB-03: a transcript whose turn is still open (no terminal record) and whose
+                // last write is older than the 90 s a live append needs is a chat waiting
+                // silently — the phone shows how long it has been quiet, never "ended".
+                var silentSeconds = !turnEnded && !recentWrite ? (now - written) / 1000 : (long?)null;
+                var waitingFor = silentSeconds is > 0 ? $"silent:{silentSeconds}" : null;
                 session = new AgentSession(
                     Id: edition.IdPrefix + id,
                     Tool: "workbuddy", Name: project, Project: project, UntitledName: untitled,
@@ -812,7 +817,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
                     // record older than the bookkeeping write that kept the row busy would show
                     // the age of an earlier finish instead of the age of the activity in progress.
                     // Only a finished turn takes its Since from its own end.
-                    WaitingFor: null, Since: since, StartedAt: 0,
+                    WaitingFor: waitingFor, Since: since, StartedAt: 0,
                     Outcome: turnEnded ? (endOk ? "completed" : "failed") : null,
                     // FR-10, narrowed: the context count is the newest context-usage record in the
                     // tail, shown as Context the way Pi's last-input count is. It rides ShowUsage
