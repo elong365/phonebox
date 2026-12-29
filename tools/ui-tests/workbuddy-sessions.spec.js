@@ -107,10 +107,10 @@ test('the WorkBuddy check keeps counting the heartbeat while it is open and repo
   await setWork(page, [{ name: 'live', status: 'busy', beatAgo: 5_000 }]);
   await page.locator('button.sess').click();
   const rows = page.locator('.wb-check-row');
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(5);
   await expect(rows.nth(0).locator('strong')).toHaveText('installed');
   await expect(rows.nth(1).locator('strong')).toHaveText('off');
-  await expect(rows.nth(2).locator('strong')).toHaveText(/^(matches|does not match|unknown)$/);
+  await expect(rows.nth(2).locator('strong')).toHaveText('unknown');
   const beat = rows.nth(3).locator('strong');
   await expect(beat).toHaveText(/^\d+s ago$/);
   const first = parseInt(await beat.textContent(), 10);
