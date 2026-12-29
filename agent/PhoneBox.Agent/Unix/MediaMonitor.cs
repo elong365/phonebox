@@ -288,8 +288,10 @@ public sealed class MediaMonitor : BackgroundService
             {
                 // a reading that failed keeps the player on screen, unless the choice now leaves that player out
                 // (and then nothing that counts is on screen: a control asks no player)
-                if (_readFailed && !ShownCounts()) _leftOut = true;
-                if (!_readFailed || !ShownCounts()) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; _artRetryAt = 0; _artBackoff = 0; }
+                // (asked once: Settings may save in between, and the player would go without being remembered as left out)
+                var counts = ShownCounts();
+                if (_readFailed && !counts) _leftOut = true;
+                if (!_readFailed || !counts) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; _artRetryAt = 0; _artBackoff = 0; }
                 return;
             }
             if (_macSystemMedia)

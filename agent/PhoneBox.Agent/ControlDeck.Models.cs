@@ -87,6 +87,9 @@ public sealed record DeckAudio(bool Available, string? Error, IReadOnlyList<Deck
 public sealed record DeckMedia(string Id, string Name, string Title, bool Playing, long Position, long Duration,
     bool CanSeek, bool CanShuffle, bool CanRepeat, bool Shuffle, string Repeat)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? IconId { get; init; }
+
     /// <summary>
     /// The app counts for Now playing (Settings › Now playing, #1826). A Media remote with no player chosen follows only
     /// the ones that do; one chosen by name is used whatever this says.

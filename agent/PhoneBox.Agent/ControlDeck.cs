@@ -68,8 +68,9 @@ public sealed partial class ControlDeck : BackgroundService
     private readonly IVirtualCamera? _camera;
     internal StreamerBot StreamerBot { get; init; } = new();
     private Task _silenceRecovery = Task.CompletedTask;
-    public ControlDeck(ConfigStore config, AudioControl audio, MediaMonitor media, ILogger<ControlDeck> log, SpotifyControl spotify, PlexControl plex, PushStore push, ObsMonitor obs)
-        : this(config, CreateNative(audio, media, log), log, null, push, audio, spotify, plex: plex, camera: obs) { }
+    private readonly AppCatalog? _apps;
+    public ControlDeck(ConfigStore config, AudioControl audio, MediaMonitor media, ILogger<ControlDeck> log, SpotifyControl spotify, PlexControl plex, PushStore push, ObsMonitor obs, AppCatalog? apps = null)
+        : this(config, CreateNative(audio, media, log), log, null, push, audio, spotify, plex: plex, camera: obs) { _apps = apps; }
 
     private static IDeckNative CreateNative(AudioControl audio, MediaMonitor media, ILogger log)
     {
@@ -262,6 +263,10 @@ public sealed partial class ControlDeck : BackgroundService
         IReadOnlyList<DeckMedia> media = [];
         string? mediaError = null;
         try { media = await _native.Media(ct); } catch { mediaError = "Media sessions are unavailable"; }
+        if (OperatingSystem.IsWindows() && _apps is not null && media.Count > 1 &&
+            _config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "media-remote" &&
+                w.Bool("showSources") == true && string.IsNullOrEmpty(w.Str("player"))))
+            media = _apps.WithMediaIcons(media);
         object[] sleep;
         lock (_state) sleep = _sleep.Select(p => (object)new { id = p.Key, at = p.Value }).ToArray();
         return new

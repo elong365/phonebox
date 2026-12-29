@@ -220,7 +220,8 @@ public sealed partial class BatteryMonitor(ILogger<BatteryMonitor> log, ConfigSt
                             if (enabled)
                             {
                                 _logitechDevices = logitech;
-                                _logitechKept = LogitechKeepRecent(logitech, _logitechSeen, Environment.TickCount64);
+                                _logitechKept = LogitechKeepRecent(logitech, _logitechSeen, Environment.TickCount64,
+                                    d => LogitechPlugged(d, LogitechInterfaces.Keys));
                             }
                             else { _logitechSeen.Clear(); _logitechDevices = _logitechKept = []; }
                             PublishWindowsDevices();
@@ -328,13 +329,14 @@ public sealed partial class BatteryMonitor(ILogger<BatteryMonitor> log, ConfigSt
         => list.OrderBy(d => d.Kind == "laptop" ? 1 : 0).ThenBy(d => d.Name).ToList();
 
     // The list and rules prefer one reading per model when a cable and receiver both answer.
-    // A gauge needs the selected source even when a different reading wins that merge.
+    // A gauge needs the selected source even when a different reading wins that merge. A device that sleeps stays in
+    // both, so that a gauge can be set to it (#2712).
     internal static (List<DeviceBattery> List, List<DeviceBattery> Individual) WindowsBatteryViews(
         IReadOnlyList<DeviceBattery> bluetooth, IEnumerable<DeviceBattery> usb, IReadOnlyList<DeviceBattery> kept)
     {
         var current = usb.ToList();
         var list = AddKept(MergeRazerIntoBluetooth(bluetooth, current), kept);
-        return (SortDevices(list), SortDevices(bluetooth.Concat(current)));
+        return (SortDevices(list), SortDevices(AddKept([.. bluetooth, .. current], kept)));
     }
 
 #if WINDOWS

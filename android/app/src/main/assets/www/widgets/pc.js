@@ -2697,7 +2697,7 @@ W.agenda = {
   create(box, ctx) {
     const { o } = ctx;
     const hideWhenEmpty = emptyHider(ctx);
-    const days = Math.max(1, Math.min(14, +o.days || 7));
+    const days = Math.max(1, Math.min(31, +o.days || 7));
     const showCountdown = o.showCountdown !== false;
     const showEndTime = o.showEndTime !== false;
     const only = String(o.calendars || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);

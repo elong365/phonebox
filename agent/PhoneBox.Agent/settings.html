@@ -1425,6 +1425,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check" style="margin-bottom:12px"><input type="checkbox" data-bind="display.eInk"> <span data-i18n="s.display.eInk">E-ink screen</span></label>
         <label class="check" style="display:flex;margin:0 0 12px;margin-inline-start:26px"><input type="checkbox" id="eInkContrast" data-bind="display.eInkContrast"> <span data-i18n="s.display.eInkContrast">High contrast (White theme)</span></label>
         <label class="check" style="margin-bottom:12px"><input type="checkbox" data-bind="display.noShadows"> <span data-i18n="s.display.noShadows">Disable shadows</span></label>
+        <label class="check" style="margin-bottom:12px"><input type="checkbox" data-bind="display.thickSliders"> <span data-i18n="s.display.thickSliders">Thick sliders: a wide bar in place of the thin line, easier to hit on a small screen</span></label>
         <div class="field" style="max-width:420px">
           <label for="widgetFill"><span data-i18n="s.display.widgetFill">Widget background fill</span> <output id="widgetFillValue" for="widgetFill">100%</output></label>
           <input id="widgetFill" type="range" min="0" max="100" value="100" data-bind="display.widgetFill" data-type="int">
@@ -1509,7 +1510,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <select id="finishStyle" data-bind="display.finishStyle"><option value="banner" data-i18n="s.display.finishStyle.banner">Banner</option><option value="card" data-i18n="s.display.finishStyle.card">Full-screen card</option></select></div>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.finishToastSec">How long the finished message stays (seconds)</label>
           <select data-bind="display.finishToastSec" data-type="int"><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="0" data-i18n="s.display.finishToastSec.tap">Until tapped</option></select></div>
-        <label class="check"><input type="checkbox" id="sessionTap" data-bind="display.sessionTap"> <span data-i18n="s.display.sessionTap">A tap on a session's message brings its window to the front on this computer (Windows, macOS)</span></label>
+        <label class="check"><input type="checkbox" id="sessionTap" data-bind="display.sessionTap"> <span data-i18n="s.display.sessionTap">A tap on a session's message brings its window to the front on this computer (Windows, macOS, Linux X11)</span></label>
         <div class="row tone-row"><label class="check"><input type="checkbox" data-bind="display.finishSound"> <span id="finishSoundLbl" data-i18n="s.display.finishSound">Sound when a session finishes</span></label>
           <select id="finishTone" data-bind="display.finishTone" aria-label="Tone" data-i18n-aria="s.display.tone" aria-describedby="finishSoundLbl"><option value="beeps" data-i18n="s.display.tone.beeps">Two beeps</option><option value="rising" data-i18n="s.display.tone.rising">Rising</option><option value="falling" data-i18n="s.display.tone.falling">Falling</option><option value="dingdong" data-i18n="s.display.tone.dingdong">Ding-dong</option><option value="bell" data-i18n="s.display.tone.bell">Soft bell</option></select>
           <button type="button" class="btn sm" id="finishTonePlay" aria-describedby="finishSoundLbl" onclick="playTone('finish')" data-i18n="s.display.tone.play">Play</button>
@@ -2237,6 +2238,7 @@ codex</pre>
 <script src="../panel/locale-zz-lcd-retention.js"></script>
 <script src="../panel/locale-zz-version.js"></script>
 <script src="../panel/locale-zz-vibrate-wrap.js"></script>
+<script src="../panel/locale-zz-thick-sliders.js"></script>
 <script src="../panel/locale-zz-notify-speak.js"></script>
 <script src="../panel/locale-zz-hidden-outputs.js"></script>
 <script src="../panel/locale-zz-network-scale.js"></script>
@@ -2299,9 +2301,12 @@ codex</pre>
 <script src="../panel/locale-zz-phoneapps.js"></script>
 <script src="../panel/locale-zz-computernotifications.js"></script>
 <script src="../panel/locale-zz-wifiadb.js"></script>
+<script src="../panel/locale-zz-emergency-hold.js"></script>
+<script src="../panel/locale-zz-scrcpy.js"></script>
 <script src="../panel/locale-zz-kodi.js"></script>
 <script src="../panel/locale-zz-sonos.js"></script>
 <script src="../panel/locale-zz-notify-with.js"></script>
+<script src="../panel/locale-zz-obs-mixer-sources.js"></script>
 <script src="../panel/locale-zz-phonechoice.js"></script>
 <script src="../panel/locale-zz-tones.js"></script>
 <script src="../panel/locale-zz-appupdate.js"></script>
@@ -5899,6 +5904,14 @@ $('pluginRescan').onclick = rescanPlugins;
 
 // ---------------------------------------------------------------- phones
 let phonesSeen = [];
+let renderedPhonesAdb = new Map();
+function phoneAdbSnapshot(list) {
+  return new Map(list.map((p) => [p.id, !!p.adbConnected]));
+}
+function phoneAdbChanged(list) {
+  return list.length !== renderedPhonesAdb.size
+    || list.some((p) => renderedPhonesAdb.get(p.id) !== !!p.adbConnected);
+}
 async function loadPhones(renderList = true) {
   try { phonesSeen = await (await fetch('/api/phones')).json(); } catch (_) { return; }
   guidePhonesLoaded = true;
@@ -5908,7 +5921,7 @@ async function loadPhones(renderList = true) {
     automaticPreviewDeviceId = previewPhones[0]?.id ?? '';
   syncPreviewViewports();
   if ($('openPhoneMenu').hidden) renderOpenPhonePick();
-  if (renderList) renderPhones();
+  if (renderList || (phoneAdbChanged(phonesSeen) && !$('phoneList').contains(document.activeElement))) renderPhones();
   refreshGuide();
 }
 
@@ -5997,6 +6010,7 @@ function renderPhones() {
   cfg.phones ??= [];
   const ago = (ms) => { if (!ms) return tc('not seen since the agent started'); const s = (Date.now() - ms) / 1000; return s < 15 ? tc('connected now') : s < 3600 ? tcv('seen {n} min ago', { n: Math.round(s / 60) }) : tcv('seen {n} h ago', { n: Math.round(s / 3600) }); };
   const list = phonesSeen.length ? phonesSeen : [];
+  renderedPhonesAdb = phoneAdbSnapshot(list);
   if (!list.length) {
     $('phoneList').replaceChildren(h('p', { class: 'hint', 'data-i18n': 's.phones.empty' }, t('s.phones.empty')));
     renderBlockedPhones();
@@ -6009,12 +6023,22 @@ function renderPhones() {
     const all = !chosen?.length;
     const wvMajor = ph.webView ? ph.webView.split('/')[1]?.split(/[.-]/)[0] : '';
     const fid = (name) => `phone-${idx}-${String(ph.id).replace(/[^a-zA-Z0-9_-]/g, '_')}-${name}`;
+    const errText = mirrorErrors.get(ph.id) || '';
+    const canMirror = scrcpyAvailable && ph.adbConnected;
+    const mirrorErr = canMirror || errText
+      ? h('p', { class: 'hint', role: 'status', 'aria-live': 'polite', 'data-mirror-err': ph.id, style: { margin: '6px 0 0', color: 'var(--warn)' }, hidden: !errText }, errText)
+      : null;
+    const mirrorBtn = canMirror
+      ? h('button', { type: 'button', class: 'btn sm', 'data-role': 'mirror', 'data-mirror-id': ph.id, disabled: mirrorPending.has(ph.id), onclick: (e) => mirrorWithScrcpy(ph.id, mirrorErr, e.currentTarget) }, t('s.conn.mirrorScrcpy'))
+      : null;
     return h('div', { class: 'phone-row' },
       h('div', { class: 'row' },
         h('input', { type: 'text', value: conf?.name || '', placeholder: ph.model || 'Phone', style: { maxWidth: '220px' }, oninput: (e) => { entry(ph.id).name = e.target.value; changed(); } }),
         h('span', { class: 'hint' }, `${ph.model || tc('Android device')} · ${ago(ph.lastSeen)}${ph.via ? tc(' over ') + ph.via : ''}${wvMajor ? ' · WebView ' + wvMajor : ''}`),
         ph.appVersion ? h('span', { class: 'hint', 'data-field': 'appVersion' }, t('s.phones.appVersion', { version: ph.appVersion })) : null,
-        h('button', { type: 'button', class: 'btn sm', style: { marginLeft: 'auto' }, onclick: (e) => setPhoneBlocked(ph.id, true, e.currentTarget) }, t('s.phones.disconnect'))),
+        mirrorBtn ? h('span', { class: 'row', style: { marginLeft: 'auto', gap: '8px' } }, mirrorBtn, h('button', { type: 'button', class: 'btn sm', onclick: (e) => setPhoneBlocked(ph.id, true, e.currentTarget) }, t('s.phones.disconnect')))
+          : h('button', { type: 'button', class: 'btn sm', style: { marginLeft: 'auto' }, onclick: (e) => setPhoneBlocked(ph.id, true, e.currentTarget) }, t('s.phones.disconnect'))),
+      mirrorErr,
       ph.webviewProblem ? h('p', { class: 'hint', style: { margin: '6px 0 0', color: 'var(--warn)' } }, icon('warn', 'm'), ph.webviewProblem) : null,
       h('label', { class: 'check', style: { marginTop: '8px' } },
         h('input', { type: 'checkbox', checked: all, onchange: (e) => { entry(ph.id).pages = e.target.checked ? null : cfg.pages.filter((p) => !p.subPage).map((p) => p.id).filter(Boolean); changed(); renderPhones(); } }),
@@ -6283,6 +6307,49 @@ async function wifiAdbQr() {
 // The remembered phones and how their automatic reconnect is doing (from /api/info). Each row: name, status, how it is
 // connected, its own switch, its USB / Wi-Fi choice, Disconnect and Forget. Built with text nodes only.
 const WIFI_ADB_STATES = ['connected', 'off', 'discovering', 'connecting', 'reconnecting', 'authFailed', 'identityMismatch'];
+let scrcpyAvailable = false;
+const mirrorPending = new Set();
+const mirrorErrors = new Map();
+function mirrorEl(statusEl, id) {
+  if (statusEl && statusEl.id === 'wifiAdbStatus') return statusEl;
+  const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : String(id).replace(/"/g, '\\"');
+  return $('phoneList').querySelector(`[data-mirror-err="${escaped}"]`) || (statusEl?.isConnected ? statusEl : null);
+}
+function mirrorBtnEl(btn, id) {
+  const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : String(id).replace(/"/g, '\\"');
+  return $('phoneList').querySelector(`[data-mirror-id="${escaped}"]`)
+    || $('wifiAdbPhones').querySelector(`[data-hw="${escaped}"][data-role="mirror"]`)
+    || (btn?.isConnected ? btn : null);
+}
+async function mirrorWithScrcpy(id, statusEl, btn) {
+  const liveStatus = () => mirrorEl(statusEl, id);
+  const liveBtn = () => mirrorBtnEl(btn, id);
+  const setStatus = (el, msg) => {
+    if (!el) return;
+    el.textContent = msg;
+    if (el.id !== 'wifiAdbStatus') el.hidden = !msg;
+  };
+  mirrorPending.add(id);
+  mirrorErrors.delete(id);
+  setStatus(liveStatus(), '');
+  if (liveBtn()) liveBtn().disabled = true;
+  try {
+    const r = await fetch('/api/adb/mirror', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const msg = j.errorKind === 'failed' && j.error ? j.error : t('s.conn.mirrorErr.' + (j.errorKind === 'missing' || j.errorKind === 'unknown' ? j.errorKind : 'failed'));
+      if (!statusEl || statusEl.id !== 'wifiAdbStatus') mirrorErrors.set(id, msg);
+      setStatus(liveStatus(), msg);
+    }
+  } catch {
+    const msg = t('s.conn.mirrorErr.failed');
+    if (!statusEl || statusEl.id !== 'wifiAdbStatus') mirrorErrors.set(id, msg);
+    setStatus(liveStatus(), msg);
+  } finally {
+    mirrorPending.delete(id);
+    if (liveBtn()) liveBtn().disabled = false;
+  }
+}
 async function wifiAdbPhoneAction(action, body) {
   // the line shows this action's result: an earlier one's error is gone as soon as another action starts
   const status = $('wifiAdbStatus');
@@ -6321,10 +6388,13 @@ function renderWifiAdbPhones(info) {
     disconnect.onclick = () => wifiAdbPhoneAction('disconnect', { hwSerial: p.hwSerial });
     const forget = h('button', { class: 'btn sm', type: 'button', 'data-hw': p.hwSerial, 'data-role': 'forget' }, t('s.conn.wifiForget'));
     forget.onclick = () => wifiAdbPhoneAction('forget', { hwSerial: p.hwSerial });
+    const mirror = scrcpyAvailable && state === 'connected' && p.hwSerial
+      ? h('button', { class: 'btn sm', type: 'button', 'data-hw': p.hwSerial, 'data-role': 'mirror', disabled: mirrorPending.has(p.hwSerial), onclick: (e) => mirrorWithScrcpy(p.hwSerial, $('wifiAdbStatus'), e.currentTarget) }, t('s.conn.mirrorScrcpy'))
+      : null;
     return h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap;margin:6px 0' },
       h('b', {}, p.name || p.hwSerial), h('span', { class: 'hint' }, p.hwSerial + ' · ' + p.endpoint), pill,
       h('span', { class: 'row', style: 'gap:6px;font-size:13px' }, h('label', { class: 'switch' }, toggle, h('span')), h('span', {}, t('s.conn.wifiPhoneAuto'))),
-      prefer, disconnect, forget);
+      prefer, mirror, disconnect, forget);
   }));
   if (keep) {
     const again = [...box.querySelectorAll('[data-hw]')].find((el) => el.dataset.hw === keep.hw && el.dataset.role === keep.role);
@@ -10851,6 +10921,9 @@ async function loadInfo() {
     $('appMissing').hidden = !(i.appMissing && i.appMissing.length);
     $('usbProblem').hidden = !i.usbProblem;
     $('usbProblem').replaceChildren(...(i.usbProblem ? [icon('warn', 'm'), i.usbProblem] : []));
+    const scrcpyWas = scrcpyAvailable;
+    scrcpyAvailable = !!i.scrcpy;
+    if (scrcpyWas !== scrcpyAvailable && phonesSeen.length) renderPhones();
     renderWifiAdbPhones(i.wifiAdb);
     $('adbUnauthorized').hidden = !i.unauthorized?.length;
     $('adbUnauthorized').replaceChildren(...(i.unauthorized?.length ? [icon('warn', 'm'), t('s.conn.unauthorized', { serials: i.unauthorized.join(', ') })] : []));
@@ -11866,7 +11939,7 @@ function renderUpdate(u) {
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
   $('updInfo').replaceChildren(
     ...line(t('s.adv.agent'), s.agentVersion + (s.agentUpdate ? ` → ${s.latest}` : ' ' + t('s.adv.upToDate')) + (u.installed || u.managedBy ? '' : ' · ' + t('s.adv.notInstalledCopy'))),
-    ...line(t('s.adv.phoneApp'), s.appVersion ? s.appVersion + (s.appUpdate ? ` → ${s.latest} ` + t('s.adv.needsUsb') : ' ' + t('s.adv.upToDate')) : t('s.adv.notSeenYet')),
+    ...line(t('s.adv.phoneApp'), s.appVersion ? s.appVersion + (s.appFromPlay ? ' · ' + t('s.adv.fromPlay') : s.appUpdate ? ` → ${s.latest} ` + t('s.adv.needsUsb') : ' ' + t('s.adv.upToDate')) : t('s.adv.notSeenYet')),
     ...line(t('s.adv.latestRelease'), s.latest ? s.latest : '—'),
     ...line(t('s.adv.lastCheck'), s.lastCheck ? new Date(s.lastCheck).toLocaleString() : t('s.adv.notYet')));
   // a copy outside the installed folder never updates itself (the line above says so): no button that does nothing (#497)
