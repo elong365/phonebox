@@ -1012,8 +1012,7 @@ that looks like a local path is cut to its last part; a simple `vendor/model` na
 for this block. These are that one task's own totals, counted only from its transcript, as
 the raw usage records were written: an amended turn — the model re-answers after you change a
 message, and the original record stays in the file — is counted twice, because the lines
-carry no turn id to dedupe by and the conversation's content is never read (a known
-limitation, not a bug). The parsed answer is held in
+carry no turn id to dedupe by and the messages are not compared either (a known limitation). The parsed answer is held in
 memory and reused while the file's size, write time and the date stay unchanged; nothing is written to disk.
 
 The **Context** number in a WorkBuddy session row rides the same *Show token and credit totals in the session

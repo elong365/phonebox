@@ -78,10 +78,10 @@ by line so a long task's transcript (tens of megabytes) costs a flat memory, and
 256 MB is skipped unread as a guard against a stall. Totals are as counted in the
 transcript: each assistant turn's raw usage record is taken as written, and a turn WorkBuddy
 wrote again — an amended turn, where the model re-answers after you change a message and the
-original record stays in the file — is counted twice. The lines carry no turn id to anchor
-on, and PhoneBox does not read the conversation's content (that is the privacy line this card
-keeps), so the duplicates cannot be told apart and the totals can run a little above the real
-usage. This is a known limitation, not a bug. With the switch off the transcript is not opened
+original record stays in the file — is counted twice. The lines carry no turn id to go
+by, and PhoneBox passes over the messages without keeping or comparing them, so the duplicates
+cannot be told apart and the totals can run a little above the real usage. This is a known
+limitation. With the switch off the transcript is not opened
 for usage and the card is not drawn.
 
 ## Context window monitoring
