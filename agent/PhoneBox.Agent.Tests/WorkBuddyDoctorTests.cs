@@ -68,6 +68,15 @@ public sealed class WorkBuddyDoctorTests : IDisposable
     }
 
     [Fact]
+    public void PortMatchesReadsThePortOfThePermissionAddressOnly()
+    {
+        var path = Path.Combine(_dir, "two.json");
+        File.WriteAllText(path, """{"hooks":{"PermissionRequest":[{"hooks":[{"command":"curl http://127.0.0.1:2222/api/hooks/workbuddy/permission-audit; curl http://127.0.0.1:1234/api/hooks/workbuddy/permission"}]}]}}""");
+        Assert.True(WorkBuddyDoctor.PortMatches(1234, [path]));
+        Assert.False(WorkBuddyDoctor.PortMatches(2222, [path]));
+    }
+
+    [Fact]
     public void PortMatchesSkipsAFileWithAPropertyWrittenTwice()
     {
         var path = Path.Combine(_dir, "twice.json");

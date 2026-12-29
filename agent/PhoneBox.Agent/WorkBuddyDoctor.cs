@@ -95,6 +95,8 @@ public static class WorkBuddyDoctor
             while (i < cmd.Length && char.IsAsciiDigit(cmd[i])) i++;
             if (i > digitsStart
                 && cmd.AsSpan(i).StartsWith(WorkBuddyHook.Endpoint.AsSpan(), StringComparison.Ordinal)
+                // the endpoint must end there, as in ClaudeHook.IsOurs
+                && (i + WorkBuddyHook.Endpoint.Length == cmd.Length || !ClaudeHook.IsPathChar(cmd[i + WorkBuddyHook.Endpoint.Length]))
                 && int.TryParse(cmd.AsSpan(digitsStart, i - digitsStart), out var port))
                 return port;
         }
