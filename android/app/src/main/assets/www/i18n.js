@@ -14524,6 +14524,7 @@
 
   const PANEL = {
     'pt-BR': {
+      'No notifications match': 'No notifications match',
       'Nothing to send.': 'Nada para enviar.',
       'That message is too long (about 16 KB at most).': 'A mensagem é longa demais (no máximo cerca de 16 KB).',
       'That session id is not valid.': 'Esse id de sessão não é válido.',
@@ -18626,6 +18627,13 @@
     CATALOG[lang] = Object.assign(CATALOG[lang] || {}, {
       "Try Traditional Chinese when nothing is found (sends the Traditional title and artist to LRCLIB)": label,
     });
+  }
+
+  // Ensure every PANEL language has a fallback for new tp() literals
+  for (const lang of Object.keys(PANEL)) {
+    if (!("No notifications match" in PANEL[lang])) {
+      PANEL[lang]["No notifications match"] = "No notifications match";
+    }
   }
 
   window.PhoneBoxI18n = Object.freeze({

@@ -1301,6 +1301,7 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .gh-counter { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px; padding: 2px 5px; border-radius: 5px; background: rgba(255, 255, 255, .06); }
 button.gh-counter { border: 0; font: inherit; color: inherit; cursor: pointer; }
 button.gh-counter:focus-visible { outline: 2px solid var(--c, #c9d1d9); outline-offset: 1px; }
+button.gh-counter.pb-focus-visible { outline: 2px solid var(--c, #c9d1d9); outline-offset: 1px; }
 button.gh-counter.on, button.gh-counter[aria-pressed="true"] { background: rgba(255, 255, 255, .14); }
 button.gh-counter.on .gh-c-label, button.gh-counter[aria-pressed="true"] .gh-c-label { color: var(--text); }
 .gh-counter .gh-c-label { color: var(--muted); white-space: nowrap; }
