@@ -11080,21 +11080,25 @@ async function loadInfo() {
     $('codexHookTrust').style.display = codexHook.installed ? '' : 'none';
     // WorkBuddy form-hook snippet: show/hide the JSON to paste, and check whether it is in place
     $('workbuddyFormSnippetBtn').onclick = async () => {
-      const r = await (await fetch('/api/workbuddy/form-snippet')).json();
-      $('workbuddyFormSnippetText').textContent = r.snippet;
-      $('workbuddyFormSnippetText').hidden = !$('workbuddyFormSnippetText').hidden;
+      const box = $('workbuddyFormSnippetText');
+      if (!box.hidden) { box.hidden = true; return; }
+      try {
+        const r = await fetch('/api/workbuddy/form-snippet');
+        if (!r.ok) throw new Error(r.status);
+        box.textContent = (await r.json()).snippet;
+        box.hidden = false;
+      } catch { $('workbuddyFormCheckState').textContent = t('s.js.agentGone'); }
     };
     $('workbuddyFormCheckBtn').onclick = async () => {
-      const r = await (await fetch('/api/workbuddy/form-snippet/check', { method: 'POST' })).json();
-      const parts = [];
-      if (r.found === true) parts.push(tc('Installed'));
-      else if (r.found === false) parts.push(tc('Not installed'));
-      else parts.push('?');
-      if (r.found === true) {
-        parts.push(r.portMatches === true ? tc('Port matches') : r.portMatches === false ? tc('Port does not match') : '?');
-        parts.push(r.shapeOk === true ? tc('Shape OK') : r.shapeOk === false ? tc('Shape unexpected') : '?');
-      }
-      $('workbuddyFormCheckState').textContent = parts.join(' · ');
+      const state = $('workbuddyFormCheckState');
+      state.textContent = '';
+      try {
+        const res = await fetch('/api/workbuddy/form-snippet/check', { method: 'POST' });
+        if (!res.ok) throw new Error(res.status);
+        const r = await res.json();
+        state.textContent = tc(r.found == null ? "WorkBuddy's settings file could not be read." : !r.found ? 'No form hook was found.'
+          : !r.shapeOk ? 'The form hook is not a command hook.' : !r.portMatches ? 'The form hook posts to another port.' : 'The form hook is in place.');
+      } catch { state.textContent = t('s.js.agentGone'); }
     };
     $('info').replaceChildren(
       h('dt', { id: 'advancedVersionLabel' }, tc('Version')), h('dd', {}, i.version),

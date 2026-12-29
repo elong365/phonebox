@@ -103,12 +103,53 @@ public sealed class WorkBuddyFormSnippetTests : IDisposable
     }
 
     [Fact]
-    public void CheckReturnsNullWhenNoFileCanBeRead()
+    public void CheckReturnsFalseWhenThereIsNoFile()
     {
         var result = WorkBuddyFormSnippet.Check(12345, [Path.Combine(_dir, "nonexistent.json")]);
-        Assert.Null(result.Found);
+        Assert.False(result.Found);
         Assert.Null(result.PortMatches);
         Assert.Null(result.ShapeOk);
+    }
+
+    [Fact]
+    public void TheSnippetIsReadableAndPassesItsOwnCheck()
+    {
+        var snippet = WorkBuddyFormSnippet.ForPort(12345);
+        Assert.DoesNotContain("\\u0022", snippet);
+        Assert.Contains(OperatingSystem.IsWindows() ? "curl.exe -s" : "curl -s", snippet);
+        var path = Path.Combine(_dir, "pasted.json");
+        File.WriteAllText(path, $$"""{ "hooks": {{snippet}} }""");
+        Assert.Equal(new(true, true, true), WorkBuddyFormSnippet.Check(12345, [path]));
+        // a port that only begins the same is another one
+        Assert.Equal(new(true, false, true), WorkBuddyFormSnippet.Check(1234, [path]));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "hooks": { "Elicitation": [ { "hooks": [ { "type": "command", "command": "my-own-tool" } ] } ] } }""")]
+    public void AFileWithoutPhoneBoxsHookSaysNotFound(string json)
+    {
+        var path = Path.Combine(_dir, "other.json");
+        File.WriteAllText(path, json);
+        Assert.Equal(new(false, null, null), WorkBuddyFormSnippet.Check(12345, [path]));
+    }
+
+    [Fact]
+    public void ATypeThatIsNoTextIsTheWrongShape()
+    {
+        var path = Path.Combine(_dir, "type.json");
+        File.WriteAllText(path, ElicitationJson(12345).Replace("\"command\",", "123,"));
+        Assert.Equal(new(true, true, false), WorkBuddyFormSnippet.Check(12345, [path]));
+    }
+
+    [Fact]
+    public void AnotherEditionsFileDoesNotHideAWorkingHook()
+    {
+        var broken = Path.Combine(_dir, "broken-first.json");
+        File.WriteAllText(broken, "not json");
+        string old = WriteSettings(11111), good = WriteSettings(12345);
+        Assert.Equal(new(true, true, true), WorkBuddyFormSnippet.Check(12345, [broken, old, good]));
+        Assert.Equal(new(true, false, true), WorkBuddyFormSnippet.Check(12345, [broken, old]));
     }
 
     [Fact]

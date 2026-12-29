@@ -37,10 +37,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
       "s.workbuddy.formSnippet": "Show form hook",
       "s.workbuddy.formCheck": "Check form hook"
-
     }
   },
   "tr": {
+    "catalog": {
+      "The form hook is in place.": "Form kancası yerinde.",
+      "No form hook was found.": "Form kancası bulunamadı.",
+      "The form hook posts to another port.": "Form kancası başka bir porta gönderiyor.",
+      "The form hook is not a command hook.": "Form kancası bir komut kancası değil.",
+      "WorkBuddy's settings file could not be read.": "WorkBuddy'nin ayar dosyası okunamadı."
+    },
     "panel": {
       "Needs you": "Sana ihtiyaç var",
       "Waiting for permission": "İzin bekleniyor",
@@ -92,10 +98,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "\u00d6zel \u2014 anahtarlar katmanla e\u015fle\u015fmiyor",
       "s.workbuddy.formSnippet": "Form kancasını göster",
       "s.workbuddy.formCheck": "Form kancasını kontrol et"
-
     }
   },
   "de": {
+    "catalog": {
+      "The form hook is in place.": "Der Form-Hook ist eingerichtet.",
+      "No form hook was found.": "Kein Form-Hook gefunden.",
+      "The form hook posts to another port.": "Der Form-Hook sendet an einen anderen Port.",
+      "The form hook is not a command hook.": "Der Form-Hook ist kein Befehls-Hook.",
+      "WorkBuddy's settings file could not be read.": "Die Einstellungsdatei von WorkBuddy konnte nicht gelesen werden."
+    },
     "panel": {
       "Needs you": "Braucht dich",
       "Waiting for permission": "Warte auf Genehmigung",
@@ -147,10 +159,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Benutzerdefiniert \u2014 Schalter entsprechen nicht mehr der Stufe",
       "s.workbuddy.formSnippet": "Form-Hook anzeigen",
       "s.workbuddy.formCheck": "Form-Hook prüfen"
-
     }
   },
   "fr": {
+    "catalog": {
+      "The form hook is in place.": "Le crochet de formulaire est en place.",
+      "No form hook was found.": "Aucun crochet de formulaire trouvé.",
+      "The form hook posts to another port.": "Le crochet de formulaire envoie vers un autre port.",
+      "The form hook is not a command hook.": "Le crochet de formulaire n'est pas un crochet de commande.",
+      "WorkBuddy's settings file could not be read.": "Le fichier de réglages de WorkBuddy n'a pas pu être lu."
+    },
     "panel": {
       "Needs you": "A besoin de vous",
       "Waiting for permission": "En attente d'autorisation",
@@ -202,10 +220,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Personnalis\u00e9 \u2014 les interrupteurs ne correspondent plus au niveau",
       "s.workbuddy.formSnippet": "Afficher le crochet de formulaire",
       "s.workbuddy.formCheck": "Vérifier le crochet de formulaire"
-
     }
   },
   "es": {
+    "catalog": {
+      "The form hook is in place.": "El gancho de formulario está instalado.",
+      "No form hook was found.": "No se encontró ningún gancho de formulario.",
+      "The form hook posts to another port.": "El gancho de formulario envía a otro puerto.",
+      "The form hook is not a command hook.": "El gancho de formulario no es un gancho de comando.",
+      "WorkBuddy's settings file could not be read.": "No se pudo leer el archivo de ajustes de WorkBuddy."
+    },
     "panel": {
       "Needs you": "Te necesita",
       "Waiting for permission": "Esperando permiso",
@@ -257,10 +281,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Personalizado \u2014 los interruptores ya no coinciden con el nivel",
       "s.workbuddy.formSnippet": "Mostrar gancho de formulario",
       "s.workbuddy.formCheck": "Verificar gancho de formulario"
-
     }
   },
   "it": {
+    "catalog": {
+      "The form hook is in place.": "L'hook del modulo è presente.",
+      "No form hook was found.": "Nessun hook del modulo trovato.",
+      "The form hook posts to another port.": "L'hook del modulo invia a un'altra porta.",
+      "The form hook is not a command hook.": "L'hook del modulo non è un hook di comando.",
+      "WorkBuddy's settings file could not be read.": "Impossibile leggere il file delle impostazioni di WorkBuddy."
+    },
     "panel": {
       "Needs you": "Ha bisogno di te",
       "Waiting for permission": "In attesa di autorizzazione",
@@ -312,10 +342,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Personalizzato \u2014 gli interruttori non corrispondono pi\u00f9 al livello",
       "s.workbuddy.formSnippet": "Mostra hook del modulo",
       "s.workbuddy.formCheck": "Controlla hook del modulo"
-
     }
   },
   "pt": {
+    "catalog": {
+      "The form hook is in place.": "O gancho de formulário está instalado.",
+      "No form hook was found.": "Nenhum gancho de formulário encontrado.",
+      "The form hook posts to another port.": "O gancho de formulário envia para outra porta.",
+      "The form hook is not a command hook.": "O gancho de formulário não é um gancho de comando.",
+      "WorkBuddy's settings file could not be read.": "Não foi possível ler o ficheiro de definições do WorkBuddy."
+    },
     "panel": {
       "Needs you": "Precisa de ti",
       "Waiting for permission": "A aguardar permissão",
@@ -367,10 +403,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Personalizado \u2014 os interruptores j\u00e1 n\u00e3o correspondem ao n\u00edvel",
       "s.workbuddy.formSnippet": "Mostrar gancho de formulário",
       "s.workbuddy.formCheck": "Verificar gancho de formulário"
-
     }
   },
   "pt-BR": {
+    "catalog": {
+      "The form hook is in place.": "O gancho de formulário está instalado.",
+      "No form hook was found.": "Nenhum gancho de formulário encontrado.",
+      "The form hook posts to another port.": "O gancho de formulário envia para outra porta.",
+      "The form hook is not a command hook.": "O gancho de formulário não é um gancho de comando.",
+      "WorkBuddy's settings file could not be read.": "Não foi possível ler o arquivo de configurações do WorkBuddy."
+    },
     "panel": {
       "Needs you": "Precisa de você",
       "Waiting for permission": "Aguardando permissão",
@@ -422,10 +464,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Personalizado \u2014 os interruptores n\u00e3o correspondem mais ao n\u00edvel",
       "s.workbuddy.formSnippet": "Mostrar gancho de formulário",
       "s.workbuddy.formCheck": "Verificar gancho de formulário"
-
     }
   },
   "ro": {
+    "catalog": {
+      "The form hook is in place.": "Cârligul formularului este instalat.",
+      "No form hook was found.": "Nu s-a găsit niciun cârlig de formular.",
+      "The form hook posts to another port.": "Cârligul formularului trimite către alt port.",
+      "The form hook is not a command hook.": "Cârligul formularului nu este un cârlig de comandă.",
+      "WorkBuddy's settings file could not be read.": "Fișierul de setări WorkBuddy nu a putut fi citit."
+    },
     "panel": {
       "Needs you": "Are nevoie de tine",
       "Waiting for permission": "Se așteaptă permisiunea",
@@ -477,10 +525,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Personalizat \u2014 comutatoarele nu mai corespund nivelului",
       "s.workbuddy.formSnippet": "Afișează cârligul formularului",
       "s.workbuddy.formCheck": "Verifică cârligul formularului"
-
     }
   },
   "nl": {
+    "catalog": {
+      "The form hook is in place.": "De formulierhaak staat klaar.",
+      "No form hook was found.": "Geen formulierhaak gevonden.",
+      "The form hook posts to another port.": "De formulierhaak stuurt naar een andere poort.",
+      "The form hook is not a command hook.": "De formulierhaak is geen opdrachthaak.",
+      "WorkBuddy's settings file could not be read.": "Het instellingenbestand van WorkBuddy kon niet worden gelezen."
+    },
     "panel": {
       "Needs you": "Heeft je nodig",
       "Waiting for permission": "Wachten op toestemming",
@@ -532,10 +586,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Aangepast \u2014 schakelaars komen niet meer overeen met het niveau",
       "s.workbuddy.formSnippet": "Toon formulierhaak",
       "s.workbuddy.formCheck": "Controleer formulierhaak"
-
     }
   },
   "pl": {
+    "catalog": {
+      "The form hook is in place.": "Hak formularza jest na miejscu.",
+      "No form hook was found.": "Nie znaleziono haka formularza.",
+      "The form hook posts to another port.": "Hak formularza wysyła na inny port.",
+      "The form hook is not a command hook.": "Hak formularza nie jest hakiem polecenia.",
+      "WorkBuddy's settings file could not be read.": "Nie udało się odczytać pliku ustawień WorkBuddy."
+    },
     "panel": {
       "Needs you": "Potrzebuje Ciebie",
       "Waiting for permission": "Oczekiwanie na zgodę",
@@ -587,10 +647,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "W\u0142asne \u2014 prze\u0142\u0105czniki nie pasuj\u0105 ju\u017c do poziomu",
       "s.workbuddy.formSnippet": "Pokaż hak formularza",
       "s.workbuddy.formCheck": "Sprawdź hak formularza"
-
     }
   },
   "ru": {
+    "catalog": {
+      "The form hook is in place.": "Хук формы установлен.",
+      "No form hook was found.": "Хук формы не найден.",
+      "The form hook posts to another port.": "Хук формы отправляет на другой порт.",
+      "The form hook is not a command hook.": "Хук формы не является командным хуком.",
+      "WorkBuddy's settings file could not be read.": "Не удалось прочитать файл настроек WorkBuddy."
+    },
     "panel": {
       "Needs you": "Нужен вам",
       "Waiting for permission": "Ожидание разрешения",
@@ -642,10 +708,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "\u0421\u0432\u043e\u0451 \u2014 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u0441\u043e\u043e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u044e\u0442 \u0443\u0440\u043e\u0432\u043d\u044e",
       "s.workbuddy.formSnippet": "Показать хук формы",
       "s.workbuddy.formCheck": "Проверить хук формы"
-
     }
   },
   "el": {
+    "catalog": {
+      "The form hook is in place.": "Το άγκιστρο φόρμας είναι στη θέση του.",
+      "No form hook was found.": "Δεν βρέθηκε άγκιστρο φόρμας.",
+      "The form hook posts to another port.": "Το άγκιστρο φόρμας στέλνει σε άλλη θύρα.",
+      "The form hook is not a command hook.": "Το άγκιστρο φόρμας δεν είναι άγκιστρο εντολής.",
+      "WorkBuddy's settings file could not be read.": "Δεν ήταν δυνατή η ανάγνωση του αρχείου ρυθμίσεων του WorkBuddy."
+    },
     "panel": {
       "Needs you": "Σε χρειάζεται",
       "Waiting for permission": "Αναμονή άδειας",
@@ -697,10 +769,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Προσαρμοσμένο — οι διακόπτες δεν ταιριάζουν πλέον με το επίπεδο",
       "s.workbuddy.formSnippet": "Εμφάνιση αγκίστρου φόρμας",
       "s.workbuddy.formCheck": "Έλεγχος αγκίστρου φόρμας"
-
     }
   },
   "vi": {
+    "catalog": {
+      "The form hook is in place.": "Hook biểu mẫu đã có sẵn.",
+      "No form hook was found.": "Không tìm thấy hook biểu mẫu.",
+      "The form hook posts to another port.": "Hook biểu mẫu gửi đến một cổng khác.",
+      "The form hook is not a command hook.": "Hook biểu mẫu không phải là hook lệnh.",
+      "WorkBuddy's settings file could not be read.": "Không đọc được tệp cài đặt của WorkBuddy."
+    },
     "panel": {
       "Needs you": "Cần bạn",
       "Waiting for permission": "Đang chờ cấp quyền",
@@ -752,10 +830,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Tùy chỉnh — các công tắc không còn khớp với cấp",
       "s.workbuddy.formSnippet": "Hiển thị hook biểu mẫu",
       "s.workbuddy.formCheck": "Kiểm tra hook biểu mẫu"
-
     }
   },
   "zh": {
+    "catalog": {
+      "The form hook is in place.": "表单钩子已就位。",
+      "No form hook was found.": "未找到表单钩子。",
+      "The form hook posts to another port.": "表单钩子发送到了另一个端口。",
+      "The form hook is not a command hook.": "表单钩子不是命令钩子。",
+      "WorkBuddy's settings file could not be read.": "无法读取 WorkBuddy 的设置文件。"
+    },
     "panel": {
       "Needs you": "需要你",
       "Waiting for permission": "等待授权",
@@ -807,10 +891,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "\u81ea\u5b9a\u4e49 \u2014 \u5f00\u5173\u5df2\u4e0d\u518d\u5339\u914d\u6863\u4f4d",
       "s.workbuddy.formSnippet": "显示表单钩子",
       "s.workbuddy.formCheck": "检测表单钩子"
-
     }
   },
   "ja": {
+    "catalog": {
+      "The form hook is in place.": "フォームフックは設定済みです。",
+      "No form hook was found.": "フォームフックが見つかりません。",
+      "The form hook posts to another port.": "フォームフックは別のポートに送信しています。",
+      "The form hook is not a command hook.": "フォームフックがコマンドフックではありません。",
+      "WorkBuddy's settings file could not be read.": "WorkBuddy の設定ファイルを読み取れませんでした。"
+    },
     "panel": {
       "Needs you": "あなたが必要",
       "Waiting for permission": "許可を待っています",
@@ -862,10 +952,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "\u30ab\u30b9\u30bf\u30e0 \u2014 \u30b9\u30a4\u30c3\u30c1\u304c\u30ec\u30d9\u30eb\u3068\u4e00\u81f4\u3057\u306a\u304f\u306a\u308a\u307e\u3057\u305f",
       "s.workbuddy.formSnippet": "フォームフックを表示",
       "s.workbuddy.formCheck": "フォームフックを確認"
-
     }
   },
   "ko": {
+    "catalog": {
+      "The form hook is in place.": "양식 훅이 설정되어 있습니다.",
+      "No form hook was found.": "양식 훅을 찾을 수 없습니다.",
+      "The form hook posts to another port.": "양식 훅이 다른 포트로 전송합니다.",
+      "The form hook is not a command hook.": "양식 훅이 명령 훅이 아닙니다.",
+      "WorkBuddy's settings file could not be read.": "WorkBuddy 설정 파일을 읽을 수 없습니다."
+    },
     "panel": {
       "Needs you": "당신이 필요합니다",
       "Waiting for permission": "권한 승인 대기 중",
@@ -915,12 +1011,18 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.approve": "\ubcf4\uae30 + \uc2b9\uc778 \u2014 \uc804\ud654 \uc2b9\uc778 \ubc0f \ud3fc \ucd94\uac00",
       "s.workbuddy.preset.everything": "\ubaa8\ub450 \u2014 \uc790\ub9ac\ub97c \ube44\uc6e0\uc744 \ub54c\ub9cc \ud734\ub300\ud3f0\uc73c\ub85c\ub3c4 \uc9c8\ubb38",
       "s.workbuddy.preset.custom": "\uc0ac\uc6a9\uc790 \uc9c0\uc815 \u2014 \uc2a4\uc704\uce58\uac00 \ub354 \uc774\uc0c1 \uc218\uc900\uacfc \uc77c\uce58\ud558\uc9c0 \uc54a\uc74c",
-      "s.workbuddy.formSnippet": "양식 훅c 표시",
-      "s.workbuddy.formCheck": "양식 훅c 확인"
-
+      "s.workbuddy.formSnippet": "양식 훅 표시",
+      "s.workbuddy.formCheck": "양식 훅 확인"
     }
   },
   "id": {
+    "catalog": {
+      "The form hook is in place.": "Kait formulir sudah terpasang.",
+      "No form hook was found.": "Kait formulir tidak ditemukan.",
+      "The form hook posts to another port.": "Kait formulir mengirim ke port lain.",
+      "The form hook is not a command hook.": "Kait formulir bukan kait perintah.",
+      "WorkBuddy's settings file could not be read.": "File pengaturan WorkBuddy tidak dapat dibaca."
+    },
     "panel": {
       "Needs you": "Membutuhkan Anda",
       "Waiting for permission": "Menunggu izin",
@@ -972,10 +1074,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Kustom — sakelar tidak lagi cocok dengan tingkat",
       "s.workbuddy.formSnippet": "Tampilkan kait formulir",
       "s.workbuddy.formCheck": "Periksa kait formulir"
-
     }
   },
   "th": {
+    "catalog": {
+      "The form hook is in place.": "hook ของฟอร์มพร้อมใช้งานแล้ว",
+      "No form hook was found.": "ไม่พบ hook ของฟอร์ม",
+      "The form hook posts to another port.": "hook ของฟอร์มส่งไปยังพอร์ตอื่น",
+      "The form hook is not a command hook.": "hook ของฟอร์มไม่ใช่ hook แบบคำสั่ง",
+      "WorkBuddy's settings file could not be read.": "อ่านไฟล์การตั้งค่าของ WorkBuddy ไม่ได้"
+    },
     "panel": {
       "Needs you": "ต้องการคุณ",
       "Waiting for permission": "กำลังรอการอนุญาต",
@@ -1027,10 +1135,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "กำหนดเอง — สวิตช์ไม่ตรงกับระดับอีกต่อไป",
       "s.workbuddy.formSnippet": "แสดง hook ของฟอร์ม",
       "s.workbuddy.formCheck": "ตรวจสอบ hook ของฟอร์ม"
-
     }
   },
   "uk": {
+    "catalog": {
+      "The form hook is in place.": "Гак форми встановлено.",
+      "No form hook was found.": "Гак форми не знайдено.",
+      "The form hook posts to another port.": "Гак форми надсилає на інший порт.",
+      "The form hook is not a command hook.": "Гак форми не є гаком команди.",
+      "WorkBuddy's settings file could not be read.": "Не вдалося прочитати файл налаштувань WorkBuddy."
+    },
     "panel": {
       "Needs you": "Потрібен вам",
       "Waiting for permission": "Очікування дозволу",
@@ -1082,10 +1196,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Власний — перемикачі більше не відповідають профілю",
       "s.workbuddy.formSnippet": "Показати гак форми",
       "s.workbuddy.formCheck": "Перевірити гак форми"
-
     }
   },
   "hi": {
+    "catalog": {
+      "The form hook is in place.": "फ़ॉर्म हुक लगा हुआ है।",
+      "No form hook was found.": "कोई फ़ॉर्म हुक नहीं मिला।",
+      "The form hook posts to another port.": "फ़ॉर्म हुक किसी दूसरे पोर्ट पर भेजता है।",
+      "The form hook is not a command hook.": "फ़ॉर्म हुक कमांड हुक नहीं है।",
+      "WorkBuddy's settings file could not be read.": "WorkBuddy की सेटिंग फ़ाइल पढ़ी नहीं जा सकी।"
+    },
     "panel": {
       "Needs you": "आपकी ज़रूरत है",
       "Waiting for permission": "अनुमति की प्रतीक्षा",
@@ -1137,10 +1257,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "कस्टम — स्विच अब स्तर से मेल नहीं खाते",
       "s.workbuddy.formSnippet": "फ़ॉर्म हुक दिखाएँ",
       "s.workbuddy.formCheck": "फ़ॉर्म हुक जाँचें"
-
     }
   },
   "cs": {
+    "catalog": {
+      "The form hook is in place.": "Hák formuláře je na místě.",
+      "No form hook was found.": "Hák formuláře nebyl nalezen.",
+      "The form hook posts to another port.": "Hák formuláře odesílá na jiný port.",
+      "The form hook is not a command hook.": "Hák formuláře není příkazový hák.",
+      "WorkBuddy's settings file could not be read.": "Soubor nastavení WorkBuddy se nepodařilo přečíst."
+    },
     "panel": {
       "Needs you": "Potřebuje vás",
       "Waiting for permission": "Čekání na povolení",
@@ -1192,10 +1318,16 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "Vlastní — přepínače už neodpovídají úrovni",
       "s.workbuddy.formSnippet": "Zobrazit hák formuláře",
       "s.workbuddy.formCheck": "Zkontrolovat hák formuláře"
-
     }
   },
   "ar": {
+    "catalog": {
+      "The form hook is in place.": "خطاف النموذج في مكانه.",
+      "No form hook was found.": "لم يُعثر على خطاف للنموذج.",
+      "The form hook posts to another port.": "خطاف النموذج يرسل إلى منفذ آخر.",
+      "The form hook is not a command hook.": "خطاف النموذج ليس خطاف أمر.",
+      "WorkBuddy's settings file could not be read.": "تعذرت قراءة ملف إعدادات WorkBuddy."
+    },
     "panel": {
       "Needs you": "يحتاج إليك",
       "Waiting for permission": "في انتظار الإذن",
@@ -1250,6 +1382,13 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
     }
   },
   "zh-Hant": {
+    "catalog": {
+      "The form hook is in place.": "表單 hook 已就位。",
+      "No form hook was found.": "找不到表單 hook。",
+      "The form hook posts to another port.": "表單 hook 傳送到另一個連接埠。",
+      "The form hook is not a command hook.": "表單 hook 不是命令 hook。",
+      "WorkBuddy's settings file could not be read.": "無法讀取 WorkBuddy 的設定檔。"
+    },
     "panel": {
       "Needs you": "需要你",
       "Waiting for permission": "等待授權",
@@ -1299,12 +1438,18 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.approve": "\u67e5\u770b + \u5be9\u6279 \u2014 \u589e\u52a0\u624b\u6a5f\u5be9\u6279\u8207\u8868\u55ae",
       "s.workbuddy.preset.everything": "\u5168\u90e8\u958b\u555f \u2014 \u50c5\u96e2\u958b\u6642\u5411\u624b\u6a5f\u63d0\u554f",
       "s.workbuddy.preset.custom": "\u81ea\u8a02 \u2014 \u958b\u95dc\u5df2\u4e0d\u518d\u5339\u914d\u6a94\u4f4d",
-      "s.workbuddy.formSnippet": "إظهار خطاف النموذج",
-      "s.workbuddy.formCheck": "تحقق من خطاف النموذج"
-
+      "s.workbuddy.formSnippet": "顯示表單 hook",
+      "s.workbuddy.formCheck": "檢查表單 hook"
     }
   },
   "fa": {
+    "catalog": {
+      "The form hook is in place.": "هوک فرم سر جای خود است.",
+      "No form hook was found.": "هوک فرمی پیدا نشد.",
+      "The form hook posts to another port.": "هوک فرم به درگاه دیگری می‌فرستد.",
+      "The form hook is not a command hook.": "هوک فرم یک هوک فرمان نیست.",
+      "WorkBuddy's settings file could not be read.": "فایل تنظیمات WorkBuddy خوانده نشد."
+    },
     "strings": {
       "s.workbuddy.alwaysAllow": "نمایش «همیشه اجازه بده» روی گوشی برای درخواست‌هایی که فقط فایل‌های این رایانه را می‌خوانند (خواندن، فهرست کردن و جستجو). فضای کار و ابزار روی همین رایانه به خاطر سپرده می‌شوند و درخواست‌های همسان بعدی بدون کارت مجاز می‌شوند.",
       "s.workbuddy.alwaysList": "همیشه مجاز (فضای کار و ابزار)",
@@ -1325,7 +1470,6 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.custom": "سفارشی — کلیدها دیگر با سطح هم‌خوان نیستند",
       "s.workbuddy.formSnippet": "نمایش هوک فرم",
       "s.workbuddy.formCheck": "بررسی هوک فرم"
-
     },
     "panel": {
       "Needs you": "به شما نیاز دارد",

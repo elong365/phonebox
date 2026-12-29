@@ -536,7 +536,7 @@ public static partial class ClaudeHook
     // --noproxy: a proxy in the user's curl settings (or *_proxy variables) must never receive the request, which
     // carries the command and paths the agent asks about
     // Windows runs curl.exe (the hook may run in PowerShell, where curl is Invoke-WebRequest); WSL, Linux and macOS curl
-    private static string HookCommand(int port, string endpoint, bool windows) =>
+    internal static string HookCommand(int port, string endpoint, bool windows) =>
         $"{(windows ? "curl.exe" : "curl")} -s --noproxy 127.0.0.1 --max-time 3600 -X POST http://127.0.0.1:{port}{endpoint} -H \"Content-Type: application/json\" --data-binary \"@-\"";
 
     // One event that withdraws a card: short (the agent answers at once) and never blocking Claude Code

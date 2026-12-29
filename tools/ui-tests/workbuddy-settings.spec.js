@@ -45,3 +45,16 @@ test('the Answer forms switch is visible, off by default and translated', async 
   expect(langs).toBeGreaterThanOrEqual(24);
   expect(missing).toEqual([]);
 });
+
+test('the form hook is shown on demand, and the check says what it found', async ({ page }) => {
+  await page.goto('/settings/#general');
+  await expect(page.locator('#workbuddyHookState')).toHaveText('Not installed'); // the page has loaded its state
+  const box = page.locator('#workbuddyFormSnippetText');
+  await expect(box).toBeHidden();
+  await page.locator('#workbuddyFormSnippetBtn').click();
+  await expect(box).toContainText('Elicitation');
+  await page.locator('#workbuddyFormSnippetBtn').click();
+  await expect(box).toBeHidden();
+  await page.locator('#workbuddyFormCheckBtn').click();
+  await expect(page.locator('#workbuddyFormCheckState')).toHaveText('No form hook was found.');
+});

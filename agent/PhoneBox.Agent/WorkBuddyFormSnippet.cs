@@ -1,75 +1,70 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace PhoneBox.Agent;
 
 /// <summary>
-/// WorkBuddy's Elicitation hook is set up by hand — the shape of an Elicitation entry in the
-/// settings file has no documented sample, so PhoneBox does not write one. This type generates
-/// the JSON snippet the user pastes into the edition's settings.json, and checks, read-only,
-/// whether a pasted snippet is in place: found, on the agent's current port, and of a shape
-/// PhoneBox reads. It never writes the settings file.
+/// WorkBuddy's Elicitation hook is set up by hand: the shape of an Elicitation entry in the settings file has no
+/// documented sample, so PhoneBox does not write one. This makes the JSON to paste into the edition's settings.json and
+/// checks, read-only, whether it is there. It never writes the settings file.
 /// </summary>
-public static class WorkBuddyFormSnippet
+public static partial class WorkBuddyFormSnippet
 {
-    /// <summary>The JSON text to paste into the settings file's "hooks" object, for the agent's
-    /// current port. The command is the same curl the permission hook uses, pointed at the
-    /// Elicitation endpoint.</summary>
-    public static string ForPort(int port) => JsonNode.Parse(
-        $$"""
+    private static readonly JsonSerializerOptions Readable = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>The JSON for the settings file's "hooks" object, with the command the permission hook uses on this
+    /// system, for the agent's current port.</summary>
+    public static string ForPort(int port) => new JsonObject
+    {
+        ["Elicitation"] = new JsonArray(new JsonObject
         {
-          "Elicitation": [
+            ["hooks"] = new JsonArray(new JsonObject
             {
-              "hooks": [
-                {
-                  "type": "command",
-                  "command": "curl -s --noproxy 127.0.0.1 --max-time 3600 -X POST http://127.0.0.1:{{port}}/api/hooks/workbuddy/elicitation -H \"Content-Type: application/json\" --data-binary \"@-\""
-                }
-              ]
-            }
-          ]
-        }
-        """)?.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) ?? "";
+                ["type"] = "command",
+                ["command"] = ClaudeHook.HookCommand(port, WorkBuddyHook.ElicitationEndpoint, OperatingSystem.IsWindows()),
+            }),
+        }),
+    }.ToJsonString(Readable);
 
     /// <summary>
-    /// Whether an Elicitation hook is in place in any edition's settings file, and whether it
-    /// posts to the agent's current port and has the shape PhoneBox reads (a command hook under
-    /// the event name "Elicitation"). Each answer is null when it cannot be determined — the
-    /// file is missing or unreadable — so the phone never sees a false "on" or "off".
+    /// Looks through every edition's settings file for a hook that posts to PhoneBox's Elicitation endpoint and answers
+    /// for the best one: one edition's old or broken file does not hide the other's working hook. Found is null when
+    /// there is none and a file could not be read.
     /// </summary>
     public static SnippetCheck Check(int currentPort, IEnumerable<string> paths)
     {
-        var anyRead = false;
+        SnippetCheck? best = null;
+        var unread = false;
         foreach (var path in paths)
         {
             try
             {
                 if (!File.Exists(path)) continue;
-                var root = JsonNode.Parse(SharedFile.ReadAllText(path));
-                if (root is not JsonObject obj || obj["hooks"] is not JsonObject hooks) continue;
-                anyRead = true;
-                if (hooks["Elicitation"] is not JsonArray groups) continue;
-                foreach (var group in groups)
+                var root = JsonNode.Parse(SharedFile.ReadAllText(path),
+                    documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                if (root is not JsonObject obj || obj["hooks"] is not JsonObject hooks || hooks["Elicitation"] is not JsonArray groups) continue;
+                foreach (var hook in groups.OfType<JsonObject>().SelectMany(g => g["hooks"] is JsonArray hs ? hs.OfType<JsonObject>() : []))
                 {
-                    if (group is not JsonObject go || go["hooks"] is not JsonArray hs) continue;
-                    foreach (var h in hs)
-                    {
-                        if (h is not JsonObject ho) continue;
-                        var command = ho["command"] is JsonValue cv && cv.TryGetValue<string>(out var cmd) ? cmd : null;
-                        if (command is null) continue;
-                        anyRead = true;
-                        var portMatches = command.Contains($"127.0.0.1:{currentPort}", StringComparison.Ordinal);
-                        var shapeOk = ho["type"] is null || ho["type"]!.GetValue<string>() == "command";
-                        return new SnippetCheck(Found: true, PortMatches: portMatches, ShapeOk: shapeOk);
-                    }
+                    if (Text(hook["command"]) is not { } command || PostsTo().Match(command) is not { Success: true } url) continue;
+                    var found = new SnippetCheck(true, url.Groups[1].Value == currentPort.ToString(), hook["type"] is null || Text(hook["type"]) == "command");
+                    if (best is null || Rank(found) > Rank(best)) best = found;
                 }
             }
-            catch { return new SnippetCheck(Found: null, PortMatches: null, ShapeOk: null); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException) { unread = true; }
         }
-        return new SnippetCheck(Found: anyRead ? false : null, PortMatches: null, ShapeOk: null);
+        return best ?? new SnippetCheck(unread ? null : false, null, null);
     }
 
-    /// <summary>The read-only answers of <see cref="Check"/>: found (a hook entry is in place),
-    /// portMatches (its command posts to the agent's current port), shapeOk (it is a command
-    /// hook, the shape PhoneBox reads). Each is null when it cannot be determined.</summary>
+    private static int Rank(SnippetCheck c) => (c.ShapeOk == true ? 2 : 0) + (c.PortMatches == true ? 1 : 0);
+
+    private static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    [GeneratedRegex(@"://127\.0\.0\.1:(\d+)/api/hooks/workbuddy/elicitation(?![\w/-])")]
+    private static partial Regex PostsTo();
+
+    /// <summary>Found: a hook for PhoneBox is there. PortMatches: it posts to the agent's current port. ShapeOk: it is a
+    /// command hook. The last two are null when there is none.</summary>
     public sealed record SnippetCheck(bool? Found, bool? PortMatches, bool? ShapeOk);
 }
