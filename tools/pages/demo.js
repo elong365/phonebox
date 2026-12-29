@@ -604,6 +604,8 @@
           toReview: { me: 3, team: 2, available: true },
           myPrs: 4,
           needsMe: { changesRequested: 1, unansweredThreads: 1 },
+          // acme/cli#53 has CHANGES_REQUESTED; acme/api#409 has an unreplied review thread
+          needsMePrs: ['acme/cli#53', 'acme/api#409'],
           ciFailed: 1,
           mentions: 2
         },
