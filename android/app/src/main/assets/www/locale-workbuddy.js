@@ -36,7 +36,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Everything \u2014 also asks the phone only while you are away",
       "s.workbuddy.preset.custom": "Custom \u2014 switches no longer match the tier",
       "s.workbuddy.formSnippet": "Show form hook",
-      "s.workbuddy.formCheck": "Check form hook",
+      "s.workbuddy.formCheck": "Check form hook"
 
     }
   },
@@ -91,7 +91,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Her \u015fey \u2014 telefon, yaln\u0131zca uzaktayken sorar",
       "s.workbuddy.preset.custom": "\u00d6zel \u2014 anahtarlar katmanla e\u015fle\u015fmiyor",
       "s.workbuddy.formSnippet": "Form kancasını göster",
-      "s.workbuddy.formCheck": "Form kancasını kontrol et",
+      "s.workbuddy.formCheck": "Form kancasını kontrol et"
 
     }
   },
@@ -146,7 +146,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Alles \u2014 fragt das Telefon nur bei Abwesenheit",
       "s.workbuddy.preset.custom": "Benutzerdefiniert \u2014 Schalter entsprechen nicht mehr der Stufe",
       "s.workbuddy.formSnippet": "Form-Hook anzeigen",
-      "s.workbuddy.formCheck": "Form-Hook prüfen",
+      "s.workbuddy.formCheck": "Form-Hook prüfen"
 
     }
   },
@@ -201,7 +201,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Tout \u2014 interroge aussi le t\u00e9l\u00e9phone, seulement en cas d\u2019absence",
       "s.workbuddy.preset.custom": "Personnalis\u00e9 \u2014 les interrupteurs ne correspondent plus au niveau",
       "s.workbuddy.formSnippet": "Afficher le crochet de formulaire",
-      "s.workbuddy.formCheck": "Vérifier le crochet de formulaire",
+      "s.workbuddy.formCheck": "Vérifier le crochet de formulaire"
 
     }
   },
@@ -256,7 +256,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Todo \u2014 tambi\u00e9n pregunta al tel\u00e9fono, solo cuando est\u00e1s ausente",
       "s.workbuddy.preset.custom": "Personalizado \u2014 los interruptores ya no coinciden con el nivel",
       "s.workbuddy.formSnippet": "Mostrar gancho de formulario",
-      "s.workbuddy.formCheck": "Verificar gancho de formulario",
+      "s.workbuddy.formCheck": "Verificar gancho de formulario"
 
     }
   },
@@ -311,7 +311,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Tutto \u2014 interroga anche il telefono, solo quando sei assente",
       "s.workbuddy.preset.custom": "Personalizzato \u2014 gli interruttori non corrispondono pi\u00f9 al livello",
       "s.workbuddy.formSnippet": "Mostra hook del modulo",
-      "s.workbuddy.formCheck": "Controlla hook del modulo",
+      "s.workbuddy.formCheck": "Controlla hook del modulo"
 
     }
   },
@@ -366,7 +366,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Tudo \u2014 tamb\u00e9m pergunta ao telefone, apenas quando ausente",
       "s.workbuddy.preset.custom": "Personalizado \u2014 os interruptores j\u00e1 n\u00e3o correspondem ao n\u00edvel",
       "s.workbuddy.formSnippet": "Mostrar gancho de formulário",
-      "s.workbuddy.formCheck": "Verificar gancho de formulário",
+      "s.workbuddy.formCheck": "Verificar gancho de formulário"
 
     }
   },
@@ -421,7 +421,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Tudo \u2014 tamb\u00e9m pergunta ao celular, apenas quando ausente",
       "s.workbuddy.preset.custom": "Personalizado \u2014 os interruptores n\u00e3o correspondem mais ao n\u00edvel",
       "s.workbuddy.formSnippet": "Mostrar gancho de formulário",
-      "s.workbuddy.formCheck": "Verificar gancho de formulário",
+      "s.workbuddy.formCheck": "Verificar gancho de formulário"
 
     }
   },
@@ -476,7 +476,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Tot \u2014 \u00eentreab\u0103 \u0219i telefonul, doar c\u00e2nd e\u0219ti plecat",
       "s.workbuddy.preset.custom": "Personalizat \u2014 comutatoarele nu mai corespund nivelului",
       "s.workbuddy.formSnippet": "Afișează cârligul formularului",
-      "s.workbuddy.formCheck": "Verifică cârligul formularului",
+      "s.workbuddy.formCheck": "Verifică cârligul formularului"
 
     }
   },
@@ -531,7 +531,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Alles \u2014 vraagt ook de telefoon, alleen wanneer afwezig",
       "s.workbuddy.preset.custom": "Aangepast \u2014 schakelaars komen niet meer overeen met het niveau",
       "s.workbuddy.formSnippet": "Toon formulierhaak",
-      "s.workbuddy.formCheck": "Controleer formulierhaak",
+      "s.workbuddy.formCheck": "Controleer formulierhaak"
 
     }
   },
@@ -586,7 +586,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Wszystko \u2014 pyta te\u017c telefon, tylko gdy jeste\u015b nieobecny",
       "s.workbuddy.preset.custom": "W\u0142asne \u2014 prze\u0142\u0105czniki nie pasuj\u0105 ju\u017c do poziomu",
       "s.workbuddy.formSnippet": "Pokaż hak formularza",
-      "s.workbuddy.formCheck": "Sprawdź hak formularza",
+      "s.workbuddy.formCheck": "Sprawdź hak formularza"
 
     }
   },
@@ -641,7 +641,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "\u0412\u0441\u0451 \u2014 \u0442\u0430\u043a\u0436\u0435 \u0441\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442 \u0442\u0435\u043b\u0435\u0444\u043e\u043d, \u0442\u043e\u043b\u044c\u043a\u043e \u043a\u043e\u0433\u0434\u0430 \u0432\u0430\u0441 \u043d\u0435\u0442",
       "s.workbuddy.preset.custom": "\u0421\u0432\u043e\u0451 \u2014 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u0441\u043e\u043e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u044e\u0442 \u0443\u0440\u043e\u0432\u043d\u044e",
       "s.workbuddy.formSnippet": "Показать хук формы",
-      "s.workbuddy.formCheck": "Проверить хук формы",
+      "s.workbuddy.formCheck": "Проверить хук формы"
 
     }
   },
@@ -696,7 +696,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Όλα — ρωτάει και το τηλέφωνο, μόνο όταν λείπετε",
       "s.workbuddy.preset.custom": "Προσαρμοσμένο — οι διακόπτες δεν ταιριάζουν πλέον με το επίπεδο",
       "s.workbuddy.formSnippet": "Εμφάνιση αγκίστρου φόρμας",
-      "s.workbuddy.formCheck": "Έλεγχος αγκίστρου φόρμας",
+      "s.workbuddy.formCheck": "Έλεγχος αγκίστρου φόρμας"
 
     }
   },
@@ -751,7 +751,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Tất cả — cũng hỏi điện thoại, chỉ khi bạn vắng mặt",
       "s.workbuddy.preset.custom": "Tùy chỉnh — các công tắc không còn khớp với cấp",
       "s.workbuddy.formSnippet": "Hiển thị hook biểu mẫu",
-      "s.workbuddy.formCheck": "Kiểm tra hook biểu mẫu",
+      "s.workbuddy.formCheck": "Kiểm tra hook biểu mẫu"
 
     }
   },
@@ -806,7 +806,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "\u5168\u90e8\u5f00\u542f \u2014 \u4ec5\u5728\u79bb\u5f00\u65f6\u5411\u624b\u673a\u63d0\u95ee",
       "s.workbuddy.preset.custom": "\u81ea\u5b9a\u4e49 \u2014 \u5f00\u5173\u5df2\u4e0d\u518d\u5339\u914d\u6863\u4f4d",
       "s.workbuddy.formSnippet": "显示表单钩子",
-      "s.workbuddy.formCheck": "检测表单钩子",
+      "s.workbuddy.formCheck": "检测表单钩子"
 
     }
   },
@@ -861,7 +861,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "\u3059\u3079\u3066 \u2014 \u96e2\u5e2d\u6642\u306e\u307f\u96fb\u8a71\u306b\u78ba\u8a8d",
       "s.workbuddy.preset.custom": "\u30ab\u30b9\u30bf\u30e0 \u2014 \u30b9\u30a4\u30c3\u30c1\u304c\u30ec\u30d9\u30eb\u3068\u4e00\u81f4\u3057\u306a\u304f\u306a\u308a\u307e\u3057\u305f",
       "s.workbuddy.formSnippet": "フォームフックを表示",
-      "s.workbuddy.formCheck": "フォームフックを確認",
+      "s.workbuddy.formCheck": "フォームフックを確認"
 
     }
   },
@@ -916,7 +916,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "\ubaa8\ub450 \u2014 \uc790\ub9ac\ub97c \ube44\uc6e0\uc744 \ub54c\ub9cc \ud734\ub300\ud3f0\uc73c\ub85c\ub3c4 \uc9c8\ubb38",
       "s.workbuddy.preset.custom": "\uc0ac\uc6a9\uc790 \uc9c0\uc815 \u2014 \uc2a4\uc704\uce58\uac00 \ub354 \uc774\uc0c1 \uc218\uc900\uacfc \uc77c\uce58\ud558\uc9c0 \uc54a\uc74c",
       "s.workbuddy.formSnippet": "양식 훅c 표시",
-      "s.workbuddy.formCheck": "양식 훅c 확인",
+      "s.workbuddy.formCheck": "양식 훅c 확인"
 
     }
   },
@@ -971,7 +971,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Semua — juga menanyakan ponsel, hanya saat Anda pergi",
       "s.workbuddy.preset.custom": "Kustom — sakelar tidak lagi cocok dengan tingkat",
       "s.workbuddy.formSnippet": "Tampilkan kait formulir",
-      "s.workbuddy.formCheck": "Periksa kait formulir",
+      "s.workbuddy.formCheck": "Periksa kait formulir"
 
     }
   },
@@ -1026,7 +1026,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "ทุกอย่าง — ถามโทรศัพท์ด้วย, เฉพาะเมื่อคุณไม่อยู่",
       "s.workbuddy.preset.custom": "กำหนดเอง — สวิตช์ไม่ตรงกับระดับอีกต่อไป",
       "s.workbuddy.formSnippet": "แสดง hook ของฟอร์ม",
-      "s.workbuddy.formCheck": "ตรวจสอบ hook ของฟอร์ม",
+      "s.workbuddy.formCheck": "ตรวจสอบ hook ของฟอร์ม"
 
     }
   },
@@ -1081,7 +1081,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Усе — також питає телефон, лише коли вас немає",
       "s.workbuddy.preset.custom": "Власний — перемикачі більше не відповідають профілю",
       "s.workbuddy.formSnippet": "Показати гак форми",
-      "s.workbuddy.formCheck": "Перевірити гак форми",
+      "s.workbuddy.formCheck": "Перевірити гак форми"
 
     }
   },
@@ -1136,7 +1136,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "सब कुछ — फ़ोन से भी पूछता है, केवल जब आप दूर हों",
       "s.workbuddy.preset.custom": "कस्टम — स्विच अब स्तर से मेल नहीं खाते",
       "s.workbuddy.formSnippet": "फ़ॉर्म हुक दिखाएँ",
-      "s.workbuddy.formCheck": "फ़ॉर्म हुक जाँचें",
+      "s.workbuddy.formCheck": "फ़ॉर्म हुक जाँचें"
 
     }
   },
@@ -1191,7 +1191,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "Vše — ptá se i telefonu, jen když nejste u počítače",
       "s.workbuddy.preset.custom": "Vlastní — přepínače už neodpovídají úrovni",
       "s.workbuddy.formSnippet": "Zobrazit hák formuláře",
-      "s.workbuddy.formCheck": "Zkontrolovat hák formuláře",
+      "s.workbuddy.formCheck": "Zkontrolovat hák formuláře"
 
     }
   },
@@ -1298,7 +1298,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "\u5168\u90e8\u958b\u555f \u2014 \u50c5\u96e2\u958b\u6642\u5411\u624b\u6a5f\u63d0\u554f",
       "s.workbuddy.preset.custom": "\u81ea\u8a02 \u2014 \u958b\u95dc\u5df2\u4e0d\u518d\u5339\u914d\u6a94\u4f4d",
       "s.workbuddy.formSnippet": "إظهار خطاف النموذج",
-      "s.workbuddy.formCheck": "تحقق من خطاف النموذج",
+      "s.workbuddy.formCheck": "تحقق من خطاف النموذج"
 
     }
   },
@@ -1322,7 +1322,7 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.everything": "همه‌چیز — تلفن را هم فقط وقتی دور هستید می‌پرسد",
       "s.workbuddy.preset.custom": "سفارشی — کلیدها دیگر با سطح هم‌خوان نیستند",
       "s.workbuddy.formSnippet": "نمایش هوک فرم",
-      "s.workbuddy.formCheck": "بررسی هوک فرم",
+      "s.workbuddy.formCheck": "بررسی هوک فرم"
 
     },
     "panel": {
