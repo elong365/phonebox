@@ -399,6 +399,14 @@ test('an older agent without needsMePrs falls back to the CHANGES_REQUESTED deci
   await expect(page.locator('.w-github .gh-pr', { hasText: 'api#409' })).toHaveCount(0);
 });
 
+test('all filter chips stay on a single row', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  const chips = counterRow(page).locator('.gh-counter');
+  await expect(chips).toHaveCount(6); // All + 5 filter chips
+  const tops = await chips.evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
+});
+
 test('switching a chip resets the scroll position', async ({ page }) => {
   await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true }, { h: 3 });
   const scrollTop = await page.evaluate(() => {
