@@ -984,6 +984,14 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="field"><label for="stockSymbols" data-i18n="s.stocks.symbols">Symbols (one per line, up to 20)</label>
           <textarea id="stockSymbols" data-bind="stocks" data-type="stock-symbols" rows="3" spellcheck="false" placeholder="sh000001&#10;hk00700&#10;usaapl"></textarea>
           <span class="hint" data-i18n="s.stocks.hint">Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.</span>
+          <span class="hint" data-i18n="s.stocks.codesMore">For South Korea use kr (kr005930), for Taiwan tw (tw2330).</span>
+        </div>
+        <div class="field" style="margin-top:10px"><label for="stockSourceSel" data-i18n="s.stocks.source">Quote source</label>
+          <select id="stockSourceSel" data-bind="stockSource">
+            <option value="tencent">Tencent</option>
+            <option value="yahoo">Yahoo</option>
+          </select>
+          <span class="hint" data-i18n="s.stocks.srcHint">Tencent and TWSE cover every market here. With Yahoo, the us, hk, kr and tw symbols are asked from Yahoo first; mainland China stays with Tencent. A symbol the first source has no answer for is asked from the other one.</span>
         </div>
       </div>
 
@@ -2433,6 +2441,7 @@ codex</pre>
 <script src="../panel/locale-zz-jira.js"></script>
 <script src="../panel/locale-zz-linear.js"></script>
 <script src="../panel/locale-zz-steelseries.js"></script>
+<script src="../panel/locale-zz-stock-source.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/translation-notes.js"></script>
 <script src="../panel/appearance.js"></script>
