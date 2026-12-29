@@ -9,9 +9,10 @@ using Xunit;
 /// moment it happened are kept — never the reason text, which can carry the question or the chat's
 /// words. A small ring buffer holds the latest ones, newest last, so the phone always reads the
 /// most recent skip; the count is how many have happened since the agent started (capped at the
-/// buffer's size, so it never grows without bound).
+/// buffer's size, so it never grows without bound). The receipts belong to the test's own
+/// <see cref="ApprovalStore"/> — no static state, so no class can see another's records.
 /// </summary>
-public sealed class WorkBuddyReceiptsTests : IDisposable
+public sealed class WorkBuddyReceiptsTests
 {
     private sealed class FixedClock(long epochMs) : TimeProvider
     {
@@ -19,9 +20,10 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
             DateTimeOffset.FromUnixTimeMilliseconds(epochMs);
     }
 
-    public WorkBuddyReceiptsTests() => WorkBuddyReceipts.Reset();
-
-    public void Dispose() => WorkBuddyReceipts.Reset();
+    /// <summary>An ApprovalStore with its own receipts on a fixed clock — one per test.</summary>
+    private static WorkBuddyReceipts NewReceipts(TimeProvider? clock = null) =>
+        new ApprovalStore(new PushStore(NullLogger<PushStore>.Instance, Path.Combine(Path.GetTempPath(), "pb-receipts-" + Guid.NewGuid().ToString("N") + ".json")),
+            NullLogger<ApprovalStore>.Instance, clock ?? TimeProvider.System).Receipts;
 
     /// <summary>
     /// Every WorkBuddy skip reason maps to a short ASCII enum — never the reason text itself,
@@ -73,26 +75,25 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
     [Fact]
     public void RingBufferDropsTheOldestWhenFull()
     {
-        var clock = new FixedClock(1_000_000);
-        WorkBuddyReceipts.Clock = clock;
+        var receipts = NewReceipts(new FixedClock(1_000_000));
 
         // fill the ring
         for (var i = 0; i < WorkBuddyReceipts.Capacity; i++)
-            WorkBuddyReceipts.Record($"code-{i}");
+            receipts.Record($"code-{i}");
 
         // the latest is the last one written
-        var latest = WorkBuddyReceipts.Latest();
+        var latest = receipts.Latest();
         Assert.True(latest.HasValue);
         Assert.Equal($"code-{WorkBuddyReceipts.Capacity - 1}", latest.Value.Code);
-        Assert.Equal(WorkBuddyReceipts.Capacity, WorkBuddyReceipts.Count);
+        Assert.Equal(WorkBuddyReceipts.Capacity, receipts.Count);
 
         // one more pushes the oldest out: code-0 is gone, code-16 is the newest
-        WorkBuddyReceipts.Record("code-16");
-        latest = WorkBuddyReceipts.Latest();
+        receipts.Record("code-16");
+        latest = receipts.Latest();
         Assert.True(latest.HasValue);
         Assert.Equal("code-16", latest.Value.Code);
         // count stays at Capacity (the ring is full, not growing)
-        Assert.Equal(WorkBuddyReceipts.Capacity, WorkBuddyReceipts.Count);
+        Assert.Equal(WorkBuddyReceipts.Capacity, receipts.Count);
     }
 
     /// <summary>
@@ -101,22 +102,24 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
     [Fact]
     public void CountTracksRecordedSkips()
     {
-        Assert.Equal(0, WorkBuddyReceipts.Count);
-        Assert.Null(WorkBuddyReceipts.Latest());
+        var receipts = NewReceipts();
 
-        WorkBuddyReceipts.Record("no-object");
-        Assert.Equal(1, WorkBuddyReceipts.Count);
-        Assert.Equal("no-object", WorkBuddyReceipts.Latest()?.Code);
+        Assert.Equal(0, receipts.Count);
+        Assert.Null(receipts.Latest());
 
-        WorkBuddyReceipts.Record("away");
-        Assert.Equal(2, WorkBuddyReceipts.Count);
-        Assert.Equal("away", WorkBuddyReceipts.Latest()?.Code);
+        receipts.Record("no-object");
+        Assert.Equal(1, receipts.Count);
+        Assert.Equal("no-object", receipts.Latest()?.Code);
+
+        receipts.Record("away");
+        Assert.Equal(2, receipts.Count);
+        Assert.Equal("away", receipts.Latest()?.Code);
 
         // fill past Capacity
         for (var i = 0; i < WorkBuddyReceipts.Capacity; i++)
-            WorkBuddyReceipts.Record($"code-{i}");
+            receipts.Record($"code-{i}");
 
-        Assert.Equal(WorkBuddyReceipts.Capacity, WorkBuddyReceipts.Count);
+        Assert.Equal(WorkBuddyReceipts.Capacity, receipts.Count);
     }
 
     /// <summary>
@@ -125,11 +128,10 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
     [Fact]
     public void ReceiptCarriesTheMomentItWasRecorded()
     {
-        var clock = new FixedClock(2_000_000);
-        WorkBuddyReceipts.Clock = clock;
+        var receipts = NewReceipts(new FixedClock(2_000_000));
 
-        WorkBuddyReceipts.Record("off");
-        var r = WorkBuddyReceipts.Latest();
+        receipts.Record("off");
+        var r = receipts.Latest();
         Assert.True(r.HasValue);
         Assert.Equal(2_000_000, r.Value.At);
     }
@@ -137,6 +139,9 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
     /// <summary>
     /// A WorkBuddy skip only leaves a receipt while a WorkBuddy phone feature is on: with both
     /// switches off nothing about a skip reaches the phone (the maintainer's review of #2667).
+    /// The settings are saved through the store itself, so every read answers what was last
+    /// written — no file-stat race. The receipts belong to this test's own ApprovalStore,
+    /// so no parallel class can reach them.
     /// </summary>
     [Fact]
     public void SkippedRecordsAReceiptOnlyWhileAWorkBuddySwitchIsOn()
@@ -147,36 +152,31 @@ public sealed class WorkBuddyReceiptsTests : IDisposable
         {
             var push = new PushStore(NullLogger<PushStore>.Instance, Path.Combine(dir, "events.json"));
             var log = new Capture();
-            var cfgPath = Path.Combine(dir, "config.json");
-
-            // The receipts ring is static, and xUnit runs test classes in parallel, so another
-            // class's skip can land in it between our constructor's Reset() and these assertions.
-            // Judge by the change from the baseline, not by absolute counts.
-            var baseCount = WorkBuddyReceipts.Count;
-            var baseLatest = WorkBuddyReceipts.Latest();
+            var cfg = new ConfigStore(Path.Combine(dir, "config.json"));
+            var store = new ApprovalStore(push, log, cfg);
+            var receipts = store.Receipts;
 
             // both switches off: the skip is logged but no receipt is recorded
-            File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":false,"answerElicitations":false}}""");
-            var store = new ApprovalStore(push, log, new ConfigStore(cfgPath));
+            Assert.Null(cfg.Save("""{"workBuddy":{"phoneApprovals":false,"answerElicitations":false}}"""));
             store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
-            Assert.Equal(baseCount, WorkBuddyReceipts.Count);
-            Assert.Equal(baseLatest, WorkBuddyReceipts.Latest());
+            Assert.Equal(0, receipts.Count);
+            Assert.Null(receipts.Latest());
 
             // one switch on (phone approvals): the receipt is recorded
-            File.WriteAllText(cfgPath, """{"workBuddy":{"phoneApprovals":true}}""");
+            Assert.Null(cfg.Save("""{"workBuddy":{"phoneApprovals":true}}"""));
             store.Skipped("WorkBuddy", "the computer is in use (Only when I am away)");
-            Assert.Equal(baseCount + 1, WorkBuddyReceipts.Count);
-            Assert.Equal("away", WorkBuddyReceipts.Latest()?.Code);
+            Assert.Equal(1, receipts.Count);
+            Assert.Equal("away", receipts.Latest()?.Code);
 
             // the other switch alone (answer elicitations) also records
-            File.WriteAllText(cfgPath, """{"workBuddy":{"answerElicitations":true}}""");
+            Assert.Null(cfg.Save("""{"workBuddy":{"answerElicitations":true}}"""));
             store.Skipped("WorkBuddy", "the elicitation input is not a JSON object, so the form is left to WorkBuddy");
-            Assert.Equal(baseCount + 2, WorkBuddyReceipts.Count);
-            Assert.Equal("no-object", WorkBuddyReceipts.Latest()?.Code);
+            Assert.Equal(2, receipts.Count);
+            Assert.Equal("no-object", receipts.Latest()?.Code);
 
             // a non-WorkBuddy source never records a receipt, whatever the switches say
             store.Skipped("Claude Code", "the computer is in use (Only when I am away)");
-            Assert.Equal(baseCount + 2, WorkBuddyReceipts.Count);
+            Assert.Equal(2, receipts.Count);
 
             push.Dispose();
         }

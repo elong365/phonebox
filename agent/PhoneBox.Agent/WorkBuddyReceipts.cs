@@ -7,24 +7,24 @@ namespace PhoneBox.Agent;
 /// words. A small ring buffer holds the latest ones, newest last, so the phone always reads the
 /// most recent skip; the count is how many have happened since the agent started (capped at the
 /// buffer's size, so it never grows without bound).
+/// One store belongs to one agent: the <see cref="ApprovalStore"/> owns it, so a test's records
+/// can never meet another test's.
 /// </summary>
-public static class WorkBuddyReceipts
+public sealed class WorkBuddyReceipts(TimeProvider? clock = null)
 {
     /// <summary>How many skips are remembered; the oldest falls off the end.</summary>
     public const int Capacity = 16;
 
-    /// <summary>The clock the receipts are stamped with; tests replace it with a fixed one.</summary>
-    internal static TimeProvider Clock = TimeProvider.System;
-
-    private static readonly object _gate = new();
-    private static readonly (string Code, long At)[] _ring = new (string Code, long At)[Capacity];
-    private static int _head;   // the next slot to write
-    private static int _count;  // entries in the ring (never more than Capacity)
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly object _gate = new();
+    private readonly (string Code, long At)[] _ring = new (string Code, long At)[Capacity];
+    private int _head;   // the next slot to write
+    private int _count;  // entries in the ring (never more than Capacity)
 
     /// <summary>Records a skip under its stable code, stamped with the current Unix milliseconds.</summary>
-    public static void Record(string code)
+    public void Record(string code)
     {
-        var at = Clock.GetUtcNow().ToUnixTimeMilliseconds();
+        var at = _clock.GetUtcNow().ToUnixTimeMilliseconds();
         lock (_gate)
         {
             _ring[_head] = (code, at);
@@ -34,7 +34,7 @@ public static class WorkBuddyReceipts
     }
 
     /// <summary>The latest skip, or null when none was recorded.</summary>
-    public static (string Code, long At)? Latest()
+    public (string Code, long At)? Latest()
     {
         lock (_gate)
         {
@@ -44,7 +44,7 @@ public static class WorkBuddyReceipts
     }
 
     /// <summary>How many skips were recorded since the agent started, capped at <see cref="Capacity"/>.</summary>
-    public static int Count
+    public int Count
     {
         get { lock (_gate) return _count; }
     }
@@ -65,17 +65,5 @@ public static class WorkBuddyReceipts
         if (reason.Contains("already has")) return "too-many";
         if (reason.Contains("form")) return "bad-form";
         return "unknown";
-    }
-
-    /// <summary>Clears the ring and restores the system clock; only the tests call this.</summary>
-    internal static void Reset()
-    {
-        lock (_gate)
-        {
-            Array.Clear(_ring);
-            _head = 0;
-            _count = 0;
-            Clock = TimeProvider.System;
-        }
     }
 }
