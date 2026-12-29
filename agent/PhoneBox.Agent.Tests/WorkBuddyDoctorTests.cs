@@ -164,6 +164,7 @@ public sealed class WorkBuddyDoctorTests : IDisposable
                   {
                     "matcher": "*",
                     "hooks": [
+                      // written by hand
                       { "command": "curl http://127.0.0.1:12345/api/hooks/workbuddy/permission" },
                     ],
                   },
