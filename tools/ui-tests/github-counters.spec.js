@@ -337,7 +337,58 @@ test('a chip with no matches shows the empty state', async ({ page }) => {
   // Every section hides and the empty state appears
   await expect(reviewRequestsSection(page)).not.toBeVisible();
   await expect(myPullRequestsSection(page)).not.toBeVisible();
-  await expect(page.locator('.w-github .gh-pr', { hasText: 'No notifications match' })).toBeVisible();
+  await expect(page.locator('.w-github .gh-nomatch', { hasText: 'No notifications match' })).toBeVisible();
+  // A count the list cannot reach never reads as empty: the hint row says the rest is on GitHub
+});
+
+test('a chip whose count exceeds the list says what is not shown', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  await page.evaluate(async () => {
+    const main = await import('/panel/main.js');
+    const work = main.D.work;
+    const counters = { ...work.github.counters, ciFailed: 30 };
+    Object.defineProperty(main.D, 'work', { configurable: true, enumerable: true,
+      get: () => ({ ...work, github: { ...work.github, counters } }) });
+    main.emit('work');
+  });
+  await ciFailedCounter(page).click();
+  // The chip says 30, the list holds the 2 failing PRs the demo sends: the hint names the gap
+  await expect(ciFailedCounter(page).locator('.gh-c-value')).toHaveText('30');
+  await expect(page.locator('.w-github .gh-partial span', { hasText: '30 on GitHub, not in this list' })).toBeVisible();
+  // A second tap clears the filter and the hint goes with it
+  await ciFailedCounter(page).click();
+  await expect(page.locator('.w-github .gh-partial')).not.toBeVisible();
+});
+
+test('the Notifications heading stays hidden while the option is off', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  // no notifications option: the section stays hidden even while chips filter
+  await mentionsCounter(page).click();
+  await expect(page.locator('.w-github .gh-sec', { hasText: 'Notifications' })).not.toBeVisible();
+});
+
+test('the filtered list keeps its rows inside the card', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true }, { h: 3 });
+  await needsMeCounter(page).click();
+  const inside = await page.evaluate(() => {
+    const box = document.querySelector('.w-github');
+    const list = box.querySelector('.gh-lists');
+    const bottom = box.getBoundingClientRect().bottom;
+    // every rendered row sits inside the list's own box, and the box inside the card
+    const rows = [...list.querySelectorAll('.gh-pr')].filter((r) => r.offsetParent !== null);
+    const rowBottoms = rows.map((r) => r.getBoundingClientRect().bottom);
+    return {
+      rows: rows.length,
+      withinList: rowBottoms.every((b) => b <= list.getBoundingClientRect().bottom + 1),
+      listWithinCard: list.getBoundingClientRect().bottom <= bottom + 1,
+      scrolls: list.scrollHeight > list.clientHeight,
+    };
+  });
+  // the rows the card cannot fit are reached by scrolling, not clipped
+  expect(inside.rows).toBeGreaterThan(0);
+  expect(inside.withinList).toBe(true);
+  expect(inside.listWithinCard).toBe(true);
+  expect(inside.scrolls).toBe(true);
 });
 
 test('without a filter, empty lists keep their "nothing here" sections', async ({ page }) => {
@@ -369,7 +420,7 @@ test('without a filter, empty lists keep their "nothing here" sections', async (
   await expect(myPullRequestsSection(page)).toBeVisible();
   await expect(page.locator('.w-github .gh-pr', { hasText: 'No pending reviews' })).toBeVisible();
   await expect(page.locator('.w-github .gh-pr', { hasText: 'No open pull requests' })).toBeVisible();
-  await expect(page.locator('.w-github .gh-pr', { hasText: 'No notifications match' })).not.toBeVisible();
+  await expect(page.locator('.w-github .gh-nomatch', { hasText: 'No notifications match' })).not.toBeVisible();
 });
 
 test('the needs-me chip matches the exact PR ids behind its count', async ({ page }) => {

@@ -2638,8 +2638,13 @@ W.github = {
     const listsContainer = h('div', 'gh-lists');
     const revSec = h('div', 'gh-sec', h('span', null, tp('Review requests')), rc);
     const mineSec = h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc);
-    const noMatch = h('div', 'gh-pr', tp('No notifications match')); // shown when a filter leaves every list empty
-    listsContainer.append(noteSec, notes, revSec, rev, mineSec, mine, noMatch);
+    const noMatch = h('div', 'gh-sec gh-nomatch', h('span', null, tp('No notifications match'))); // shown when a filter leaves every list empty
+    // A chip's count covers everything, but the agent sends only the first 8 pull requests and
+    // 12 notifications per host: the hint says the list shows fewer than the chip counted, so a
+    // tap never seems to open an empty list. Hidden while the filtered count reaches the chip's.
+    const notInList = h('div', 'gh-sec gh-partial', h('span', null, tp('{n} on GitHub, not in this list')));
+    notInList.style.display = 'none';
+    listsContainer.append(noteSec, notes, notInList, revSec, rev, mineSec, mine, noMatch);
 
     // The contributions calendar (the layout's "contributions"), like the one on a GitHub profile: a column per week
     // from Sunday, month names above, weekday names at the left. A box too narrow for the weeks scrolls, and starts at
@@ -2771,19 +2776,49 @@ W.github = {
 
         // Section counts: the bell and the chips always show the totals; the section numbers show what is visible
         // (the whole list is rendered and scrolls, so the visible count is the filtered count).
+        // With Notifications off the Mentions chip has nothing to filter: it stays a plain count,
+        // like the bell, and its chip press only the sections it can actually narrow.
         nc.textContent = filter === null ? (g.notifications >= 50 ? '50+' : g.notifications) : fNotes.length;
         rc.textContent = filter === null ? g.reviewRequests.length : fRev.length;
         mc.textContent = filter === null ? g.myPrs.length : fMine.length;
 
         const showNotes = fNotes.length > 0, showRev = fRev.length > 0, showMine = fMine.length > 0;
         // A filtered-out section hides with its title; without a filter an empty section keeps its "nothing here" row.
-        noteSec.style.display = notes.style.display = (filter !== null && !showNotes) ? 'none' : '';
+        noteSec.style.display = notes.style.display = (filter !== null && !showNotes && items.length > 0) ? 'none' : '';
         revSec.style.display = (filter !== null && !showRev) ? 'none' : '';
         mineSec.style.display = (filter !== null && !showMine) ? 'none' : '';
         notes.replaceChildren(...fNotes.map((n) => noteRow(n, multi)));
         rev.replaceChildren(...(fRev.length ? fRev.map((p) => prRow(p, false, multi)) : [h('div', 'gh-pr', t('w.noReviews'))]));
         mine.replaceChildren(...(fMine.length ? fMine.map((p) => prRow(p, true, multi)) : [h('div', 'gh-pr', t('w.noPrs'))]));
         noMatch.style.display = filter !== null && !showNotes && !showRev && !showMine ? '' : 'none';
+
+        // The count behind the chip can cover more than the list holds (the agent sends the first
+        // 8 pull requests and 12 notifications per host): the hint shows when it does, and the
+        // empty state never reads as "nothing on GitHub" while the chip says otherwise.
+        const chipTotalOf = (f) => {
+          switch (f) {
+            case 'toReview': case 'myPrs': case 'needsMe': case 'ciFailed': case 'mentions': {
+              if (f === 'toReview') {
+                const tr = counters?.toReview;
+                return tr == null || tr.available === false ? null : (tr.me || 0) + (tr.team || 0);
+              }
+              if (f === 'myPrs') return counters?.myPrs;
+              if (f === 'needsMe') {
+                const nm = counters?.needsMe;
+                return nm == null || nm.changesRequested == null ? null : nm.changesRequested + (nm.unansweredThreads || 0);
+              }
+              return counters?.[f];
+            }
+            default: return null;
+          }
+        };
+        const chipTotal = chipTotalOf(filter);
+        const listTotal = filter === 'mentions' ? fNotes.length : fRev.length + fMine.length + fNotes.length;
+        // A null (unavailable, or an older agent) hides the hint; a smaller visible count shows it.
+        const partial = filter !== null && chipTotal != null && listTotal < chipTotal && listTotal > 0;
+        notInList.style.display = partial ? '' : 'none';
+        if (partial) notInList.querySelector('span').textContent =
+          tpv('{n} on GitHub, not in this list', { n: chipTotal });
 
         // Handle counters
         if (hasCounters) {
@@ -2887,6 +2922,9 @@ W.github = {
         const countersH = counterRow.offsetHeight || 0;
         const listH = box.clientHeight - headH - countersH - errH - 8;
         listsContainer.style.height = Math.max(40, listH) + 'px';
+        // The whole card stays as it is when no filter is on: the rows it shows are the layout's
+        // business (main.js), and only a filter turns the card into one scrolling list.
+        listsContainer.classList.toggle('filtered', filter !== null);
       };
     return {
       update: render,

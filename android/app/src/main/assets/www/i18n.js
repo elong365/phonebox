@@ -17265,6 +17265,41 @@
     if (!PANEL[lang]) PANEL[lang] = {};
     PANEL[lang]['WorkBuddy activity today'] = label;
   }
+  // The GitHub filter chips' new panel literals (the panel keeps them by their English text): a
+  // chip's count can cover more than its list shows, and the hint says so instead of an empty
+  // list. Every language that has a PANEL table carries all three words (panel-strings.spec.js).
+  const GITHUB_FILTER_PANEL = {
+    tr: ['Tümü', '{n} GitHub\'da, bu listede değil', 'İlk {n} bildirim'],
+    de: ['Alle', '{n} auf GitHub, nicht in dieser Liste', 'Die ersten {n} Benachrichtigungen'],
+    fr: ['Tout', '{n} sur GitHub, pas dans cette liste', 'Les {n} premières notifications'],
+    es: ['Todos', '{n} en GitHub, no en esta lista', 'Las primeras {n} notificaciones'],
+    it: ['Tutti', '{n} su GitHub, non in questo elenco', 'Le prime {n} notifiche'],
+    pt: ['Todos', '{n} no GitHub, não nesta lista', 'As primeiras {n} notificações'],
+    'pt-BR': ['Todos', '{n} no GitHub, não nesta lista', 'As primeiras {n} notificações'],
+    ro: ['Toate', '{n} pe GitHub, nu în această listă', 'Primele {n} notificări'],
+    nl: ['Alles', '{n} op GitHub, niet in deze lijst', 'De eerste {n} meldingen'],
+    pl: ['Wszystko', '{n} na GitHubie, nie na tej liście', 'Pierwsze {n} powiadomień'],
+    ru: ['Все', '{n} на GitHub, не в этом списке', 'Первые {n} уведомлений'],
+    el: ['Όλα', '{n} στο GitHub, όχι σε αυτή τη λίστα', 'Οι πρώτες {n} ειδοποιήσεις'],
+    vi: ['Tất cả', '{n} trên GitHub, không có trong danh sách này', '{n} thông báo đầu tiên'],
+    zh: ['全部', '{n} 个在 GitHub，不在此列表中', '前 {n} 条通知'],
+    ja: ['すべて', '{n} 件がGitHubにあります（この一覧外）', '先頭の{n}件の通知'],
+    ko: ['전체', '{n}개가 GitHub에 있음(이 목록에는 없음)', '처음 {n}개의 알림'],
+    id: ['Semua', '{n} di GitHub, tidak di daftar ini', '{n} notifikasi pertama'],
+    th: ['ทั้งหมด', '{n} รายการบน GitHub ไม่อยู่ในรายการนี้', '{n} การแจ้งเตือนแรก'],
+    uk: ['Усі', '{n} на GitHub, немає в цьому списку', 'Перші {n} повідомлень'],
+    hi: ['सभी', '{n} GitHub पर, इस सूची में नहीं', 'पहली {n} सूचनाएँ'],
+    cs: ['Vše', '{n} na GitHubu, není v tomto seznamu', 'Prvních {n} upozornění'],
+    ar: ['الكل', '{n} على GitHub، ليس في هذه القائمة', 'أول {n} إشعارًا'],
+    fa: ['همه', '{n} در GitHub، نه در این فهرست', 'اولین {n} اعلان'],
+    'zh-Hant': ['全部', '{n} 個在 GitHub，不在此清單中', '前 {n} 則通知'],
+  };
+  for (const [lang, [all, notInList, firstNotes]] of Object.entries(GITHUB_FILTER_PANEL)) {
+    if (lang === 'en') continue; // tp() falls back to the literal itself, and PANEL has no en table
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'All': all, '{n} on GitHub, not in this list': notInList,
+      'First {n} notifications': firstNotes });
+  }
   const GUBA_CATALOG = {
     "en": {
       "Stock forum": "Stock forum",
