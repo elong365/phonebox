@@ -127,6 +127,8 @@ public sealed class WorkBuddyFormSnippetTests : IDisposable
     [Theory]
     [InlineData("{}")]
     [InlineData("""{ "hooks": { "Elicitation": [ { "hooks": [ { "type": "command", "command": "my-own-tool" } ] } ] } }""")]
+    [InlineData("""{ "hooks": { "Elicitation": [ { "hooks": [ { "command": "curl https://127.0.0.1:12345/api/hooks/workbuddy/elicitation" } ] } ] } }""")]
+    [InlineData("""{ "hooks": { "Elicitation": [ { "hooks": [ { "command": "curl http://127.0.0.1:12345/api/hooks/workbuddy/elicitation.audit" } ] } ] } }""")]
     public void AFileWithoutPhoneBoxsHookSaysNotFound(string json)
     {
         var path = Path.Combine(_dir, "other.json");

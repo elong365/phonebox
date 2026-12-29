@@ -41,7 +41,6 @@ public static partial class WorkBuddyFormSnippet
         {
             try
             {
-                if (!File.Exists(path)) continue;
                 var root = JsonNode.Parse(SharedFile.ReadAllText(path),
                     documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
                 if (root is not JsonObject obj || obj["hooks"] is not JsonObject hooks || hooks["Elicitation"] is not JsonArray groups) continue;
@@ -52,6 +51,7 @@ public static partial class WorkBuddyFormSnippet
                     if (best is null || Rank(found) > Rank(best)) best = found;
                 }
             }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { } // that edition is not here
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException) { unread = true; }
         }
         return best ?? new SnippetCheck(unread ? null : false, null, null);
@@ -61,7 +61,7 @@ public static partial class WorkBuddyFormSnippet
 
     private static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
-    [GeneratedRegex(@"://127\.0\.0\.1:(\d+)/api/hooks/workbuddy/elicitation(?![\w/-])")]
+    [GeneratedRegex(@"(?<![\w/])http://127\.0\.0\.1:(\d+)/api/hooks/workbuddy/elicitation(?=[\s""']|$)")]
     private static partial Regex PostsTo();
 
     /// <summary>Found: a hook for PhoneBox is there. PortMatches: it posts to the agent's current port. ShapeOk: it is a
