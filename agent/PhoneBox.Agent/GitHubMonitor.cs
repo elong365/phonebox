@@ -30,6 +30,9 @@ public sealed record GhCounters
     public GhToReview ToReview { get; init; } = new GhToReview(0, 0, true);
     public int? MyPrs { get; init; }
     public GhNeedsMe NeedsMe { get; init; } = new GhNeedsMe(0, 0);
+    /// <summary>PR identifiers ("repo/number") whose review needs the viewer: CHANGES_REQUESTED decisions and
+    /// unreplied review threads. Lets the panel filter the "needs me" chip to the exact items its count came from.</summary>
+    public IReadOnlyList<string> NeedsMePrs { get; init; } = [];
     public int? CiFailed { get; init; }
     public int? Mentions { get; init; }
 }
@@ -461,6 +464,7 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
                 reviewAvailable ? counters.Sum(c => c.ToReview.Team) : 0, reviewAvailable),
             MyPrs = SumKnown(c => c.MyPrs),
             NeedsMe = new GhNeedsMe(SumKnown(c => c.NeedsMe.ChangesRequested), counters.Sum(c => c.NeedsMe.UnansweredThreads)),
+            NeedsMePrs = counters.SelectMany(c => c.NeedsMePrs).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             CiFailed = SumKnown(c => c.CiFailed),
             Mentions = SumKnown(c => c.Mentions)
         };
@@ -772,13 +776,19 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
         var available = !hasTeamsError && teamsKnown && !teamsCapped && toReviewMe != null;
 
         var unansweredThreads = 0;
+        var needsMePrs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (data.TryGetProperty("viewer", out var viewer) && viewer.TryGetProperty("pullRequests", out var prs) && prs.TryGetProperty("nodes", out var prNodes))
         {
             foreach (var pr in prNodes.EnumerateArray())
             {
                 if (pr.ValueKind != JsonValueKind.Object) continue;
                 var reviewDecision = Str(pr, "reviewDecision");
-                if (reviewDecision == "CHANGES_REQUESTED") continue;
+                var prKey = PrKey(pr);
+                if (reviewDecision == "CHANGES_REQUESTED")
+                {
+                    if (prKey != null) needsMePrs.Add(prKey);
+                    continue;
+                }
 
                 if (pr.TryGetProperty("reviewThreads", out var threads) && threads.TryGetProperty("nodes", out var threadNodes))
                 {
@@ -799,7 +809,11 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
                             }
                         }
                     }
-                    if (hasUnanswered) unansweredThreads++;
+                    if (hasUnanswered)
+                    {
+                        unansweredThreads++;
+                        if (prKey != null) needsMePrs.Add(prKey);
+                    }
                 }
             }
         }
@@ -809,6 +823,7 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
             ToReview = new GhToReview(toReviewMe ?? 0, available ? toReviewTeam ?? 0 : 0, available),
             MyPrs = myPrs,
             NeedsMe = new GhNeedsMe(needsMeChanges, unansweredThreads),
+            NeedsMePrs = needsMePrs.ToArray(),
             CiFailed = ciFailed,
             Mentions = null // set by BuildSnapshot from the notifications call; null when that read failed
         };
@@ -847,6 +862,14 @@ public sealed class GitHubMonitor(ILogger<GitHubMonitor> log, ConfigStore? confi
     }
 
     private static string? Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    /// <summary>The "repo/number" key the panel's myPrs rows carry, so a counter can point back at a list item.</summary>
+    private static string? PrKey(JsonElement pr)
+    {
+        if (!pr.TryGetProperty("number", out var n) || n.ValueKind != JsonValueKind.Number) return null;
+        var repo = pr.TryGetProperty("repository", out var r) && r.ValueKind == JsonValueKind.Object ? Str(r, "nameWithOwner") : null;
+        return repo != null ? repo + "#" + n.GetInt32() : null;
+    }
 
     internal static bool HasTeamsError(JsonElement root)
     {

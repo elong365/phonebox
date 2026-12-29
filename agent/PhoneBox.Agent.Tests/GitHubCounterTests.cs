@@ -84,6 +84,7 @@ public sealed class GitHubCounterTests
         // PR 2 has reviewDecision CHANGES_REQUESTED so it's skipped for unansweredThreads
         // So we should have 1 unanswered thread from PR 1
         Assert.Equal(1, counters.NeedsMe.UnansweredThreads);
+        Assert.Equal(["testuser/repo1#1", "testuser/repo2#2"], counters.NeedsMePrs);
         Assert.Equal(1, counters.CiFailed);
     }
 
