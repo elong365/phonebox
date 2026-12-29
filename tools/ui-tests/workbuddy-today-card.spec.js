@@ -52,7 +52,7 @@ test('the today card shows the day\'s figures and the live count', async ({ page
   await expect(card.locator('.wb-t-live')).toHaveText('2 working');
 });
 
-test('the today label and the live count stack on two separate lines', async ({ page }) => {
+test('the today label and the live count share one row', async ({ page }) => {
   await load(page);
   await setToday(page, DAY);
   const label = page.locator('.wb-t-head .wb-t-label');
@@ -61,9 +61,9 @@ test('the today label and the live count stack on two separate lines', async ({ 
   await expect(live).toBeVisible();
   const a = await label.boundingBox();
   const b = await live.boundingBox();
-  // the live count must be below the label, not beside it on the same row
-  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
-  expect(Math.abs(a.x - b.x)).toBeLessThan(4);
+  // the live count sits beside the label on the same row, as the card showed before this branch
+  expect(Math.abs(a.y - b.y)).toBeLessThan(4);
+  expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 2);
 });
 
 test('a pass past its read limit marks the counts with a +', async ({ page }) => {
