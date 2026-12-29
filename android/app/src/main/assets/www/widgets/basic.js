@@ -2783,13 +2783,19 @@ W.github = {
         mc.textContent = filter === null ? g.myPrs.length : fMine.length;
 
         const showNotes = fNotes.length > 0, showRev = fRev.length > 0, showMine = fMine.length > 0;
-        // A filtered-out section hides with its title; without a filter an empty section keeps its "nothing here" row.
-        noteSec.style.display = notes.style.display = (filter !== null && !showNotes && items.length > 0) ? 'none' : '';
+        // A filtered-out section hides with its title; without a filter an empty section keeps its
+        // "nothing here" row — except the notifications one, which hides without rows as before.
+        noteSec.style.display = notes.style.display = (filter === null ? fNotes.length > 0 : showNotes) ? '' : 'none';
         revSec.style.display = (filter !== null && !showRev) ? 'none' : '';
         mineSec.style.display = (filter !== null && !showMine) ? 'none' : '';
         notes.replaceChildren(...fNotes.map((n) => noteRow(n, multi)));
-        rev.replaceChildren(...(fRev.length ? fRev.map((p) => prRow(p, false, multi)) : [h('div', 'gh-pr', t('w.noReviews'))]));
-        mine.replaceChildren(...(fMine.length ? fMine.map((p) => prRow(p, true, multi)) : [h('div', 'gh-pr', t('w.noPrs'))]));
+        // A hidden section hides its rows too: a filtered-out list shows no "nothing here"
+        // row (the empty state covers a fully empty filter), while without a filter the
+        // placeholder keeps the section from collapsing to a bare title.
+        rev.replaceChildren(...(fRev.length ? fRev.map((p) => prRow(p, false, multi))
+          : (filter === null ? [h('div', 'gh-pr', t('w.noReviews'))] : [])));
+        mine.replaceChildren(...(fMine.length ? fMine.map((p) => prRow(p, true, multi))
+          : (filter === null ? [h('div', 'gh-pr', t('w.noPrs'))] : [])));
         noMatch.style.display = filter !== null && !showNotes && !showRev && !showMine ? '' : 'none';
 
         // The count behind the chip can cover more than the list holds (the agent sends the first

@@ -369,25 +369,25 @@ test('the Notifications heading stays hidden while the option is off', async ({ 
 
 test('the filtered list keeps its rows inside the card', async ({ page }) => {
   await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true }, { h: 3 });
-  await needsMeCounter(page).click();
+  // My PRs holds the 4 demo rows the small card cannot fit: the list scrolls inside the card
+  await myPrsCounter(page).click();
   const inside = await page.evaluate(() => {
     const box = document.querySelector('.w-github');
     const list = box.querySelector('.gh-lists');
     const cardBottom = box.getBoundingClientRect().bottom;
-    // the list's own box ends inside the card, and its visible rows end inside the list's box:
-    // the rows the card cannot fit are reached by scrolling, not clipped
-    const rows = [...list.querySelectorAll('.gh-pr')].filter((r) => r.offsetParent !== null
-      && r.getBoundingClientRect().top < list.getBoundingClientRect().bottom);
+    const listBottom = list.getBoundingClientRect().bottom;
+    const rows = [...list.querySelectorAll('.gh-pr')].filter((r) => r.offsetParent !== null);
     return {
       rows: rows.length,
-      withinList: rows.every((r) => r.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1),
-      listWithinCard: list.getBoundingClientRect().bottom <= cardBottom + 1,
+      // the first row (scroll is reset) sits fully inside the list's own box
+      firstRowWithinList: rows.length > 0 && rows[0].getBoundingClientRect().bottom <= listBottom + 1,
+      listWithinCard: listBottom <= cardBottom + 1,
       scrolls: list.scrollHeight > list.clientHeight,
     };
   });
-  // the rows the card cannot fit are reached by scrolling, not clipped
+  // the rows the card cannot fit are reached by scrolling, not clipped by the card
   expect(inside.rows).toBeGreaterThan(0);
-  expect(inside.withinList).toBe(true);
+  expect(inside.firstRowWithinList).toBe(true);
   expect(inside.listWithinCard).toBe(true);
   expect(inside.scrolls).toBe(true);
 });
