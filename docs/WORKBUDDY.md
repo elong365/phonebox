@@ -75,10 +75,14 @@ it, busiest by tokens first. "Today" and "this month" follow the computer's loca
 aggregates (`~/.workbuddy/model-usage-transcripts.json`) are not read by this card — the
 transcript is the only place the machine records which model a task used. Reading is streamed line
 by line so a long task's transcript (tens of megabytes) costs a flat memory, and a file over
-256 MB is skipped unread as a guard against a stall. Totals are as counted in the transcript: a
-line WorkBuddy wrote twice (an amended turn re-appended) is counted twice, because the file
-carries no turn id to dedupe by. With the switch off the transcript is not opened for usage and
-the card is not drawn.
+256 MB is skipped unread as a guard against a stall. Totals are as counted in the
+transcript: each assistant turn's raw usage record is taken as written, and a turn WorkBuddy
+wrote again — an amended turn, where the model re-answers after you change a message and the
+original record stays in the file — is counted twice. The lines carry no turn id to anchor
+on, and PhoneBox does not read the conversation's content (that is the privacy line this card
+keeps), so the duplicates cannot be told apart and the totals can run a little above the real
+usage. This is a known limitation, not a bug. With the switch off the transcript is not opened
+for usage and the card is not drawn.
 
 ## Context window monitoring
 

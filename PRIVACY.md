@@ -1009,7 +1009,11 @@ happened, and up to six model names are kept; those numbers and names are all th
 replies, tool output and every project path in the transcript are parsed past and never kept or sent, and a model name
 that looks like a local path is cut to its last part; a simple `vendor/model` name is kept whole
 (subject to the same one-line length limit). Other chats' transcripts are only listed by name, never opened
-for this block. These are that one task's own totals, counted only from its transcript. The parsed answer is held in
+for this block. These are that one task's own totals, counted only from its transcript, as
+the raw usage records were written: an amended turn — the model re-answers after you change a
+message, and the original record stays in the file — is counted twice, because the lines
+carry no turn id to dedupe by and the conversation's content is never read (a known
+limitation, not a bug). The parsed answer is held in
 memory and reused while the file's size, write time and the date stay unchanged; nothing is written to disk.
 
 The **Context** number in a WorkBuddy session row rides the same *Show token and credit totals in the session
