@@ -242,9 +242,127 @@ test('PR list rows are rendered when counters are shown', async ({ page }) => {
   await expect(prRow).toBeVisible();
 });
 
-test('counters themselves are not tappable', async ({ page }) => {
-  await open(page, { countToReview: true, countMyPrs: true });
+test('counters are tappable filter chips', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
   const counter = toReviewCounter(page);
-  // Counters should not have link class or click handlers
-  await expect(counter).not.toHaveClass(/link/);
+  // The chips are buttons (keyboard-reachable) and carry aria-pressed
+  await expect(counter).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(counter).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a chip filters the lists and a second tap clears it', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  // Click "Needs me": only the CHANGES_REQUESTED PR (acme/cli#53) stays, other sections hide
+  await needsMeCounter(page).click();
+  await expect(needsMeCounter(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'cli#53' })).toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'api#409' })).toHaveCount(0);
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'web#1281' })).toHaveCount(0);
+  await expect(reviewRequestsSection(page)).not.toBeVisible();
+  await expect(page.locator('.w-github .gh-sec', { hasText: 'Notifications' })).not.toBeVisible();
+  // The section count shows the visible rows (1), the chip still shows the total (2)
+  await expect(myPullRequestsSection(page)).toContainText('1');
+  await expect(needsMeCounter(page).locator('.gh-c-value')).toHaveText('2');
+  // A second tap clears the filter and restores every section
+  await needsMeCounter(page).click();
+  await expect(needsMeCounter(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'api#409' })).toBeVisible();
+  await expect(reviewRequestsSection(page)).toBeVisible();
+});
+
+test('the CI failed chip keeps only failing PRs', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  await ciFailedCounter(page).click();
+  await expect(ciFailedCounter(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'cli#53' })).toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'api#409' })).toHaveCount(0);
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'web#1281' })).toHaveCount(0);
+});
+
+test('the Mentions chip keeps only mention notifications', async ({ page }) => {
+  await open(page, { notifications: true, countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  await mentionsCounter(page).click();
+  await expect(mentionsCounter(page)).toHaveAttribute('aria-pressed', 'true');
+  // Only the mention notification (acme/cli#61) stays; the review-requested and CI ones hide
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'cli#61' })).toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'web#1288' })).toHaveCount(0);
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'Deploy failed on main' })).toHaveCount(0);
+  await expect(reviewRequestsSection(page)).not.toBeVisible();
+  await expect(myPullRequestsSection(page)).not.toBeVisible();
+});
+
+test('a chip with no matches shows the empty state', async ({ page }) => {
+  const testWork = {
+    user: 'octocat',
+    notifications: 0,
+    error: null,
+    updatedAt: Date.now() - 90000,
+    reviewRequests: [],
+    myPrs: [],
+    notificationItems: [],
+    counters: {
+      toReview: { me: 0, team: 0, available: true },
+      myPrs: 0,
+      needsMe: { changesRequested: 0, unansweredThreads: 0 },
+      ciFailed: 0,
+      mentions: 0
+    }
+  };
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  await page.evaluate(async (testWork) => {
+    const main = await import('/panel/main.js');
+    main.applyState({ ts: Date.now(), evSeq: 0, work: { github: testWork } });
+    main.D.work = { github: testWork };
+    main.emit('work');
+  }, testWork);
+  await toReviewCounter(page).click();
+  // Every section hides and the empty state appears
+  await expect(reviewRequestsSection(page)).not.toBeVisible();
+  await expect(myPullRequestsSection(page)).not.toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'No notifications match' })).toBeVisible();
+});
+
+test('without a filter, empty lists keep their "nothing here" sections', async ({ page }) => {
+  const testWork = {
+    user: 'octocat',
+    notifications: 0,
+    error: null,
+    updatedAt: Date.now() - 90000,
+    reviewRequests: [],
+    myPrs: [],
+    notificationItems: [],
+    counters: {
+      toReview: { me: 0, team: 0, available: true },
+      myPrs: 0,
+      needsMe: { changesRequested: 0, unansweredThreads: 0 },
+      ciFailed: 0,
+      mentions: 0
+    }
+  };
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  await page.evaluate(async (testWork) => {
+    const main = await import('/panel/main.js');
+    main.applyState({ ts: Date.now(), evSeq: 0, work: { github: testWork } });
+    main.D.work = { github: testWork };
+    main.emit('work');
+  }, testWork);
+  // No chip is active: the sections stay visible with their "nothing here" rows
+  await expect(reviewRequestsSection(page)).toBeVisible();
+  await expect(myPullRequestsSection(page)).toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'No pending reviews' })).toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'No open pull requests' })).toBeVisible();
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'No notifications match' })).not.toBeVisible();
+});
+
+test('switching a chip resets the scroll position', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true }, { h: 3 });
+  const scrollTop = await page.evaluate(() => {
+    const list = document.querySelector('.w-github .gh-lists');
+    list.scrollTop = 40; // a scrolled position
+    return list.scrollTop;
+  });
+  expect(scrollTop).toBe(40);
+  await myPrsCounter(page).click();
+  const after = await page.evaluate(() => document.querySelector('.w-github .gh-lists').scrollTop);
+  expect(after).toBe(0);
 });

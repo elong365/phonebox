@@ -42,23 +42,26 @@ test('the reason speaks the panel language', async ({ page }) => {
 });
 
 for (const h of [3, 4, 5, 6]) {
-  test(`a ${h}-row widget keeps a row for each pull request list and clips nothing`, async ({ page }) => {
+  test(`a ${h}-row widget renders every pull request row and scrolls`, async ({ page }) => {
     await open(page, { notifications: true }, { h });
     // measured in one go in the page: the widget redraws its rows on every work frame, so a row handle taken in one step
     // can be gone by the next
     const layout = await page.evaluate(() => {
       const box = document.querySelector('.w-github');
-      const bottom = box.getBoundingClientRect().bottom;
+      const listsContainer = box.querySelector('.gh-lists');
       const lists = [...box.querySelectorAll('.gh-list')];
       const shown = (el) => el.offsetParent !== null;
+      const cs = listsContainer ? getComputedStyle(listsContainer) : {};
       return {
         // the review requests and my pull requests (the last two lists) always show a row
         prRows: lists.slice(-2).map((l) => [...l.querySelectorAll('.gh-pr')].filter(shown).length),
-        overflow: [...box.querySelectorAll('.gh-pr')].filter(shown).map((r) => r.getBoundingClientRect().bottom - bottom)
-          .filter((d) => d > 0.5),
+        // the list container scrolls instead of clipping
+        scrolls: cs.overflowY === 'auto' || cs.overflowY === 'scroll',
+        hasHeight: listsContainer ? listsContainer.style.height !== '' && parseFloat(listsContainer.style.height) > 0 : false,
       };
     });
     expect(layout.prRows.every((n) => n >= 1)).toBe(true);
-    expect(layout.overflow).toEqual([]);
+    expect(layout.scrolls).toBe(true);
+    expect(layout.hasHeight).toBe(true);
   });
 }

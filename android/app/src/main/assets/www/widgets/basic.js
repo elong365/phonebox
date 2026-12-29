@@ -2593,23 +2593,41 @@ W.github = {
       if (n.type === 'PullRequest') linkGitHubPullRequest(row, n);
       return row;
     };
-    // Counter row elements
+    // Counter row elements: each chip filters the lists below (single-select; a second tap clears the filter).
+    // The chips are buttons so they are keyboard-reachable (Tab focuses, Enter/Space activates), and carry
+    // aria-pressed like the other toggle buttons in the panel.
     const counterRow = h('div', 'gh-counters');
-    const toReviewCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.toReview')), h('span', 'gh-c-value'));
-    const myPrsCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.myPrs')), h('span', 'gh-c-value'));
-    const needsMeCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.needsMe')), h('span', 'gh-c-value'));
-    const ciFailedCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.ciFailed')), h('span', 'gh-c-value'));
-    const mentionsCounter = h('span', 'gh-counter', h('span', 'gh-c-label', t('w.gh.mentions')), h('span', 'gh-c-value'));
+    let filter = null; // null = all; one of the chip keys while a chip is selected
+    const chip = (labelKey, filterKey) => {
+      const b = h('button', 'gh-counter', h('span', 'gh-c-label', t(labelKey)), h('span', 'gh-c-value'));
+      b.dataset.filter = filterKey;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => {
+        filter = filter === filterKey ? null : filterKey; // a second tap on the selected chip clears the filter
+        for (const c of counterRow.children) {
+          const on = c.dataset.filter === filter;
+          c.classList.toggle('on', on);
+          c.setAttribute('aria-pressed', String(on));
+        }
+        listsContainer.scrollTop = 0; // a new filter starts the list at the top
+        render();
+      });
+      return b;
+    };
+    const toReviewCounter = chip('w.gh.toReview', 'toReview');
+    const myPrsCounter = chip('w.gh.myPrs', 'myPrs');
+    const needsMeCounter = chip('w.gh.needsMe', 'needsMe');
+    const ciFailedCounter = chip('w.gh.ciFailed', 'ciFailed');
+    const mentionsCounter = chip('w.gh.mentions', 'mentions');
     counterRow.append(toReviewCounter, myPrsCounter, needsMeCounter, ciFailedCounter, mentionsCounter);
     counterRow.style.display = 'none';
 
     // Container for lists
     const listsContainer = h('div', 'gh-lists');
-    listsContainer.append(
-      noteSec, notes,
-      h('div', 'gh-sec', h('span', null, tp('Review requests')), rc), rev,
-      h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc), mine
-    );
+    const revSec = h('div', 'gh-sec', h('span', null, tp('Review requests')), rc);
+    const mineSec = h('div', 'gh-sec', h('span', null, tp('My pull requests')), mc);
+    const noMatch = h('div', 'gh-pr', tp('No notifications match')); // shown when a filter leaves every list empty
+    listsContainer.append(noteSec, notes, revSec, rev, mineSec, mine, noMatch);
 
     // The contributions calendar (the layout's "contributions"), like the one on a GitHub profile: a column per week
     // from Sunday, month names above, weekday names at the left. A box too narrow for the weeks scrolls, and starts at
@@ -2677,8 +2695,7 @@ W.github = {
 
     box.append(h('div', 'w-head', h('span', 's-label', 'GitHub'), user, bell),
       counterRow, listsContainer, contribWrap, err);
-    return {
-      update() {
+    const render = () => {
         const g = D.work?.github;
         if (!g) return;
         const multi = (g.hosts?.length || 0) > 1;
@@ -2686,14 +2703,14 @@ W.github = {
           ...(g.errors || []).map(({ host, error }) => h('div', null, `${host}: ${tp(error)}`)));
         // the list is the widget's own option (off by default); the agent sends no titles while no widget asks for them
         const items = o?.notifications === true ? g.notificationItems || [] : [];
-        
+
         // Check if any counter option is enabled
         const hasCounters = o?.countToReview === true || o?.countMyPrs === true || o?.countNeedsMe === true || o?.countCiFailed === true || o?.countMentions === true;
         const layout = o?.layout || 'lists';
-        
+
         // If counters is null (all options off) render exactly today's card
         const counters = g.counters;
-        
+
         // Determine effective layout: if layout is 'counters' but no counter option is on, fall back to 'lists'
         const effectiveLayout = layout === 'counters' && !hasCounters ? 'lists' : layout;
 
@@ -2710,32 +2727,51 @@ W.github = {
           return;
         }
         contribWrap.style.display = 'none';
-        
-        // notifications get up to half the rows, and only rows the two pull request lists (one row each at least) leave
-        // over: a short widget shows no notification rows rather than clipping its pull requests
-        // When the counter row is shown (any layout that also shows the lists), its height comes off the lists
-        const counterRowHeight = counterRow.offsetHeight || 25;
-        const countersShownAboveLists = hasCounters && effectiveLayout !== 'counters';
-        const availableHeight = box.clientHeight - err.offsetHeight;
-        const listAvailableHeight = countersShownAboveLists ? availableHeight - counterRowHeight - 40 : null;
-        
-        const withNotes = listAvailableHeight !== null ? Math.floor(listAvailableHeight / 25) : Math.floor((availableHeight - 118) / 25);
-        const nNotes = items.length ? Math.max(0, Math.min(items.length, Math.floor(withNotes / 2), withNotes - 2)) : 0;
-        noteSec.style.display = notes.style.display = nNotes ? '' : 'none';
-        const rows = listAvailableHeight !== null 
-          ? (nNotes ? withNotes - nNotes : Math.max(1, Math.floor((listAvailableHeight - 20) / 25)))
-          : (nNotes ? withNotes - nNotes : Math.max(1, Math.floor((availableHeight - 90) / 25)));
-        nc.textContent = g.notifications >= 50 ? '50+' : g.notifications;
-        notes.replaceChildren(...items.slice(0, nNotes).map((n) => noteRow(n, multi)));
+
+        // A chip's predicate reuses the same data the chip counts come from: the two pull-request lists are the
+        // review-requested and my-open-PR sets themselves, "needs me" uses the exact PR ids the agent sent for
+        // CHANGES_REQUESTED decisions and unreplied review threads (older agents fall back to the review decision),
+        // CI failure is the check state, and mentions are the notification reasons. The lists are the widget's own
+        // arrays, so membership is by object identity; a notification (GhNote) never matches a pull-request
+        // predicate and vice versa.
+        const inFilter = (item, f) => {
+          switch (f) {
+            case 'toReview': return g.reviewRequests.includes(item);
+            case 'myPrs': return g.myPrs.includes(item);
+            case 'needsMe': {
+              const ids = counters?.needsMePrs;
+              return Array.isArray(ids)
+                ? ids.includes(item.repo + '#' + item.number)
+                : item.review === 'CHANGES_REQUESTED';
+            }
+            case 'ciFailed': return item.ci === 'FAILURE' || item.ci === 'ERROR';
+            case 'mentions': return item.reason === 'mention' || item.reason === 'team_mention';
+            default: return true;
+          }
+        };
+        const keep = (list) => filter === null ? list : list.filter((it) => inFilter(it, filter));
+        const fNotes = keep(items), fRev = keep(g.reviewRequests), fMine = keep(g.myPrs);
+
         user.textContent = multi
           ? g.hosts.map(({ host, user }) => user ? `${host} @${user}` : host).join(' · ')
           : g.user ? '@' + g.user : '';
         bell.replaceChildren(rich(`🔔 ${g.notifications >= 50 ? '50+' : g.notifications}`));
-        rc.textContent = g.reviewRequests.length;
-        mc.textContent = g.myPrs.length;
-        const nRev = Math.min(g.reviewRequests.length || 1, Math.max(1, Math.floor(rows / 2)));
-        rev.replaceChildren(...(g.reviewRequests.length ? g.reviewRequests.slice(0, nRev).map((p) => prRow(p, false, multi)) : [h('div', 'gh-pr', t('w.noReviews'))]));
-        mine.replaceChildren(...(g.myPrs.length ? g.myPrs.slice(0, Math.max(1, rows - nRev)).map((p) => prRow(p, true, multi)) : [h('div', 'gh-pr', t('w.noPrs'))]));
+
+        // Section counts: the bell and the chips always show the totals; the section numbers show what is visible
+        // (the whole list is rendered and scrolls, so the visible count is the filtered count).
+        nc.textContent = filter === null ? (g.notifications >= 50 ? '50+' : g.notifications) : fNotes.length;
+        rc.textContent = filter === null ? g.reviewRequests.length : fRev.length;
+        mc.textContent = filter === null ? g.myPrs.length : fMine.length;
+
+        const showNotes = fNotes.length > 0, showRev = fRev.length > 0, showMine = fMine.length > 0;
+        // A filtered-out section hides with its title; without a filter an empty section keeps its "nothing here" row.
+        noteSec.style.display = notes.style.display = (filter !== null && !showNotes) ? 'none' : '';
+        revSec.style.display = (filter !== null && !showRev) ? 'none' : '';
+        mineSec.style.display = (filter !== null && !showMine) ? 'none' : '';
+        notes.replaceChildren(...fNotes.map((n) => noteRow(n, multi)));
+        rev.replaceChildren(...(fRev.length ? fRev.map((p) => prRow(p, false, multi)) : [h('div', 'gh-pr', t('w.noReviews'))]));
+        mine.replaceChildren(...(fMine.length ? fMine.map((p) => prRow(p, true, multi)) : [h('div', 'gh-pr', t('w.noPrs'))]));
+        noMatch.style.display = filter !== null && !showNotes && !showRev && !showMine ? '' : 'none';
 
         // Handle counters
         if (hasCounters) {
@@ -2830,7 +2866,18 @@ W.github = {
         } else {
           listsContainer.style.display = '';
         }
-      },
+
+        // The chip row's display is now resolved, so its height is exact; size the scroll area to the card's
+        // remaining space. When the layout is counters-only the container is hidden, so the height is moot.
+        // The card's height is set by the layout grid, so clientHeight is stable; the head's margin is part of it.
+        const headH = (box.querySelector('.w-head')?.offsetHeight || 30) + 8;
+        const errH = err.offsetHeight || 0;
+        const countersH = counterRow.offsetHeight || 0;
+        const listH = box.clientHeight - headH - countersH - errH - 8;
+        listsContainer.style.height = Math.max(40, listH) + 'px';
+      };
+    return {
+      update: render,
       destroy() { calSize.disconnect(); },
     };
   },

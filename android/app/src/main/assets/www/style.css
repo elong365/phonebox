@@ -1296,11 +1296,17 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .gh-pr .rv.CHANGES_REQUESTED { background: rgba(248, 113, 113, .15); color: #fca5a5; }
 .gh-pr.draft .tt { color: var(--muted); font-style: italic; }
 .gh-err { font-size: 11px; color: #fca5a5; margin-top: auto; }
-.gh-counters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; font-size: 11px; }
-.gh-counter { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 5px; background: rgba(255, 255, 255, .06); }
+.gh-counters { display: flex; flex-wrap: nowrap; gap: 4px; margin-bottom: 5px; font-size: 10px; overflow-x: auto; scrollbar-width: none; }
+.gh-counters::-webkit-scrollbar { display: none; }
+.gh-counter { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px; padding: 2px 5px; border-radius: 5px; background: rgba(255, 255, 255, .06); }
+button.gh-counter { border: 0; font: inherit; color: inherit; cursor: pointer; }
+button.gh-counter:focus-visible { outline: 2px solid var(--c, #c9d1d9); outline-offset: 1px; }
+button.gh-counter.on, button.gh-counter[aria-pressed="true"] { background: rgba(255, 255, 255, .14); }
+button.gh-counter.on .gh-c-label, button.gh-counter[aria-pressed="true"] .gh-c-label { color: var(--text); }
 .gh-counter .gh-c-label { color: var(--muted); white-space: nowrap; }
 .gh-counter .gh-c-value { color: var(--text); font-weight: 600; }
-.gh-lists { display: flex; flex-direction: column; gap: 0; }
+/* the lists scroll under the fixed head and chip row instead of clipping their rows */
+.gh-lists { display: flex; flex-direction: column; gap: 0; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 /* the contributions calendar: weeks run left to right in every language, like the dates of GitHub's own */
 .gh-contrib { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; direction: ltr; --gh-side: 10px; }
 .gh-months { position: relative; flex: 0 0 14px; overflow: hidden; font-size: 10px; line-height: 14px; color: var(--muted); }
