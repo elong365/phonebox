@@ -133,21 +133,23 @@ public static class WorkBuddyTitles
             // user's snapshot (the newest) wins, as it did when only one was read
             var ordered = files.OrderBy(f => new FileInfo(f).LastWriteTimeUtc.Ticks).ToArray();
             // merge every file's items; a snapshot being rewritten (locked or half-written)
-            // is skipped, not fatal: the healthy ones still answer, and the titles read so
-            // far stay for the file that is being rewritten
+            // is skipped, not fatal: the healthy ones still answer
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
-            var anySettled = false;
+            var allSettled = true;
             foreach (var f in ordered)
             {
                 var partial = Read(f, out var settled);
-                if (!settled) continue;
-                anySettled = true;
+                if (!settled) { allSettled = false; continue; }
                 foreach (var kv in partial) map[kv.Key] = kv.Value;
             }
-            // when no file could be read, only the same home's last settled titles may answer
-            // while a snapshot is being rewritten: another home's map would name a chat after
-            // a stranger's — an unsettled read of a home this cache never held is no answer
-            if (!anySettled) return home == slot.Home ? slot.Map : Empty;
+            if (!allSettled)
+            {
+                // The titles of the skipped file are the ones this home had before. Never another home's: they would
+                // name a chat after a stranger's. Not kept as settled, so the file is read again with the next frame.
+                if (home == slot.Home)
+                    foreach (var kv in slot.Map) map.TryAdd(kv.Key, kv.Value);
+                return map;
+            }
             _slots[edition == WorkBuddyEdition.Global ? 1 : 0] = new Slot(stamp, home, map);
             return map;
         }

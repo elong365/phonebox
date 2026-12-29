@@ -68,6 +68,15 @@ public sealed class WorkBuddyDoctorTests : IDisposable
     }
 
     [Fact]
+    public void PortMatchesSkipsAFileWithAPropertyWrittenTwice()
+    {
+        var path = Path.Combine(_dir, "twice.json");
+        File.WriteAllText(path, """{"hooks":{},"hooks":{}}""");
+        Assert.Null(WorkBuddyDoctor.PortMatches(12345, [path]));
+        Assert.True(WorkBuddyDoctor.PortMatches(12345, [path, WriteSettings(12345)]));
+    }
+
+    [Fact]
     public void PortMatchesReturnsNullWhenFileHasNoHooks()
     {
         var path = Path.Combine(_dir, "empty.json");

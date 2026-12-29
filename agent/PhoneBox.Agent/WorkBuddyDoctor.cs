@@ -17,6 +17,23 @@ public static class WorkBuddyDoctor
     /// <summary>Whether the phone-approvals switch is on in the current config.</summary>
     public static bool ApprovalsOn(AgentConfig cfg) => cfg.WorkBuddy.PhoneApprovals;
 
+    private static readonly Lock CacheLock = new();
+    private static (long At, int Port, bool? Matches)? _cached;
+
+    /// <summary><see cref="PortMatches"/> for the "work" feed, which asks every few seconds for each stream: the
+    /// settings files are read at most once every <see cref="WorkBuddyHook.CacheMs"/>.</summary>
+    public static bool? PortMatchesCached(int currentPort)
+    {
+        lock (CacheLock)
+        {
+            var now = Environment.TickCount64;
+            if (_cached is { } c && c.Port == currentPort && now - c.At < WorkBuddyHook.CacheMs) return c.Matches;
+            var matches = PortMatches(currentPort, WorkBuddyHook.SettingsPaths);
+            _cached = (now, currentPort, matches);
+            return matches;
+        }
+    }
+
     /// <summary>
     /// Whether the agent's current port matches the port in every readable settings file's
     /// WorkBuddy permission hook command. Returns true when every readable hook matches,
@@ -52,7 +69,8 @@ public static class WorkBuddyDoctor
                     }
                 }
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
+            // ArgumentException: a property written twice
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException) { }
         }
         // one edition pointing elsewhere means the hook is stale: "does not match", even
         // when another edition is right

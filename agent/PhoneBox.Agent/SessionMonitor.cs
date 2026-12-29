@@ -2018,7 +2018,7 @@ public static class WorkFeed
                 // port: true when a match is found, false when a file was read but none
                 // matched, null when no file could be read (the self-check card shows
                 // unknown, never a false "on").
-                hookPortMatches = currentPort is null ? null : WorkBuddyDoctor.PortMatches(currentPort.Value, WorkBuddyHook.SettingsPaths) },
+                hookPortMatches = currentPort is null ? null : WorkBuddyDoctor.PortMatchesCached(currentPort.Value) },
             progress = Progress(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir,
                 steps: workbuddy is { ProgressDetail: not WorkBuddyProgressDetail.Off }),
             changes = Changes(rows, workbuddy?.ShowProgress == true, workbuddy?.ShareSessionTitles == true, homeDir),

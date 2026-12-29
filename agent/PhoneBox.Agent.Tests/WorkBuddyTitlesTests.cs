@@ -338,6 +338,31 @@ public sealed class WorkBuddyTitlesTests : IDisposable
         Assert.Equal("健康快照的标题", WorkBuddyTitles.For(id, _home));
     }
 
+    /// <summary>One folder's snapshot half-written: its titles stay as they were, next to what the other folder
+    /// says now.</summary>
+    [Fact]
+    public void AHalfWrittenSnapshotKeepsItsOwnTitlesWhileAnotherIsRead()
+    {
+        const string idA = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0021", idB = "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0022";
+        string Write(string folder, string text, long at)
+        {
+            var file = Path.Combine(Directory.CreateDirectory(Path.Combine(_home, ".workbuddy", folder)).FullName, "sidebar-list-snapshot.json");
+            File.WriteAllText(file, text);
+            File.SetLastWriteTimeUtc(file, DateTimeOffset.FromUnixTimeMilliseconds(_now + at).UtcDateTime);
+            return file;
+        }
+        string Items(string id, string title) => JsonSerializer.Serialize(new { version = 3, items = new[] { new { id, title } } });
+        Write("folder-a", Items(idA, "A"), 0);
+        Write("folder-b", Items(idB, "B"), 1);
+        Assert.Equal("A", WorkBuddyTitles.For(idA, _home));
+        Write("folder-a", "{ half", 2);
+        Write("folder-b", Items(idB, "B2"), 3);
+        Assert.Equal("A", WorkBuddyTitles.For(idA, _home));
+        Assert.Equal("B2", WorkBuddyTitles.For(idB, _home));
+        Write("folder-a", Items(idA, "A2"), 4);
+        Assert.Equal("A2", WorkBuddyTitles.For(idA, _home));
+    }
+
     /// <summary>When a snapshot is being rewritten (locked or half-written), the last good
     /// titles from the cache stay until a readable write lands.</summary>
     [Fact]
