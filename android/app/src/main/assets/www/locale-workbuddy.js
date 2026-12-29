@@ -1244,7 +1244,9 @@ window.PhoneBoxLocaleData = Object.assign(pbWorkBuddyMerge(window.PhoneBoxLocale
       "s.workbuddy.preset.watch": "مشاهدة فقط — الجلسات، اليوم، التقدم، الاستخدام",
       "s.workbuddy.preset.approve": "مشاهدة + موافقة — يضيف الموافقات على الهاتف والنماذج",
       "s.workbuddy.preset.everything": "كل شيء — يسأل الهاتف أيضًا، فقط عند غيابك",
-      "s.workbuddy.preset.custom": "مخصص — المفاتيح لم تعد تطابق المستوى"
+      "s.workbuddy.preset.custom": "مخصص — المفاتيح لم تعد تطابق المستوى",
+      "s.workbuddy.formSnippet": "عرض خطاف النموذج",
+      "s.workbuddy.formCheck": "فحص خطاف النموذج"
     }
   },
   "zh-Hant": {
