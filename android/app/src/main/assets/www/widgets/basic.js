@@ -2318,10 +2318,11 @@ W.sessions = {
           const cap = (n, more) => more ? n + '+' : String(n);
           const t0 = today.tasksDone | 0, files = today.files | 0;
           todayCard.replaceChildren(
-            h('div', 'wb-t-head', h('span', 'wb-t-label', 'WorkBuddy · ' + tp('Today')),
-              // the live count is the one figure that moves with the list under it, so it sits in the head next to the
-              // word "working" rather than in the grid: it is a state, not a total of what the day produced
-              today.live > 0 ? h('span', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
+            h('div', 'wb-t-head',
+              h('div', 'wb-t-label', 'WorkBuddy · ' + tp('Today')),
+              // the live count is the one figure that moves with the list under it, so it sits below the label
+              // rather than in the grid: it is a state, not a total of what the day produced
+              today.live > 0 ? h('div', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
             h('div', 'wb-t-grid',
               todayStat(tp('Tasks'), cap(t0, today.capped)),
               todayStat(tp('Files'), cap(files, today.capped)),
@@ -2605,7 +2606,7 @@ W.github = {
       b.addEventListener('click', () => {
         filter = filter === filterKey ? null : filterKey; // a second tap on the selected chip clears the filter
         for (const c of counterRow.children) {
-          const on = c.dataset.filter === filter;
+          const on = c.dataset.filter === filter || (filter === null && c.dataset.filter === 'all');
           c.classList.toggle('on', on);
           c.setAttribute('aria-pressed', String(on));
         }
@@ -2619,7 +2620,21 @@ W.github = {
     const needsMeCounter = chip('w.gh.needsMe', 'needsMe');
     const ciFailedCounter = chip('w.gh.ciFailed', 'ciFailed');
     const mentionsCounter = chip('w.gh.mentions', 'mentions');
-    counterRow.append(toReviewCounter, myPrsCounter, needsMeCounter, ciFailedCounter, mentionsCounter);
+    // "All" chip: resets the filter to show everything. Sits first so it is the leftmost chip.
+    const allChip = h('button', 'gh-counter', h('span', 'gh-c-label', tp('All')));
+    allChip.dataset.filter = 'all';
+    allChip.setAttribute('aria-pressed', 'true'); // starts selected (filter is null = show all)
+    allChip.addEventListener('click', () => {
+      filter = null;
+      for (const c of counterRow.children) {
+        const on = c.dataset.filter === 'all';
+        c.classList.toggle('on', on);
+        c.setAttribute('aria-pressed', String(on));
+      }
+      listsContainer.scrollTop = 0;
+      render();
+    });
+    counterRow.append(allChip, toReviewCounter, myPrsCounter, needsMeCounter, ciFailedCounter, mentionsCounter);
     counterRow.style.display = 'none';
 
     // Container for lists

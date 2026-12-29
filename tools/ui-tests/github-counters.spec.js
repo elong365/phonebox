@@ -250,6 +250,24 @@ test('counters are tappable filter chips', async ({ page }) => {
   await expect(counter).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('the All chip shows everything and resets a filter', async ({ page }) => {
+  await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
+  const all = page.locator('.w-github .gh-counters .gh-counter', { hasText: 'All' });
+  // The All chip sits first and starts selected (filter is null = show all)
+  await expect(all).toBeVisible();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  // A filter chip press deselects All
+  await needsMeCounter(page).click();
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await expect(needsMeCounter(page)).toHaveAttribute('aria-pressed', 'true');
+  // Pressing All restores every section and reselects All
+  await all.click();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(needsMeCounter(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.w-github .gh-pr', { hasText: 'api#409' })).toBeVisible();
+  await expect(reviewRequestsSection(page)).toBeVisible();
+});
+
 test('a chip filters the lists and a second tap clears it', async ({ page }) => {
   await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
   // Click "Needs me": only the CHANGES_REQUESTED PR (acme/cli#53) stays, other sections hide
