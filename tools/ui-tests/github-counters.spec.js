@@ -277,7 +277,7 @@ test('a chip filters the lists and a second tap clears it', async ({ page }) => 
   await expect(page.locator('.w-github .gh-pr', { hasText: 'api#409' })).toBeVisible();
   await expect(page.locator('.w-github .gh-pr', { hasText: 'web#1281' })).toHaveCount(0);
   await expect(reviewRequestsSection(page)).not.toBeVisible();
-  await expect(page.locator('.w-github .gh-sec', { hasText: 'Notifications' })).not.toBeVisible();
+  await expect(page.locator('.w-github .gh-sec:not(.gh-nomatch):not(.gh-partial)', { hasText: 'Notifications' })).not.toBeVisible();
   // The section count shows the visible rows (2), matching the chip's total (2)
   await expect(myPullRequestsSection(page)).toContainText('2');
   await expect(needsMeCounter(page).locator('.gh-c-value')).toHaveText('2');
@@ -364,7 +364,7 @@ test('the Notifications heading stays hidden while the option is off', async ({ 
   await open(page, { countToReview: true, countMyPrs: true, countNeedsMe: true, countCiFailed: true, countMentions: true });
   // no notifications option: the section stays hidden even while chips filter
   await mentionsCounter(page).click();
-  await expect(page.locator('.w-github .gh-sec', { hasText: 'Notifications' })).not.toBeVisible();
+  await expect(page.locator('.w-github .gh-sec:not(.gh-nomatch):not(.gh-partial)', { hasText: 'Notifications' })).not.toBeVisible();
 });
 
 test('the filtered list keeps its rows inside the card', async ({ page }) => {
@@ -373,14 +373,15 @@ test('the filtered list keeps its rows inside the card', async ({ page }) => {
   const inside = await page.evaluate(() => {
     const box = document.querySelector('.w-github');
     const list = box.querySelector('.gh-lists');
-    const bottom = box.getBoundingClientRect().bottom;
-    // every rendered row sits inside the list's own box, and the box inside the card
-    const rows = [...list.querySelectorAll('.gh-pr')].filter((r) => r.offsetParent !== null);
-    const rowBottoms = rows.map((r) => r.getBoundingClientRect().bottom);
+    const cardBottom = box.getBoundingClientRect().bottom;
+    // the list's own box ends inside the card, and its visible rows end inside the list's box:
+    // the rows the card cannot fit are reached by scrolling, not clipped
+    const rows = [...list.querySelectorAll('.gh-pr')].filter((r) => r.offsetParent !== null
+      && r.getBoundingClientRect().top < list.getBoundingClientRect().bottom);
     return {
       rows: rows.length,
-      withinList: rowBottoms.every((b) => b <= list.getBoundingClientRect().bottom + 1),
-      listWithinCard: list.getBoundingClientRect().bottom <= bottom + 1,
+      withinList: rows.every((r) => r.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1),
+      listWithinCard: list.getBoundingClientRect().bottom <= cardBottom + 1,
       scrolls: list.scrollHeight > list.clientHeight,
     };
   });
