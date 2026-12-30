@@ -1163,7 +1163,7 @@ body.e-ink-contrast[data-theme="white"] .wb-light[data-light="needs-you"] { back
    built empty while the switch is off, so it takes no height until the agent sends numbers. */
 .wb-today { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); min-height: 28px; }
 .wb-today:empty { display: none; margin: 0; padding: 0; min-height: 0; }
-.wb-t-head { display: flex; align-items: center; gap: 6px; }
+.wb-t-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .wb-t-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--c, #d97757); white-space: nowrap; }
 .wb-t-live { font-size: 10px; color: #fbbf24; white-space: nowrap; }
 .wb-t-grid { display: flex; flex: 1; gap: 8px; flex-wrap: wrap; }

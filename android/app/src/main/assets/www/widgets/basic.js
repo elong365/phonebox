@@ -2345,10 +2345,11 @@ W.sessions = {
           const cap = (n, more) => more ? n + '+' : String(n);
           const t0 = today.tasksDone | 0, files = today.files | 0;
           todayCard.replaceChildren(
-            h('div', 'wb-t-head', h('span', 'wb-t-label', 'WorkBuddy · ' + tp('Today')),
-              // the live count is the one figure that moves with the list under it, so it sits in the head next to the
-              // word "working" rather than in the grid: it is a state, not a total of what the day produced
-              today.live > 0 ? h('span', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
+            h('div', 'wb-t-head',
+              h('div', 'wb-t-label', 'WorkBuddy · ' + tp('Today')),
+              // the live count is the one figure that moves with the list under it, so it sits below the
+              // label rather than in the grid: it is a state, not a total of what the day produced
+              today.live > 0 ? h('div', 'wb-t-live', tpv('{n} working', { n: today.live | 0 })) : null),
             h('div', 'wb-t-grid',
               todayStat(tp('Tasks'), cap(t0, today.capped)),
               todayStat(tp('Files'), cap(files, today.capped)),
