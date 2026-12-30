@@ -616,7 +616,15 @@ later** does it once the system notices the freeze, which it does when you touch
 cannot, so no plugin runs there and its widget says so; the same goes for an Android 10 phone whose WebView runs in a single
 process (low memory), which the app checks. A **browser panel** and the Settings preview leave it to you: reload
 the tab. Where an engine cannot keep a plugin inside its frame (checked when the panel starts), plugins are off on that device
-too. The agent reads the plugin folders at start, on **Rescan** and when you install, switch or remove a plugin: a file you
+too.
+
+**Safe mode.** If the panel has to be started three times in a row with a plugin still marked as running when the
+previous run ended (a hang, a crashed renderer or a kill counts, however long the plugin had run; a panel put in the
+background does not, and a plugin stopped normally after a minute or more clears the count), it starts once with every plugin off, so the panel itself stays usable while
+you sort the plugin out. Closing and reopening the panel is the way out: that start is clean, so the next one runs
+plugins again. What stops the loop is fixing the plugin in **Settings › General › Plugins** — switching it off,
+removing it, or installing its update; a plugin that was running at two unclean starts in a row stays paused on
+that phone until its files change or it is switched off and on again, as above. The agent reads the plugin folders at start, on **Rescan** and when you install, switch or remove a plugin: a file you
 edit or delete by hand is noticed at the next of those, and until then the copy you approved keeps being served. Install plugins only from people you trust: [PLUGINS-DESIGN.md](PLUGINS-DESIGN.md) says what a plugin can and cannot do,
 and what it could still send off the phone (WebRTC from a frame it adds itself, and DNS and connection hints, are not closed).
 

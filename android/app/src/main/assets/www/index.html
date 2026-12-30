@@ -22,6 +22,8 @@
 <link rel="stylesheet" href="theme-neumorphism.css">
 <link rel="stylesheet" href="theme-depth.css">
 <link rel="stylesheet" href="theme-liquid-glass.css">
+<link rel="stylesheet" href="theme-tiles.css">
+<link rel="stylesheet" href="media-looks.css">
 <link rel="stylesheet" href="theme-liquid-glass-scene.css">
 <link rel="stylesheet" href="theme-liquid-glass-lens.css">
 <link rel="stylesheet" href="e-ink-contrast.css">
@@ -198,12 +200,27 @@
   // visible time for a page that stays unfinished. It is reported at once when the page has finished loading and
   // __pbUp is still false. A slow module graph can still arrive after this fires. The flag turning true means the
   // message is stale, so take it back instead of leaving a working panel reporting a failure for the rest of the session.
-  var bootStart = Date.now(), bootLast = bootStart, bootSeen = 0, triedRecovery = false;
-  function bootCheck() {
-    if (window.__pbUp || window.__pbTooOld) return;
-    var now = Date.now();
-    if (!document.hidden) bootSeen += now - bootLast; // time with the page hidden does not count against the cap
+  var bootStart = Date.now(), bootLast = bootStart, bootSeen = 0, bootHidden = !!document.hidden, triedRecovery = false;
+  function bootSample(now) {
+    if (!bootHidden) bootSeen += now - bootLast; // time with the page hidden does not count against the cap
     bootLast = now;
+    bootHidden = !!document.hidden;
+  }
+  function onBootVisibility() {
+    if (window.__pbUp || window.__pbTooOld) {
+      document.removeEventListener('visibilitychange', onBootVisibility);
+      return;
+    }
+    bootSample(Date.now());
+  }
+  document.addEventListener('visibilitychange', onBootVisibility);
+  function bootCheck() {
+    if (window.__pbUp || window.__pbTooOld) {
+      document.removeEventListener('visibilitychange', onBootVisibility);
+      return;
+    }
+    var now = Date.now();
+    bootSample(now);
     // Slow phones may still be making progress at the first check (#1652).
     if (!document.hidden && !triedRecovery && document.readyState === 'interactive' &&
         now - (window.__pbLastScript || bootStart) >= 8000 &&
@@ -218,6 +235,7 @@
       setTimeout(bootCheck, 2000);
       return;
     }
+    document.removeEventListener('visibilitychange', onBootVisibility);
     try { localStorage.removeItem('pb-texts'); } catch (_) {} // the next start loads every text again (TEXTS below)
     window.__pbFail('the panel did not finish booting in ' + Math.round((now - bootStart) / 1000) + 's\nUA: ' + navigator.userAgent);
     var watch = setInterval(function () {
@@ -442,6 +460,7 @@
     'locale-zz-ring-pages.js',
     'locale-zz-page-animations.js',
     'locale-zz-page-swipe.js',
+    'locale-zz-page-direction.js',
     'locale-zz-card-edit.js',
     'locale-zz-clock-zone.js',
     'locale-zz-todo.js',
@@ -469,6 +488,8 @@
     'locale-zz-approval-scale.js',
     'locale-zz-toast-look.js',
     'locale-zz-clock-layout.js',
+    'locale-zz-media-look.js',
+    'locale-zz-pair-code.js',
     'locale-zz-truenas.js',
     'locale-zz-settings-file.js',
     'locale-zz-usb-reconnect.js',
@@ -502,6 +523,8 @@
     'locale-zz-stock-rotation.js',
     'locale-zz-stock-source.js',
     'locale-zz-liquid-glass.js',
+    'locale-zz-theme-tiles.js',
+    'locale-zz-media-strip.js',
   ];
   var PACKS = {
     tr: 'locale-tr.js', ja: 'locale-ja.js', ko: 'locale-ko.js', id: 'locale-id.js', th: 'locale-th.js',
@@ -606,6 +629,7 @@ document.addEventListener('DOMContentLoaded', function () {
 }, { once: true });
 </script>
 <script defer src="icons.js"></script>
+<script defer src="themes.js"></script>
 <script type="module" src="main.js"></script>
 </body>
 </html>

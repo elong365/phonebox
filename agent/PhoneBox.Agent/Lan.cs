@@ -205,6 +205,9 @@ public static class Lan
         || path == "/api/stocks" || path == "/api/stocks/minutes"
         // opening a pushed entry's own page on the computer: a paired-phone action, checked per widget key
         || path == "/api/open/push"
+        // opening a watchlist symbol's quote page on the computer: a paired-phone action; the address is
+        // one of two fixed pages for a code the widget's own watchlist already carries
+        || path == "/api/open/quote"
         || path == "/api/guba"
         // Home Assistant voice is a paired-phone action. The URL and token stay on this computer; recognized speech
         // is sent as free text to the local Agent and then to this user's Home Assistant conversation API. /api/ha/test

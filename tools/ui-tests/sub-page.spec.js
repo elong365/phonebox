@@ -246,6 +246,21 @@ test('a rule opens the page with its id, while a page number stays a number', as
   await shows(page, 'Page one');
 });
 
+test('a rule for a page that is switched off opens nothing, also when its id is a number', async ({ page }) => {
+  await open(page, { display: { touchGraceSec: 0, minDwellSec: 0, switchCountdownSec: 0 } });
+  await page.evaluate(async () => {
+    const { cfg, buildLayout } = await import('/panel/main.js');
+    cfg.pages = [...cfg.pages.filter((p) => p.id !== '2'), { id: '2', title: 'Off', enabled: false, widgets: [] }];
+    buildLayout();
+  });
+  const ask = (d) => page.evaluate(async (req) => (await import('/panel/main.js')).requestPage(req), { countdown: 0, ...d });
+  await ask({ page: '2', rule: 'r1' });
+  await page.waitForTimeout(600);
+  await shows(page, 'Page one');
+  await ask({ page: '2' }); // a webhook still means the second page
+  await shows(page, 'Page two');
+});
+
 test('many sub pages start folded in the page list, and the choice is remembered', async ({ page }) => {
   const sub = (n) => ({ id: `sub-${n}`, title: `Sub ${n}`, subPage: true, widgets: [] });
   await page.addInitScript((config) => { if (!localStorage.getItem('pb-demo-config')) localStorage.setItem('pb-demo-config', config); },

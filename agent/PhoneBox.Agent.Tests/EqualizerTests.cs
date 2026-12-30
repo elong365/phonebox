@@ -51,7 +51,8 @@ public sealed class EqualizerTests : IDisposable
         {
             Calls.Add("kill " + pid);
             if (LingerMs == 0) SinkUp = false;
-            else Task.Delay(LingerMs).ContinueWith(_ => SinkUp = false);
+            // a thread of its own: on a busy machine a pool thread can come later than the agent waits for the chain
+            else new Thread(() => { Thread.Sleep(LingerMs); SinkUp = false; }) { IsBackground = true }.Start();
         }
     }
 

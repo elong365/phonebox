@@ -1,4 +1,4 @@
-import { $, API, I18n, LOCALE, PANEL_HEADERS, ago, api, h, haptic, highContrast, icon, safeFetch, sizeCanvas, store, t, tick, toast, tp } from '../main.js';
+import { $, API, I18n, LOCALE, PANEL_HEADERS, ago, api, h, haptic, highContrast, icon, openOnPc, safeFetch, sizeCanvas, store, t, tick, toast, tp } from '../main.js';
 import { W } from '../registry.js';
 import { cached, cachedDaily, cachedText, changeColor, dailyFresh, every, fmtNum, fresh, lines, pctSpan, sparkLine } from './helpers.js';
 
@@ -865,9 +865,20 @@ W.stocks = {
             name.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0';
             const pct = h('span', 'fx-p', quotePercent(q.changePct));
             pct.style.cssText = 'font-weight:600;min-width:56px;text-align:right';
-            const row = h('div', 'fx-i', name, h('span', 'fx-v', money(q)), pct,
+            // with "open on the computer" on, the row is a button that opens the symbol's own quote
+            // page on the PC; the agent resolves the code to one of its two fixed pages, so the tap
+            // never forms an address here
+            const tap = o.open === true;
+            const row = h(tap ? 'button' : 'div', 'fx-i', name,
+              h('span', 'fx-v', money(q)), pct,
               h('span', 'fx-c', (q.change > 0 ? '+' : '') + (q.change || 0).toFixed(2)), h('span', 'fx-t', quoteTime(q)));
+            if (tap) row.type = 'button';
             row.style.color = col;
+            if (tap) row.onclick = () => {
+              haptic();
+              openOnPc('/open/quote?symbol=' + encodeURIComponent(q.code))
+                .catch((e) => toast(e && e.message ? e.message : t('panel.pcNoAnswer'), 'err'));
+            };
             els.push(row);
           }
         }

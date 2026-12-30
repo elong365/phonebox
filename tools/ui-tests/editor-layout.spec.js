@@ -168,6 +168,36 @@ test('the list, a drop on the canvas and the inspector work in the new layout', 
   expect(inspector.right).toBeLessThanOrEqual(list.left + 1);
 });
 
+test('a drop tries every origin covering the cell before shrinking the widget (#1681 follow-up)', async ({ page }) => {
+  await open(page, { height: 1500 });
+  const result = await page.evaluate(() => {
+    const at = (o) => ({ x: o.x, y: o.y, w: o.w, h: o.h });
+    // a 3x2 widget dropped on (5,2): the preferred origin (5,2) is blocked by the 1x2 widget at (6,2), and
+    // so are (4,2), (5,1) and (4,1); (3,2) is the nearest covering origin that is free
+    const page1 = { widgets: [{ x: 6, y: 2, w: 1, h: 2 }] };
+    const moved = spotAt(page1, 5, 2, 3, 2, 3, 2, 12, 6, at);
+    // every covering origin blocked: still null, at full size and shrunk alike (minima are the size here)
+    const page2 = { widgets: [{ x: 3, y: 1, w: 5, h: 3 }] };
+    const none = spotAt(page2, 5, 2, 3, 2, 3, 2, 12, 6, at);
+    return { moved, none };
+  });
+  expect(result.moved).toEqual({ x: 3, y: 2, w: 3, h: 2 });
+  expect(result.none).toBeNull();
+});
+
+test('while a search is typed the list stays in ranked order instead of being regrouped by category (#1681)', async ({ page }) => {
+  await open(page, { height: 1500 });
+  const types = () => page.locator('#palette .pal').evaluateAll((els) => els.map((e) => e.dataset.type));
+  await page.locator('#palSearch').fill('battery');
+  // ranked: Battery care (Computer), Battery & power (Personal), Device batteries (Computer) — regrouping by
+  // category would pull Device batteries up into the Computer group ahead of Battery & power
+  await expect.poll(async () => (await types()).slice(0, 3)).toEqual(['chargecare', 'battery', 'batteries']);
+  await expect(page.locator('#palette .pal-cat')).toHaveCount(0);
+  // clearing the query brings the category groups (and their headers) back
+  await page.locator('#palSearch').fill('');
+  await expect(page.locator('#palette .pal-cat').first()).toBeVisible();
+});
+
 test('in a narrow window the editor is one column in the order canvas, inspector, list, with no sideways scroll', async ({ page }) => {
   await open(page, { n: 12, width: 800, height: 900 });
   const [canvas, inspector, list, head] = [await box(page, '#canvas'), await box(page, '#inspector'), await box(page, '#palCard'), await box(page, '#peHead')];
@@ -191,4 +221,17 @@ test('the new strings are translated and the page tabs box has a name', async ({
   await open(page, { language: 'ar' });
   await expect(page.locator('#pageSettingsBtn')).toHaveText('إعدادات الصفحة');
   await expect(page.locator('#pageSettingsBtn')).toHaveAttribute('title', /\S/);
+});
+
+test('page tabs keep their scroll position across another section and a rebuild (#1725 follow-up)', async ({ page }) => {
+  await open(page, { n: 24, height: 700 });
+  const boxEl = page.locator('#pageTabs .ptab-list');
+  await expect(boxEl).toBeVisible();
+  const scrolled = await boxEl.evaluate((el) => { el.scrollTop = 180; el.dispatchEvent(new Event('scroll')); return el.scrollTop; });
+  expect(scrolled).toBeGreaterThan(0);
+  // switching to another section hides #pages; rebuilding the list there must not lose the saved scroll position
+  await page.evaluate(() => { location.hash = '#general'; route(); renderPages(); });
+  await page.evaluate(() => { location.hash = '#pages'; route(); });
+  await expect(boxEl).toBeVisible();
+  expect(await boxEl.evaluate((el) => el.scrollTop)).toBe(scrolled);
 });

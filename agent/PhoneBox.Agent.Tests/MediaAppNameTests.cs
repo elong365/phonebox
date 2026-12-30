@@ -7,6 +7,11 @@ public sealed class MediaAppNameTests
 {
     [Theory]
     [InlineData("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "Apple Music")]
+    [InlineData("AMAZONMOBILELLC.AMAZONMUSIC", "Amazon Music")] // #2763
+    [InlineData("AmazonMobileLLC.AmazonMusic_kc6t79cpj4tp0!AmazonMobileLLC.AmazonMusic", "Amazon Music")]
+    [InlineData("Amazon Music.exe", "Amazon Music")]
+    [InlineData("Amazon Music Converter", "Amazon Music Converter")] // another app
+    [InlineData("AmazonMusicConverter.exe", "AmazonMusicConverter")]
     [InlineData("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Spotify")]
     [InlineData("Chrome", "Chrome")]
     [InlineData("Claude_pzs8sxrjxfjjc", "Claude")]
@@ -22,4 +27,12 @@ public sealed class MediaAppNameTests
     [InlineData("citizen", "citizen")]
     public void KnownPlayersGetTheirNameAndOthersTheirId(string id, string expected)
         => Assert.Equal(expected, MediaAppName.Friendly(id));
+
+    [Fact] // #2763
+    public void ANameSavedBeforeThePlayerGotAFriendlyOneStillCounts()
+    {
+        const string id = "AmazonMobileLLC.AmazonMusic_kc6t79cpj4tp0!AmazonMobileLLC.AmazonMusic";
+        var only = new MediaAppsConfig { Mode = MediaAppsConfig.Only, Apps = ["AMAZONMOBILELLC.AMAZONMUSIC"] };
+        Assert.True(MediaApps.Counts(only, [id, MediaAppName.Friendly(id), MediaAppName.Plain(id)]));
+    }
 }

@@ -264,6 +264,28 @@ public sealed class StockIntegrationTests : IDisposable
     [InlineData("sh000001", null)]
     public void AYahooSymbolIsTheSameListing(string code, string? symbol) => Assert.Equal(symbol, StockService.YahooSymbol(code));
 
+    [Theory]
+    [InlineData("usAAPL", "https://finance.yahoo.com/quote/AAPL/")]
+    [InlineData("hk00700", "https://finance.yahoo.com/quote/0700.HK/")]
+    [InlineData("kr005930", "https://finance.yahoo.com/quote/005930.KS/")]
+    [InlineData("sh000001", "https://gu.qq.com/sh000001")] // Yahoo has no A-share page; Tencent's does
+    [InlineData("hk80700", "https://gu.qq.com/hk80700")]   // and none for the five-digit HK counter
+    [InlineData("not-a-code", null)]                       // a code that is not a watchlist code opens nothing
+    public void AQuotePageIsOneOfTwoFixedPages(string code, string? page) => Assert.Equal(page, StockService.QuotePage(code)?.AbsoluteUri);
+
+    /// <summary>The opener may only open pages for codes the saved watchlist carries, normalized on
+    /// both sides: a validly shaped symbol that is not watched is refused like a malformed one.</summary>
+    [Fact]
+    public void AQuoteOpensOnlyForWatchedCodes()
+    {
+        var store = new ConfigStore(Path.Combine(_root, "quote.json"));
+        Assert.Null(store.Save("""{"stocks":["tw2330"," sh000001 "],"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"w","type":"stocks","options":{"open":true}}]}]}"""));
+        Assert.True(StockService.InWatchlist(store, "tw2330"));
+        Assert.True(StockService.InWatchlist(store, " SH000001 ")); // normalized on both sides
+        Assert.False(StockService.InWatchlist(store, "usAAPL"));   // valid shape, not watched
+        Assert.False(StockService.InWatchlist(store, "not-a-code"));
+    }
+
     [Fact]
     public async Task AnotherSourceDoesNotGetTheFirstOnesChart()
     {

@@ -79,6 +79,22 @@ public sealed class AppConsoleTests : IDisposable
         Assert.Equal(["scan:ctrl+s", "scan:ctrl+shift+s"], _sent);
     }
 
+    // #1700 follow-up: a gameMode that is not a JSON boolean must not fail the whole settings load;
+    // the opt-in converter reads it as off and the rest of the config (the profiles) still loads.
+    [Theory]
+    [InlineData("1")]
+    [InlineData("\"yes\"")]
+    [InlineData("null")]
+    public void ANonBooleanGameModeReadsAsOffAndKeepsTheProfiles(string gameMode)
+    {
+        File.WriteAllText(_path, $$"""
+            { "console": { "profiles": {{Profiles}}, "gameMode": {{gameMode}} } }
+            """);
+        var console = new ConfigStore(_path).Get().Console;
+        Assert.False(console.GameMode);
+        Assert.Single(console.Profiles);
+    }
+
     [Fact]
     public async Task NothingIsSentWithoutAWidgetThatAllowsIt()
     {

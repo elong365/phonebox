@@ -25,6 +25,7 @@ import android.os.Bundle
 import android.os.Build
 import android.os.VibrationEffect
 import android.provider.AlarmClock
+import android.provider.Settings
 import android.os.Vibrator
 import android.text.format.DateFormat
 import android.util.Log
@@ -83,6 +84,7 @@ class MainActivity : Activity(), SensorEventListener {
         val panelAccessibility: Int,
     )
     private var fullscreenView: FullscreenView? = null
+    private var orientationMode: String? = null
     private val panelLanguageTag = Regex("auto|[a-z]{2}(-[A-Za-z]{2,4})?")
     // owner (GitHub's user and organization names) / repository
     private val gitHubRepo = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
@@ -1486,6 +1488,7 @@ class MainActivity : Activity(), SensorEventListener {
         if (pinOnResume && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) pinAgain()
         standbyHandler.removeCallbacks(headsetCheck) // the page has the link again (syncBluetoothMic)
         AppUpdate.onPanelResumed() // back from the installer's dialog (#1274)
+        orientationMode?.let(::applyOrientation)
         if (standbyMode != "off") {
             standbyHandler.removeCallbacks(standbyTick)
             standbyHandler.post(standbyTick)
@@ -2383,21 +2386,15 @@ class MainActivity : Activity(), SensorEventListener {
         fun wakePc(key: String, id: String): Boolean = ok(key) && link.wake(id)
 
         /**
-         * "landscape" (default), "portrait" or "auto" (follow the phone). The USER_ variants turn with the sensor only
-         * while the phone's own auto-rotate is on: a phone with rotation locked keeps its lock, and the setting is
-         * left as the owner set it (#1966).
+         * "landscape" (default), "portrait" or "auto" (follow the phone). When the phone's own auto-rotate is off,
+         * use fixed PORTRAIT / LANDSCAPE / UNSPECIFIED rather than the USER_* variants: some older OEM builds (such
+         * as Samsung Android 5.1) treat USER_* orientation requests as a reason to flip accelerometer_rotation back
+         * on (#1966, #2807).
          */
         @JavascriptInterface
         fun setOrientation(key: String, mode: String) {
             if (!ok(key)) return
-            runOnUiThread {
-                val want = when (mode) {
-                    "portrait" -> ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
-                    "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-                    else -> ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
-                }
-                if (requestedOrientation != want) requestedOrientation = want
-            }
+            runOnUiThread { applyOrientation(mode) }
         }
 
         /** Open an app's call screen when it rings while the panel is in front (Settings › Kiosk, #2112). */
@@ -2672,7 +2669,23 @@ class MainActivity : Activity(), SensorEventListener {
         fun fromPlay(key: String): Boolean = ok(key) && BuildConfig.FROM_PLAY
     }
 
+    internal fun applyOrientation(mode: String) {
+        orientationMode = mode
+        val autoRotate = try {
+            Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) != 0
+        } catch (_: Throwable) {
+            false
+        }
+        val want = orientationFor(mode, autoRotate)
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
     companion object {
+        internal fun orientationFor(mode: String, autoRotate: Boolean): Int = when (mode) {
+            "portrait" -> if (autoRotate) ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "auto" -> if (autoRotate) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            else -> if (autoRotate) ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
         /** The panel is in front (resumed): an app's call screen may be opened over it ([CallScreen]). */
         @Volatile @JvmStatic var panelInFront = false
         private const val ASSET_HOST = "appassets.androidplatform.net"

@@ -19,13 +19,14 @@ function grids() {
 function frame() {
   raf = 0;
   if (!pager) return;
-  const w = pager.clientWidth || 1, x = pager.scrollLeft;
+  const down = document.body.classList.contains('pages-vertical');
+  const w = (down ? pager.clientHeight : pager.clientWidth) || 1, x = down ? pager.scrollTop : pager.scrollLeft;
   const still = (reduce && reduce.matches) || document.body.classList.contains('e-ink');
   for (const [page, grid] of grids()) {
     // 0 for the page on screen, 1 for a page a whole screen away; eased, so the step back is quick at first. Only a
     // page partly in view is scaled, so one out of sight (a new page whose widgets measure themselves, say) always
     // has its real size. A page stays scaled while the finger rests mid-swipe; once the pager snaps, none is in part.
-    const a = Math.min(1, Math.abs((page.offsetLeft - x) / w));
+    const a = Math.min(1, Math.abs(((down ? page.offsetTop : page.offsetLeft) - x) / w));
     const t = still || a < 0.002 || a > 0.998 ? '' : `scale(${(1 - 0.065 * a * (2 - a)).toFixed(4)})`;
     if (grid.style.transform !== t) grid.style.transform = t;
     const hint = moving && a < 1 ? 'transform' : '';

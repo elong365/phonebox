@@ -178,3 +178,40 @@ test('the stocks charts rotate only when the widget asks for it, and the lock ho
   await page.clock.fastForward(6_000);
   await expect(page.locator('.w-stocks .sc-name').first()).toHaveText(held || '');
 });
+
+test('a stocks row opens the symbol’s page on the computer when the option is on', async ({ page }) => {
+  await page.addInitScript(() => {
+    const config = JSON.stringify({
+      display: { language: 'en' }, night: { enabled: false }, rules: [], shortcuts: [],
+      pages: [{ id: 'markets', title: 'Markets', widgets: [
+        { id: 'list', type: 'stocks', x: 0, y: 0, w: 4, h: 3, options: { open: true } },
+        { id: 'plain', type: 'stocks', x: 0, y: 3, w: 4, h: 3 },
+      ] }],
+    });
+    localStorage.setItem('cfg', config);
+    localStorage.setItem('pb-demo-config', config);
+  });
+  // The page calls the global fetch at call time, so an init-script stub sees the tap's request
+  // without relying on request interception.
+  await page.goto('/panel/');
+  // The demo site answers every /api/ URL in its own fetch wrapper, so the tap's request is watched
+  // by wrapping window.fetch after load — the wrapper openOnPc calls at call time.
+  await page.evaluate(() => {
+    const of = window.fetch;
+    window.__opened = null;
+    window.fetch = (input, ...rest) => {
+      const url = String(typeof input === 'string' ? input : input.url);
+      if (url.includes('/open/quote')) {
+        window.__opened = new URL(url, location.href).searchParams.get('symbol');
+        return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+      return of(input, ...rest);
+    };
+  });
+  const lists = page.locator('.fx-list');
+  // the widget with the option draws its rows as buttons; the one without keeps plain rows
+  await expect(lists.first().locator('button.fx-i').first()).toBeVisible();
+  await expect(lists.last().locator('button.fx-i')).toHaveCount(0);
+  await lists.first().locator('button.fx-i').first().click();
+  await expect.poll(() => page.evaluate(() => window.__opened)).toBeTruthy();
+});

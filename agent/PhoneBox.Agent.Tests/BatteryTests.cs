@@ -7,6 +7,41 @@ public class BatteryTests
     public void ActiveBatteryRefreshBalancesResponsivenessAndReceiverWakeups()
         => Assert.InRange(BatteryMonitor.ActiveRefreshIntervalMs, 15_000, 20_000);
 
+    // #2025 follow-up: a receiver the direct reader asked can also be the device UPower reports; the widget must
+    // show it once. The readings share no key, so the merge matches on name and kind, one UPower row to one receiver.
+    [Fact]
+    public void AReceiverUPowerAlreadyReportsIsShownOnce()
+    {
+        var upower = new[] { new DeviceBattery("VXE R1", 88, "mouse", false), new DeviceBattery("This laptop", 57, "laptop", true) };
+        var receivers = new[] { new DeviceBattery("vxe r1", 90, "mouse", null), new DeviceBattery("AULA F75", 70, "keyboard", null) };
+
+        Assert.Equal(
+            [upower[0], upower[1], receivers[1]],
+            BatteryMonitor.MergeLinuxReadings(upower, receivers));
+    }
+
+    [Fact]
+    public void TwoReceiversOfOneModelKeepBothRowsWhenUPowerHasOne()
+    {
+        var upower = new[] { new DeviceBattery("VXE R1", 88, "mouse", false) };
+        var receivers = new[] { new DeviceBattery("VXE R1", 90, "mouse", null), new DeviceBattery("VXE R1", 40, "mouse", null) };
+
+        Assert.Equal(
+            [upower[0], receivers[1]],
+            BatteryMonitor.MergeLinuxReadings(upower, receivers));
+    }
+
+    [Fact]
+    public void ASameNameWithAnotherKindIsNotTheSameDevice()
+    {
+        var upower = new[] { new DeviceBattery("VXE R1", 88, "keyboard", null) };
+        var receivers = new[] { new DeviceBattery("VXE R1", 90, "mouse", null) };
+
+        Assert.Equal(
+            [upower[0], receivers[0]],
+            BatteryMonitor.MergeLinuxReadings(upower, receivers));
+    }
+
     [Fact]
     public void MacBatteriesStayAtOnceAMinuteBecauseSystemProfilerIsSlow()
     {

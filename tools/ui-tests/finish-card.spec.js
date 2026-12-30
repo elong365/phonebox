@@ -40,6 +40,7 @@ test('the banner stays the default: a finished session shows the toast and no ca
 test('Full-screen card shows a finished session in place of the banner, for the chosen time', async ({ page }) => {
   await page.clock.install();
   await load(page, { finishStyle: 'card', finishToastSec: 5 });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 10_000)); // otherwise it also goes on by itself, too far on a slow machine
   await run(page, ['busy', 'idle']);
   expect(await cardUp(page)).toBe(true);
   expect(await toastOn(page), 'EXPECTED: the card takes the banner\'s place').toBe(false);

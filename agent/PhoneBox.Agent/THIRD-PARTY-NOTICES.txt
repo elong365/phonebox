@@ -297,3 +297,10 @@ MIT License, Copyright (c) 2026 VedSoni-dev
 OpenCC (the Simplified → Traditional character table in Chinese.cs is generated from its STCharacters and TWVariants)
 https://github.com/BYVoid/OpenCC
 Apache License, Version 2.0 (the same terms as in the SQLitePCLRaw entry above)
+
+--------------------------------------------------------------------------------
+
+DashHub (the Tiles theme: its colour sums in theme-engine.js and its shapes in theme-tiles.css, and the player looks in media-looks.css, are adapted from it)
+https://github.com/alexistb2904/DashHub
+MIT License, Copyright (c) 2026 Alexis Thierry-Bellefond
+(the same MIT terms as in the NAudio entry above)

@@ -1,0 +1,88 @@
+/* The looks of the Now playing widget (its Look option) that draw an object around the cover. "Cover behind everything" and
+   "One row" are in style.css. Adapted from an MIT-licensed stylesheet: THIRD-PARTY-NOTICES.txt. They keep the widget's own
+   layout and only shape .art-wrap; the parts inside it are percentages of it, so every size follows. Targets Chromium 80;
+   without container units the sizes come from the viewport, as in style.css. */
+
+/* the cover's box takes the object's shape */
+.w.media-object .art-wrap { overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.w.media-object .art-wrap::before,
+.w.media-object .art-wrap::after { content: ""; position: absolute; pointer-events: none; }
+/* the .w: the Terminal, Depth and Liquid Glass themes dress the cover's box as well, Terminal with a green sheet over it */
+.w.media-object .art-wrap { border: 0; }
+.w.media-object .art-wrap::after { top: auto; right: auto; background: none; mix-blend-mode: normal; }
+html[data-theme="terminal"] .w.media-object .art-wrap img { filter: grayscale(1) contrast(1.3) brightness(.7) sepia(1) hue-rotate(65deg) saturate(5); }
+.w.media-object .art-ph { background: linear-gradient(135deg, rgba(var(--ambient), .55), rgba(var(--ambient), .2)), #23252a; }
+
+/* a record: the cover is its label side and turns while the song plays */
+.w.media-look-vinyl .art-wrap,
+.w.media-look-vinyl .art-wrap img,
+.w.media-look-vinyl .art-ph { border-radius: 50%; }
+.w.media-look-vinyl .art-wrap { box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+/* 30 small steps a second look the same as a smooth turn, and the graphics chip rests in between */
+.w.media-look-vinyl .art-wrap img { animation: media-turn 14s steps(420) infinite paused; }
+.w.media-look-vinyl .art-wrap::after {
+  top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #0b0d10 5%, rgba(255, 255, 255, .55) 6% 7%, transparent 8%),
+    repeating-radial-gradient(circle closest-side, transparent 0 5px, rgba(255, 255, 255, .07) 5px 6px);
+}
+@keyframes media-turn { to { transform: rotate(360deg); } }
+
+/* a ring around the cover shows how far the song is; --at (0 to 1) comes from the widget */
+.w.media-look-ring .art-wrap,
+.w.media-look-ring .art-wrap img,
+.w.media-look-ring .art-ph { border-radius: 50%; }
+.w.media-look-ring .art-wrap img,
+.w.media-look-ring .art-ph { top: 8%; right: 8%; bottom: 8%; left: 8%; width: 84%; height: 84%; }
+.w.media-look-ring .art-wrap::before {
+  top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--at, 0) * 360deg), var(--line) 0);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 91%, #000 92%); mask: radial-gradient(circle closest-side, transparent 91%, #000 92%);
+}
+/* no position from the player: evenly dotted, neither an empty song nor a full one */
+.w.media-look-ring.no-position .art-wrap::before { background: repeating-conic-gradient(var(--muted) 0 4deg, transparent 4deg 15deg); }
+
+/* a cassette: the cover is its label, and the tape moves from the left reel to the right one with the song */
+.w.media-look-cassette .art-wrap {
+  height: min(58cqh, 23cqw); aspect-ratio: 1.6; overflow: hidden; border-radius: 8px;
+  background: #29262d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.w.media-look-cassette .art-wrap img,
+.w.media-look-cassette .art-ph { top: 8%; right: auto; bottom: auto; left: 6%; width: 88%; height: 66%; border-radius: 4px; }
+.w.media-look-cassette .art-ph { font-size: 0; }
+.w.media-look-cassette .art-wrap::after {
+  bottom: 0; left: 20%; width: 60%; height: 18%; background: rgba(255, 255, 255, .12);
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+}
+.m-tape { display: none; }
+.w.media-look-cassette .m-tape { display: block; position: absolute; top: 26%; left: 20%; width: 60%; height: 34%; overflow: hidden; border-radius: 99px; background: #0f0e11; }
+/* the window is 2.82 times as wide as it is high */
+.m-tape i { position: absolute; top: 16%; left: 7%; width: 24.1%; height: 68%; animation: media-turn 5s steps(75) infinite paused; }
+.m-tape i + i { left: 68.9%; }
+.m-tape i::before,
+.m-tape i::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; }
+.m-tape i::before { background: #5b4034; transform: scale(calc(2 - var(--at, 0))); }
+.m-tape i + i::before { transform: scale(calc(1 + var(--at, 0))); }
+.m-tape i::after { background: radial-gradient(circle closest-side, #0f0e11 48%, transparent 50%), repeating-conic-gradient(#f2eee6 0 24deg, #a39c92 24deg 60deg); }
+
+/* no aspect-ratio: the same shape from the width (see .art-wrap in style.css) */
+@supports not (aspect-ratio: 1) { .w.media-look-cassette .art-wrap { width: calc(min(58cqh, 23cqw) * 1.6); } }
+@supports not (height: 1cqh) { .w.media-look-cassette .art-wrap { width: calc(clamp(56px, 20vh, 160px) * 1.6); } }
+
+/* turning only while the song plays and the widget can be seen (.in-view: basic.js) */
+.w.media-look-vinyl.playing.in-view .art-wrap img,
+.w.media-look-cassette.playing.in-view .m-tape i { animation-play-state: running; }
+body.night .w.media-object .art-wrap img:not(._),
+body.night .w.media-object .m-tape i:not(._) { animation-play-state: paused; }
+
+/* upright cards: the object above the text, as large as fits */
+@container (min-height: 280px) and (max-aspect-ratio: 9 / 10) {
+  .w.media-object .m-top { flex-direction: column; justify-content: center; align-items: flex-start; }
+  .w.media-object .m-text { flex: 0 0 auto; width: 100%; }
+  .w.media-object .art-wrap { align-self: center; height: min(38cqh, 80cqw); }
+  .w.media-object .m-title { font-size: clamp(13px, 8.5cqw, 26px); }
+  .w.media-object .m-artist { font-size: clamp(11px, 6.5cqw, 17px); }
+  .w.media-look-cassette .art-wrap { height: min(38cqh, 52cqw); }
+}
+
+@media (prefers-reduced-motion: reduce) { .w.media-look-vinyl .art-wrap img, .m-tape i { animation: none; } }

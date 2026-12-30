@@ -1,4 +1,5 @@
 """Validate the source metadata and catalog shipped in every release."""
+from html.parser import HTMLParser
 import json,re,pathlib,sys,xml.etree.ElementTree as ET
 sys.dont_write_bytecode=True
 import widget_catalog
@@ -136,4 +137,42 @@ def check_languages():
     print(f'PASS: {len(codes)} interface variants; Android, Windows, and README language lists and native placeholders')
 
 
+def check_themes():
+    www = root / 'android/app/src/main/assets/www'
+    text = (www / 'themes.js').read_text(encoding='utf-8')
+    themes = json.loads(text[text.index('[', text.index('window.PhoneBoxThemes = ')):text.rindex(']') + 1])
+    ids = [t['id'] for t in themes]
+    assert ids[0] == 'default' and len(set(ids)) == len(ids), ids
+    for theme in themes:
+        assert not theme.keys() - {'id', 'label', 'css', 'accent', 'base', 'lightSide', 'pagerFadeMs'}, theme
+        assert theme.get('base', 'default') in ids, theme
+    # every theme's style sheets are linked in the panel, and every theme style sheet belongs to a theme
+    css = [file for theme in themes for file in theme.get('css', [])]
+    class Page(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.css = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == 'link' and attrs.get('rel') == 'stylesheet':
+                self.css.append(attrs.get('href') or '')
+
+    page = Page()
+    page.feed((www / 'index.html').read_text(encoding='utf-8'))
+    linked = [href for href in page.css if re.fullmatch(r'theme-[\w-]+\.css', href)]
+    assert sorted(css) == sorted(linked) == sorted(p.name for p in www.glob('theme-*.css')), (css, linked)
+    # and every theme has an English name, in i18n.js or in a pack (tools/ui-tests/i18n.spec.js holds the other languages to it)
+    english = re.search(r'^    en: \{\n(.*?)^    [\w\'-]+: \{\n', (www / 'i18n.js').read_text(encoding='utf-8'), re.M | re.S)[1]
+    names = set(re.findall(r"^\s*'([\w.\-]+)': '[^']", english, re.M))
+    for pack in www.glob('locale-*.js'):
+        text = pack.read_text(encoding='utf-8')
+        data = json.loads(text[text.index('{', text.index('{', text.index('window.PhoneBoxLocaleData = ')) + 1):text.rindex('}') + 1])
+        names.update(key for key, name in data.get('en', {}).get('strings', {}).items() if name)
+    for theme in themes:
+        assert theme['label'] in names, theme
+    print(f'PASS: {len(themes)} themes with their style sheets and names')
+
+
 check_languages()
+check_themes()

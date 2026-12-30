@@ -9,6 +9,15 @@ public class CatalogTests
     private static string? Type(JsonElement entry) => entry.GetProperty("type").GetString();
 
     [Fact]
+    public void TheThemesAreThoseOfThePanelsList()
+    {
+        Assert.Equal("default", Catalog.Themes[0]);
+        Assert.Contains("paper", Catalog.Themes);
+        Assert.DoesNotContain("system", Catalog.Themes); // a choice in Settings, not a theme
+        Assert.Equal(Catalog.Themes.Count, Catalog.Themes.Distinct().Count());
+    }
+
+    [Fact]
     public void AFoldersEntriesTakeTheirPlacesInTheIndexAsWritten()
     {
         // one folder holds a family: its entries need not be next to each other, nor in the folder's order

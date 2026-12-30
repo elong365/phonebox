@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 // A widget folder's styles (widgets/<folder>/widget.css) load after style.css, where they used to be in the middle of it
 // (#2261). They must win and lose against the same rules as before: each theme is drawn once as shipped and once with the
 // rules put back where they were, and every computed style has to match.
-const THEMES = ['default', 'amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'neumorphism', 'depth', 'liquid-glass', 'umber', 'slate', 'paper'];
+const THEMES = ['default', 'amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'neumorphism', 'depth', 'liquid-glass', 'umber', 'slate', 'paper', 'tiles'];
 const NEXT_RULE = '/* dictation: a big microphone button'; // what followed the Numpad's rules in style.css
 
 async function styles(page, theme) {
@@ -17,6 +17,7 @@ async function styles(page, theme) {
   await page.reload();
   await expect(page.locator('.w.np')).toHaveCount(2);
   await expect(page.locator(`body[data-theme="${theme}"], body[data-palette="${theme}"]`)).toHaveCount(1); // a quiet theme is a palette of another
+  if (theme === 'liquid-glass') await expect(page.locator('#pager > .page').first()).toHaveClass(/lg-lens-on/); // the lens takes over the cards' fill a moment later
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
   const read = () => page.evaluate(() => [...document.querySelectorAll('.w.np, .w.np *')].flatMap((el) => [null, '::before', '::after'].map((pseudo) => {
     const s = getComputedStyle(el, pseudo);

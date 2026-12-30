@@ -1422,7 +1422,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="system" data-i18n="lang.auto">Follow system</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option><option value="instrument" data-i18n="s.display.theme.instrument">Instrument</option><option value="terminal" data-i18n="s.display.theme.terminal">Terminal</option><option value="neumorphism" data-i18n="s.display.theme.neumorphism">Neumorphism</option><option value="depth" data-i18n="s.display.theme.depth">Depth</option><option value="liquid-glass" data-i18n="s.display.theme.liquidGlass">Liquid Glass</option><option value="umber" data-i18n="s.display.theme.umber">Umber</option><option value="slate" data-i18n="s.display.theme.slate">Slate</option><option value="paper" data-i18n="s.display.theme.paper">Paper</option></select></div>
+            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="system" data-i18n="lang.auto">Follow system</option></select></div>
+          <div class="field" id="themeModeField" style="margin:0"><label for="themeMode" data-i18n="s.display.themeMode">Light or dark</label>
+            <select id="themeMode" data-bind="display.themeMode"><option value="dark" data-i18n="s.colorScheme.dark">Dark</option><option value="light" data-i18n="s.colorScheme.light">Light</option><option value="system" data-i18n="lang.auto">Follow system</option><option value="sun" data-i18n="s.display.themeMode.sun">Light while the sun is up (weather location)</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.font">Font</label>
             <select data-bind="display.fontStyle"><option value="system" data-i18n="s.display.font.system">System</option><option value="rounded" data-i18n="s.display.font.rounded">Rounded</option><option value="serif" data-i18n="s.display.font.serif">Serif</option><option value="mono" data-i18n="s.display.font.mono">Mono</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
@@ -1564,9 +1566,12 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <span class="hint" data-i18n="s.display.pageBarHint">The page bar shows each page's icon and name; tap one to go there. Always shown, it takes a strip of the screen and the pages get a little smaller.</span>
         <label class="check"><input type="checkbox" data-bind="display.ringPages"> <span data-i18n="s.display.ringPages">Pages in a ring: past the last page, the first one comes in as you swipe</span></label>
         <label class="check"><input type="checkbox" data-bind="display.vibratePageWrap"> <span data-i18n="s.display.vibratePageWrap">Vibrate on page wrap: swiping from the last page to the first, and back</span></label>
+        <div class="field" style="margin:10px 0 0"><label for="displayPageDirection" data-i18n="s.display.pageDirection">Direction of the pages</label>
+          <select id="displayPageDirection" aria-describedby="displayPageDirectionHint" data-bind="display.pageDirection"><option value="sideways" data-i18n="s.display.pageDirection.sideways">Side by side</option><option value="vertical" data-i18n="s.display.pageDirection.vertical">Up and down</option></select>
+          <span class="hint" id="displayPageDirectionHint" data-i18n="s.display.pageDirectionHint">Up and down: the pages lie one below the other. A list under the finger scrolls first.</span></div>
         <div class="field" style="margin:10px 0 0"><label for="displayPageSwipe" data-i18n="s.display.pageSwipe">Swipe to turn the page</label>
           <select id="displayPageSwipe" data-bind="display.pageSwipe"><option value="off" data-i18n="s.display.pageSwipe.off">Off</option><option value="short" data-i18n="s.display.pageSwipe.short">Short</option><option value="normal" data-i18n="s.display.pageSwipe.normal">Normal</option><option value="long" data-i18n="s.display.pageSwipe.long">Long</option></select>
-          <span class="hint" data-i18n="s.display.pageSwipeHint">How far a finger slides sideways before the page starts to turn. Short and Long wait for a longer slide than Normal, so a tap whose finger slips stays a tap. Off: only the dots, the page bar and the volume keys turn the page.</span></div>
+          <span class="hint" data-i18n="s.display.pageSwipeHint">How far a finger slides before the page starts to turn. Short and Long wait for a longer slide than Normal, so a tap whose finger slips stays a tap. Off: only the dots, the page bar and the volume keys turn the page.</span></div>
       </div>
 
       <div class="card" data-status="display.pixelShift,display.lcdRetention" data-area="device">
@@ -2236,6 +2241,16 @@ codex</pre>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal" hidden><div class="modal-box"><div id="modalBody"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="modalClose" data-i18n="s.cancel">Cancel</button></div></div></div>
 
+<script src="../panel/themes.js"></script>
+<script>
+// the themes after Default and Follow system; their names are filled in with the rest of the texts
+for (const { id, label } of window.PhoneBoxThemes.slice(1)) {
+  const option = document.createElement('option');
+  option.value = id;
+  option.dataset.i18n = label;
+  document.querySelector('[data-bind="display.theme"]').append(option);
+}
+</script>
 <script src="../panel/locale-existing.js"></script>
 <script src="../panel/locale-tr.js"></script>
 <script src="../panel/locale-ja.js"></script>
@@ -2386,6 +2401,7 @@ codex</pre>
 <script src="../panel/locale-zz-ring-pages.js"></script>
 <script src="../panel/locale-zz-page-animations.js"></script>
 <script src="../panel/locale-zz-page-swipe.js"></script>
+<script src="../panel/locale-zz-page-direction.js"></script>
 <script src="../panel/locale-zz-card-edit.js"></script>
 <script src="../panel/locale-zz-clock-zone.js"></script>
 <script src="../panel/locale-zz-todo.js"></script>
@@ -2413,6 +2429,8 @@ codex</pre>
 <script src="../panel/locale-zz-approval-scale.js"></script>
 <script src="../panel/locale-zz-toast-look.js"></script>
 <script src="../panel/locale-zz-clock-layout.js"></script>
+<script src="../panel/locale-zz-media-look.js"></script>
+<script src="../panel/locale-zz-pair-code.js"></script>
 <script src="../panel/locale-zz-usb-reconnect.js"></script>
 <script src="../panel/locale-zz-usb-trust.js"></script>
 <script src="../panel/locale-zz-processes-group.js"></script>
@@ -2445,6 +2463,8 @@ codex</pre>
 <script src="../panel/locale-zz-stock-rotation.js"></script>
 <script src="../panel/locale-zz-stock-source.js"></script>
 <script src="../panel/locale-zz-liquid-glass.js"></script>
+<script src="../panel/locale-zz-theme-tiles.js"></script>
+<script src="../panel/locale-zz-media-strip.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/translation-notes.js"></script>
 <script src="../panel/appearance.js"></script>
@@ -2756,7 +2776,7 @@ let guideInfo = null;          // the last /api/info answer
 let guidePhonesLoaded = false; // /api/phones was read at least once (an empty list before that says nothing)
 let guideLatched = false;      // the card is open; once open it stays until the reader closes it
 let guideWay = 'usb', guideAsk = false, guideBusy = false, guideMessage = {}, guideSavedPage = null, guideView = '';
-let guideResumePending = false; // a restart for Wi-Fi pairing was asked from the guide: open the pairing codes once the agent listens on Wi-Fi
+let guideResumePending = false, guideResumeGeneral = false; // a restart for Wi-Fi pairing was asked from the guide: open the pairing codes once the agent listens on Wi-Fi
 let guideResumeSince = 0;
 
 // ---------------------------------------------------------------- helpers
@@ -3171,10 +3191,17 @@ const pageNumber = (i) => (cfg.pages[i].subPage ? '↳' : String(cfg.pages.slice
 const lastMainPage = (p) => !p.subPage && p.enabled !== false && cfg.pages.filter((x) => !x.subPage && x.enabled !== false).length === 1;
 
 let subPagesChoice = null; // 'open' or 'closed' once the user has folded or opened the Sub pages group
+let pageTabsScroll = 0; // kept while another section hides #pages, where clientHeight is 0 and scrollTop reads 0 (#1725)
+function restorePageTabsScroll() {
+  const box = $('pageTabs').querySelector('.ptab-list');
+  if (box && box.clientHeight > 0) box.scrollTop = pageTabsScroll;
+}
 function renderPages() {
   if (selPage >= cfg.pages.length) selPage = Math.max(0, cfg.pages.length - 1);
   const list = $('pageTabs');
-  const keepScroll = list.querySelector('.ptab-list')?.scrollTop || 0; // the tabs scroll in their own box, which is rebuilt here
+  const prevBox = list.querySelector('.ptab-list');
+  if (prevBox && prevBox.clientHeight > 0) pageTabsScroll = prevBox.scrollTop; // the tabs scroll in their own box, which is rebuilt here
+  const keepScroll = pageTabsScroll;
   const rows = cfg.pages.map((p, i) => {
     const name = h('span', { class: 'pt-name' }, pageTitle(p) || '(untitled)');
     const row = h('div', { class: 'ptab' + (p.subPage ? ' sub' : '') + (i === selPage ? ' on' : '') + (p.enabled === false ? ' off' : ''), draggable: 'true', 'data-i': i,
@@ -3199,7 +3226,8 @@ function renderPages() {
       $('pageTabs').querySelector('.pt-fold').focus();
     } },
     h('span', { class: 'pt-chev', 'aria-hidden': 'true' }, '▸'), h('span', { class: 'pt-name' }, t('s.js.subPages')), h('span', { class: 'pt-n' }, String(subs.length))) : null;
-  const tabBox = h('div', { class: 'ptab-list', role: 'group', tabindex: '0', 'aria-label': t('s.nav.pages') },
+  const tabBox = h('div', { class: 'ptab-list', role: 'group', tabindex: '0', 'aria-label': t('s.nav.pages'),
+    onscroll: () => { if (tabBox.clientHeight > 0) pageTabsScroll = tabBox.scrollTop; } },
     ...rows.filter((_, i) => !cfg.pages[i].subPage), fold,
     fold ? h('div', { class: 'pt-subs', id: 'subPageRows' }, ...subs.filter((i) => open || i === selPage).map((i) => rows[i])) : null);
   list.replaceChildren(tabBox, h('button', { class: 'btn', style: { width: '100%', marginTop: '8px' }, onclick: () => openTemplates(null) }, t('s.js.newPage')),
@@ -3208,11 +3236,14 @@ function renderPages() {
       h('button', { class: 'btn sm', style: { flex: '1' }, title: t('s.js.loadPages'), onclick: importPages }, icon('upload', 'm'), t('s.js.import'))));
   fillSubKeys();
   // keep the scroll position, then bring the selected tab into the box (the box only: scrollIntoView would move the page too)
-  tabBox.scrollTop = keepScroll;
-  const on = tabBox.querySelector('.ptab.on');
-  if (on) {
-    if (on.offsetTop < tabBox.scrollTop) tabBox.scrollTop = on.offsetTop;
-    else if (on.offsetTop + on.offsetHeight > tabBox.scrollTop + tabBox.clientHeight) tabBox.scrollTop = on.offsetTop + on.offsetHeight - tabBox.clientHeight;
+  if (tabBox.clientHeight > 0) {
+    tabBox.scrollTop = keepScroll;
+    const on = tabBox.querySelector('.ptab.on');
+    if (on) {
+      if (on.offsetTop < tabBox.scrollTop) tabBox.scrollTop = on.offsetTop;
+      else if (on.offsetTop + on.offsetHeight > tabBox.scrollTop + tabBox.clientHeight) tabBox.scrollTop = on.offsetTop + on.offsetHeight - tabBox.clientHeight;
+    }
+    pageTabsScroll = tabBox.scrollTop;
   }
   renderPageEditor();
   refreshGuide(); // every change of the page list (a load, a Revert, a look) ends here
@@ -3876,9 +3907,12 @@ function renderPalette() {
     const name = categoryOf(d);
     (groups.find((g) => g.name === name) || (groups[groups.length] = { name, list: [] })).list.push(d);
   }
+  // while a query is active the list is the ranked one searchWidgets returned: regrouping it by category
+  // would pull same-category hits together and bury the best match of another category under them (#1681)
+  const searching = !!palQuery.trim();
   box.replaceChildren(...(shown.length ? [
     ...(recent.length ? [h('div', { class: 'pal-cat' }, t('s.js.palRecent')), ...recent.map((d) => row(d, 'recent'))] : []),
-    ...groups.flatMap((g) => [h('div', { class: 'pal-cat' }, g.name), ...g.list.map((d) => row(d))]),
+    ...(searching ? shown.map(({ d }) => row(d)) : groups.flatMap((g) => [h('div', { class: 'pal-cat' }, g.name), ...g.list.map((d) => row(d))])),
   ] : [h('p', { class: 'hint' }, t('s.js.noWidgetMatch'))]));
   box.onkeydown = (e) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
@@ -3929,8 +3963,16 @@ function spotAt(page, cx, cy, ww, hh, minW, minH, cols, rows, at) {
   ww = Math.min(ww, cols); hh = Math.min(hh, rows);
   for (let h2 = hh; h2 >= Math.min(minH, hh); h2--)
     for (let w2 = ww; w2 >= Math.min(minW, ww); w2--) {
-      const x = Math.min(cx, cols - w2), y = Math.min(cy, rows - h2); // near an edge it moves in, still covering the cell
-      if (!overlaps(page, null, x, y, w2, h2, at)) return { x, y, w: w2, h: h2 };
+      // every origin that still covers the dropped cell, nearest to the dropped cell first: the preferred
+      // origin (the cell itself, moved in at an edge) is one of them, but another covering origin can be
+      // free when it is not — the widget then keeps its size instead of shrinking or failing (#1681 follow-up)
+      const px = Math.min(cx, cols - w2), py = Math.min(cy, rows - h2);
+      const origins = [];
+      for (let y = Math.max(0, cy - h2 + 1); y <= py; y++)
+        for (let x = Math.max(0, cx - w2 + 1); x <= px; x++) origins.push({ x, y });
+      origins.sort((a, b) => Math.abs(a.x - px) + Math.abs(a.y - py) - (Math.abs(b.x - px) + Math.abs(b.y - py)) || a.y - b.y || a.x - b.x);
+      for (const o of origins)
+        if (!overlaps(page, null, o.x, o.y, w2, h2, at)) return { x: o.x, y: o.y, w: w2, h: h2 };
     }
   return null;
 }
@@ -5403,6 +5445,7 @@ function openTemplates(index) {
     selWidget = -1;
     closeModal(); renderPages(); changed();
   };
+  runModalClose(); // displaced dialog cleanup runs before replacing the modal body (#1656 review note)
   $('modalBody').replaceChildren(
     h('h3', {}, index == null ? tc('New page') : tc('Replace the widgets of "{title}"').replace('{title}', () => cfg.pages[index].title)),
     h('div', { class: 'tpl-grid' },
@@ -5411,22 +5454,25 @@ function openTemplates(index) {
   $('modal').hidden = false;
 }
 let onModalClose = null; // a dialog that has to clean up (the pairing code) sets this
-function closeModal() {
-  $('modal').hidden = true;
+function runModalClose() {
   const done = onModalClose; onModalClose = null;
   done?.();
+}
+function closeModal() {
+  $('modal').hidden = true;
+  runModalClose();
 }
 
 // ---------------------------------------------------------------- pairing over Wi-Fi (no USB)
 let pairAttempt = 0; // the dialog's current attempt: late answers from an older one are ignored
 async function pairOverWifi() {
-  const mine = ++pairAttempt;
+  let mine = ++pairAttempt;
   let r;
   try { r = await (await fetch('/api/pair/start', { method: 'POST' })).json(); } catch (_) { toast(t('s.js.pairFailed'), true); return; }
   const cancel = () => fetch('/api/pair/cancel?attempt=' + encodeURIComponent(r.attempt), { method: 'POST' }).catch(() => {});
   if (mine !== pairAttempt) { if (r.enabled) cancel(); return; } // started again meanwhile
   if (!r.enabled) {
-    toast(t(r.configured ? 's.wifi.restartFirst' : 's.wifi.turnOnFirst'), true);
+    askTurnOnWifi();
     return;
   }
   const svg = (markup) => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(markup)));
@@ -5435,6 +5481,8 @@ async function pairOverWifi() {
     h('b', {}, t('s.wifi.step2')),
     h('img', { src: svg(r.qr), alt: t('s.pair.qr') }),
     h('small', { class: 'hint' }, t('s.wifi.step2Hint'), h('b', {}, r.check), '. ', left));
+  runModalClose(); // displaced dialog cleanup runs before replacing the modal body (#1656 review note)
+  mine = ++pairAttempt; // an earlier pairing dialog's cleanup has just ended the current attempt
   $('modalBody').replaceChildren(
     h('h3', {}, t('s.pair.title', { pc: r.pc })),
     h('p', { class: 'hint', style: 'margin:0' }, t('s.wifi.noCableHint')),
@@ -5449,20 +5497,38 @@ async function pairOverWifi() {
       : t('s.pair.noHosts')),
     h('div', { class: 'row', style: 'margin-top:8px' },
       h('button', { class: 'btn sm', onclick: () => { navigator.clipboard?.writeText(r.link); toast(t('s.js.pairLinkCopied')); } }, t('s.pair.copy'))));
-  const tick = async () => {
-    try {
-      const s = await (await fetch('/api/pair/status')).json();
-      if (mine !== pairAttempt) return; // this dialog was closed (and maybe a new one opened) while waiting
-      if (s.claims > r.claims) { onModalClose = () => { pairAttempt++; clearInterval(timer); }; closeModal(); toast(t('s.js.pairedWifi')); return; }
-    } catch (_) { }
-    if (mine !== pairAttempt) return;
+  // expiry runs on its own clock so a slow status request cannot freeze it or poll past expiry, and at most one
+  // status request is in flight at a time (#1656 / #1699 review notes)
+  let stopped = false, polling = false, again = false;
+  let clock = 0, pollTimer = 0;
+  const stop = () => { stopped = true; clearInterval(clock); clearInterval(pollTimer); };
+  const checkExpiry = () => {
+    if (stopped || mine !== pairAttempt) { stop(); return true; }
     const ms = r.expiresAt - Date.now();
-    if (ms <= 0) { left.textContent = t('s.pair.expired'); pairBox.classList.add('expired'); clearInterval(timer); return; }
+    if (ms <= 0) {
+      left.replaceChildren(t('s.pair.codeOver'), h('br'), h('button', { type: 'button', class: 'btn sm', id: 'pairNewCode', style: 'margin-top:8px', onclick: () => pairOverWifi() }, t('s.pair.newCode')));
+      pairBox.classList.add('expired'); stop(); poll(true); return true;
+    }
     left.textContent = t('s.pair.expires', { time: `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}` });
+    return false;
   };
-  const timer = setInterval(tick, 1000);
-  tick();
-  onModalClose = () => { pairAttempt++; clearInterval(timer); cancel(); };
+  // last: once more after the expiry, for a phone that took the code in the final second
+  const poll = async (last = false) => {
+    if (polling) { again = again || last; return; }
+    if (mine !== pairAttempt || (!last && checkExpiry())) return;
+    polling = true;
+    const giveUp = new AbortController(), timer = setTimeout(() => giveUp.abort(), 5000); // an answer that never comes must not hold up the next
+    try {
+      const s = await (await fetch('/api/pair/status', { signal: giveUp.signal })).json();
+      if (mine !== pairAttempt) return; // this dialog was closed (and maybe a new one opened) while waiting
+      if (s.claims > r.claims) { onModalClose = () => { pairAttempt++; stop(); }; closeModal(); toast(t('s.js.pairedWifi')); }
+    } catch (_) { }
+    finally { clearTimeout(timer); polling = false; if (again) { again = false; poll(true); } }
+  };
+  clock = setInterval(checkExpiry, 1000);
+  pollTimer = setInterval(() => poll(), 1000);
+  poll();
+  onModalClose = () => { pairAttempt++; stop(); cancel(); };
   $('modal').hidden = false;
 }
 
@@ -5471,17 +5537,24 @@ async function pairOverWifi() {
 // key of its own (a cookie). The paired browsers live in browsers.json, not in the settings, so Save never touches them.
 let browserAttempt = 0;
 let browserClaims = 0;
+let browserListSeq = 0;
 async function setBrowserAccess(e, id, viewOnly) {
-  e.currentTarget.disabled = true;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  const giveUp = new AbortController(), timer = setTimeout(() => giveUp.abort(), 10000);
   try {
-    const done = await fetch(`/api/browsers/${encodeURIComponent(id)}/access?viewOnly=${viewOnly}`, { method: 'POST' });
+    const done = await fetch(`/api/browsers/${encodeURIComponent(id)}/access?viewOnly=${viewOnly}`, { method: 'POST', signal: giveUp.signal });
     if (done.ok && (await done.json()).saved === false) toast(t('s.browser.accessNotSaved'), true);
-  } catch (_) { }
-  loadBrowsers();
+  } catch (_) { } finally { clearTimeout(timer); }
+  if (!await loadBrowsers() && btn.isConnected) btn.disabled = false; // no new list: the button stays, so it can be tried again
 }
 async function loadBrowsers() {
+  const seq = ++browserListSeq;
   let r;
-  try { r = await (await fetch('/api/browsers')).json(); } catch (_) { return null; }
+  const giveUp = new AbortController(), timer = setTimeout(() => giveUp.abort(), 5000); // an answer that never comes must not hold up the next
+  try { r = await (await fetch('/api/browsers', { signal: giveUp.signal })).json(); } catch (_) { return null; } finally { clearTimeout(timer); }
+  // drop a slower earlier answer so it cannot overwrite a newer list (#1656 review note)
+  if (seq !== browserListSeq) return null;
   browserClaims = r.claims || 0;
   const list = r.browsers || [];
   const ago = (ms) => { const s = (Date.now() - ms) / 1000; return s < 60 ? tc('connected now') : s < 3600 ? tcv('seen {n} min ago', { n: Math.round(s / 60) }) : tcv('seen {n} h ago', { n: Math.round(s / 3600) }); };
@@ -5494,20 +5567,30 @@ async function loadBrowsers() {
       t(b.viewOnly ? 's.browser.allowControl' : 's.browser.makeViewOnly')),
     h('button', { type: 'button', class: 'btn sm', onclick: async (e) => {
       if (!confirm(t('s.browser.revokeConfirm'))) return;
-      e.currentTarget.disabled = true;
-      try { await fetch(`/api/browsers/${encodeURIComponent(b.id)}/revoke`, { method: 'POST' }); } catch (_) { }
-      loadBrowsers();
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      let ok = false;
+      const giveUp = new AbortController(), timer = setTimeout(() => giveUp.abort(), 10000);
+      try { ok = (await fetch(`/api/browsers/${encodeURIComponent(b.id)}/revoke`, { method: 'POST', signal: giveUp.signal })).ok; } catch (_) { } finally { clearTimeout(timer); }
+      const refreshed = await loadBrowsers();
+      if ((!ok || !refreshed) && btn.isConnected) btn.disabled = false;
     } }, t('s.browser.revoke'))))
     : [h('p', { class: 'hint', 'data-i18n': 's.browser.none' }, t('s.browser.none'))]));
   return r;
 }
 async function addBrowser() {
+  // one start at a time (#1656 review note): a second click while the first start is still in flight would
+  // send another /start, whose code replaces the first on the agent — the dialog a user reads first can
+  // be showing a code that no longer works. The button stays disabled until this start settles.
+  const add = $('browserAdd');
+  if (add.disabled) return;
+  add.disabled = true;
   const mine = ++browserAttempt;
   let r;
-  try { r = await (await fetch('/api/browsers/start?viewOnly=' + ($('browserAccess').value === 'view'), { method: 'POST' })).json(); } catch (_) { toast(t('s.js.pairFailed'), true); return; }
+  try { r = await (await fetch('/api/browsers/start?viewOnly=' + ($('browserAccess').value === 'view'), { method: 'POST' })).json(); } catch (_) { toast(t('s.js.pairFailed'), true); add.disabled = false; return; }
   const cancel = () => fetch('/api/browsers/cancel?attempt=' + encodeURIComponent(r.attempt), { method: 'POST' }).catch(() => {});
-  if (mine !== browserAttempt) { if (r.enabled) cancel(); return; }
-  if (!r.enabled) { toast(t('s.browser.turnOnFirst'), true); return; }
+  if (mine !== browserAttempt) { if (r.enabled) cancel(); add.disabled = false; return; }
+  if (!r.enabled) { toast(t('s.browser.turnOnFirst'), true); add.disabled = false; return; }
   $('browserAccess').value = 'full'; // the choice was for this pairing only
   const svg = (markup) => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(markup)));
   const left = h('small', { class: 'hint' }, '');
@@ -5523,19 +5606,35 @@ async function addBrowser() {
       r.qr ? h('div', { class: 'pair-qr' }, h('img', { src: svg(r.qr), alt: r.urls[0] })) : null,
       codeBox),
     h('p', { class: 'hint', style: 'margin:0' }, t('s.browser.cert', { check: r.check })));
-  const tick = async () => {
-    if (mine !== browserAttempt) return;
-    const s = await loadBrowsers();
-    if (mine !== browserAttempt) return;
-    if (s && s.claims > r.claims) { onModalClose = () => { browserAttempt++; clearInterval(timer); }; closeModal(); toast(t('s.browser.paired')); return; }
+  // expiry runs on its own clock so a slow list request cannot freeze it or keep polling past expiry, and at most one
+  // list request is in flight at a time (#1656 review notes)
+  let stopped = false, polling = false, again = false;
+  let clock = 0, pollTimer = 0;
+  const stop = () => { stopped = true; clearInterval(clock); clearInterval(pollTimer); };
+  const checkExpiry = () => {
+    if (stopped || mine !== browserAttempt) { stop(); return true; }
     const ms = r.expiresAt - Date.now();
-    if (ms <= 0) { left.textContent = t('s.browser.expired'); codeBox.classList.add('expired'); clearInterval(timer); return; }
+    if (ms <= 0) { left.textContent = t('s.browser.expired'); codeBox.classList.add('expired'); stop(); poll(true); return true; }
     left.textContent = t('s.browser.expires', { time: `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}` });
+    return false;
   };
-  const timer = setInterval(tick, 1000);
-  tick();
-  onModalClose = () => { browserAttempt++; clearInterval(timer); cancel(); };
+  // last: once more after the expiry, for a browser that took the code in the final second
+  const poll = async (last = false) => {
+    if (polling) { again = again || last; return; }
+    if (mine !== browserAttempt || (!last && checkExpiry())) return;
+    polling = true;
+    try {
+      const s = await loadBrowsers();
+      if (mine !== browserAttempt) return;
+      if (s && s.claims > r.claims) { onModalClose = () => { browserAttempt++; stop(); }; closeModal(); toast(t('s.browser.paired')); }
+    } finally { polling = false; if (again) { again = false; poll(true); } }
+  };
+  clock = setInterval(checkExpiry, 1000);
+  pollTimer = setInterval(() => poll(), 1000);
+  poll();
+  onModalClose = () => { browserAttempt++; stop(); cancel(); };
   $('modal').hidden = false;
+  add.disabled = false;
 }
 
 // ---------------------------------------------------------------- plugins (#40)
@@ -8820,9 +8919,10 @@ function ruleSentence(r) {
     shortcut: () => sn('then.shortcut', { name: shortcut ? plain(shortcut.label) || shortcut.id : '…' }),
     night: () => sn(r.screenOff === true && !r.phones?.length ? 'then.nightOff' : 'then.night'),
   }[r.then]?.() || '…';
-  const out = [!group && !r.not && r.when === 'always' ? sn('ruleAlways', { then }) : sn('rule', { when, then })];
+  const out = [!group && !r.not && r.when === 'always' ? sn('ruleAlways', { then: forSec ? `(${t('s.r.afterSec', { n: forSec })}) ${then}` : then }) : sn('rule', { when, then })];
   if (r.then === 'night' || (r.then !== 'notify' && r.whileActive !== false && !ruleUses(r, 'session-ended'))) out.push(sn('undo.' + r.then));
-  if (ruleHold(r)) out.push(sn('hold', { n: ruleHold(r) }));
+  // the agent keeps every rule but a time window for at least 4 s after its condition ends (RuleEngine.ReleaseMs)
+  if (ruleHold(r)) out.push(sn('hold', { n: r.when === 'time' || hasDiscordEvent(r) ? ruleHold(r) : Math.max(4, ruleHold(r)) }));
   const days = (r.days || '').split(',').filter(Boolean);
   if (days.length) {
     const fmt = new Intl.DateTimeFormat(window.PhoneBoxI18n?.getLocale?.() || undefined, { weekday: 'short' });
@@ -8835,8 +8935,11 @@ function ruleSentence(r) {
   if (r.cooldownMin > 0) out.push(sn('cooldown', { n: r.cooldownMin }));
   if (RULE_PHONE_ACTIONS.includes(r.then) && r.phones?.length) out.push(sn('phones', { phones: rulePhoneNames(r) }));
   if (r.enabled === false) out.push(sn('off'));
-  // no space after an ideographic full stop; an abbreviated weekday ("wt.") must not double the sentence's own full stop
-  return out.join(' ').replace(/([。！？]) /g, '$1').replace(/\.\.(?= |$)/g, '.');
+  // no space after an ideographic full stop. A doubled full stop is only tidied at a generated clause's own
+  // end, where an abbreviated weekday ("wt.") meets the clause's period: dots the user typed inside a clause
+  // ("Wait.. for it") are theirs and stay (#1680 follow-up).
+  const tidy = (c) => c.replace(/([^.])\.\.$/, '$1.'); // exactly two: a name that ends in dots keeps them
+  return out.map(tidy).join(' ').replace(/([。！？]) /g, '$1');
 }
 
 function ruleSummary(r) {
@@ -10492,9 +10595,12 @@ function checkLyricsFolder(wait = 0) {
 function drawEInkContrast() {
   $('eInkContrast').disabled = !cfg.display?.eInk;
 }
+// Only the Tiles theme has a light and a dark side.
+function drawThemeMode() { $('themeModeField').hidden = !window.PhoneBoxThemes.find(t => t.id === cfg.display?.theme)?.lightSide; }
 
 function bindForm() {
   drawEInkContrast();
+  drawThemeMode();
   checkLyricsFolder(); checkLyricsServer();
   drawWallpaperCrop();
   drawToastColorsReset();
@@ -10515,6 +10621,7 @@ function bindForm() {
     else if (p === 'display.pixelShiftDistance') el.value = v === 4 || v === 8 ? v : 2;
     else if (p === 'display.sensorTemperatureUnit') el.value = v === 'celsius' || v === 'fahrenheit' ? v : 'weather';
     else if (p === 'display.networkSpeedUnit') el.value = v === 'bits' ? 'bits' : 'bytes';
+    else if (p === 'display.themeMode') el.value = ['light', 'system', 'sun'].includes(v) ? v : 'dark';
     else if (type === 'hex-opt') el.value = v || TOAST_THEME_COLOURS[p];
     else el.value = v ?? (p === 'display.widgetFill' || PERCENT_OUTPUTS[p] ? 100 : '');
     if (p === 'display.widgetFill') $('widgetFillValue').textContent = el.value + '%';
@@ -10539,6 +10646,7 @@ function bindForm() {
       if (PERCENT_OUTPUTS[p]) $(PERCENT_OUTPUTS[p]).textContent = val + '%';
       if (type === 'hex-opt') drawToastColorsReset();
       if (p === 'display.eInk') drawEInkContrast();
+      if (p === 'display.theme') drawThemeMode();
       if (p === 'libreHardwareMonitorPort') renderLhmSetup();
       if (p === 'display.rotationSec') rotationPlaceholders();
       $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
@@ -12955,7 +13063,10 @@ function guideAfterInfo() {
     // for about 30 s (/api/lan was read just now, when this ran after loadInfo)
     const waited = Date.now() - guideResumeSince;
     if (lanInfo?.active) { guideResumePending = false; pairOverWifi(); }
-    else if (waited > 30000) { guideResumePending = false; guideMessage = { wifiFailed: true }; renderGuide(true); }
+    else if (waited > 30000) {
+      guideResumePending = false;
+      if (!guideResumeGeneral) { guideMessage = { wifiFailed: true }; renderGuide(true); } else toast(t('s.guide.wifiFailed'), true);
+    }
     else setTimeout(loadInfo, 1500);
   }
 }
@@ -12982,6 +13093,7 @@ const guidePhoneName = () => {
 // the page list lacks are added from their template. Nothing is deleted and no page is copied: a page counts as the
 // template's when its widgets are the template's.
 function guideApplyLook(id) {
+  if (guideBusy) return; // a save is in flight (Wi-Fi turn-on, showing on the phone): picking a look now would change cfg.pages under it (#1699 follow-up)
   const look = id === 'standard' ? { id, pages: SHIPPED_PAGES.map(([x]) => x), on: Object.fromEntries(SHIPPED_PAGES) } : GUIDE_LOOKS.find((l) => l.id === id);
   if (!look || !guideOffersLooks()) return;
   const used = new Set(), wanted = [];
@@ -13013,17 +13125,34 @@ function guideApplyLook(id) {
 
 // Wi-Fi pairing: switch it on, save, restart if the agent says it must, and open the pairing codes. The restart reloads
 // the page and may move it to another port, so the codes are asked for by the fragment the reloaded page reads.
+// False when Wi-Fi was not turned on.
+async function turnOnWifiAndPair(resume) {
+  if (!cfg.lan?.enabled) { cfg.lan = { ...(cfg.lan || {}), enabled: true }; bindForm(); changed(); }
+  if (!$('save').disabled && !(await save())) return false;
+  let lan;
+  try { lan = await (await fetch('/api/lan', { cache: 'no-store' })).json(); } catch (_) { return false; }
+  lanInfo = lan; renderLanStatus();
+  if (lan.restartNeeded || lan.localPortRestart) return restartAgent(resume);
+  if (!lan.active) return false; // e.g. its port is taken: a restart would not help, and asking again would not either
+  pairOverWifi();
+  return true;
+}
 async function guideTurnOnWifi() {
   guideAsk = false; guideMessage = {}; guideBusy = true; renderGuide(true);
-  try {
-    if (!cfg.lan?.enabled) { cfg.lan = { ...(cfg.lan || {}), enabled: true }; changed(); }
-    if (!$('save').disabled && !(await save())) { guideMessage = { wifiFailed: true }; return; }
-    let lan;
-    try { lan = await (await fetch('/api/lan', { cache: 'no-store' })).json(); } catch (_) { guideMessage = { wifiFailed: true }; return; }
-    lanInfo = lan; renderLanStatus();
-    if (lan.restartNeeded || lan.localPortRestart) { if (!(await restartAgent('#resume=pair'))) guideMessage = { wifiFailed: true }; }
-    else pairOverWifi();
-  } finally { guideBusy = false; renderGuide(true); }
+  try { if (!(await turnOnWifiAndPair('#resume=pair'))) guideMessage = { wifiFailed: true }; }
+  finally { guideBusy = false; renderGuide(true); }
+}
+// The same from "Pair a phone over Wi-Fi" in General, while the agent does not listen on Wi-Fi: asks once, then does it all.
+function askTurnOnWifi() {
+  runModalClose();
+  const go = h('button', { type: 'button', class: 'btn primary', id: 'wifiAskYes', onclick: async () => {
+    closeModal();
+    if (!(await turnOnWifiAndPair('#resume=pair-general'))) toast(t('s.guide.wifiFailed'), true);
+  } }, t('s.guide.go'));
+  $('modalBody').replaceChildren(h('h3', {}, t('s.guide.wifiOn')), h('p', { class: 'hint', style: 'margin:0' }, t('s.guide.wifiAsk')),
+    h('div', { class: 'row', style: 'margin-top:12px' }, go));
+  $('modal').hidden = false;
+  go.focus();
 }
 
 // Save, then show the page the look put first on the phone. Only a save that returned true opens anything.
@@ -13112,7 +13241,7 @@ function renderGuide(force = false) {
   const pick = offers ? [
     h('p', { class: 'hint' }, t('s.guide.lookHint')),
     h('div', { class: 'guide-looks', id: 'guideLooks', role: 'group', 'aria-label': t('s.guide.step2') }, ...looks.map((l) => h('button', { type: 'button', class: 'tpl', id: 'guideLook-' + l.id,
-      'aria-pressed': String(chosen === l.id), onclick: () => guideApplyLook(l.id) },
+      'aria-pressed': String(chosen === l.id), disabled: guideBusy, onclick: () => guideApplyLook(l.id) },
     miniMap(guideTemplate(l.pages[0]).widgets), h('b', {}, t(GUIDE_LOOK_KEYS[l.id])), h('small', {}, l.pages.map(shownTitle).join(' \u00b7 '))))),
     guideMessage.look ? h('p', { class: 'guide-state ok', role: 'status' }, t('s.guide.lookDone', { look: guideMessage.look })) : null,
   ] : [h('p', { class: 'hint', id: 'guideEdited' }, t('s.guide.lookEdited'))];
@@ -13553,7 +13682,7 @@ function route({ keepView = false } = {}) {
   applyFocus(focused ? r : null, keepView);
   markIndex({ reveal: !keepView });
   if (id === 'webhooks') loadPushed();
-  if (id === 'pages') fillSubKeys();
+  if (id === 'pages') { fillSubKeys(); restorePageTabsScroll(); }
   if (focused && !keepView) window.scrollTo(0, 0);
   fitLeads();
   // a section link from the index lands below the header (see the click handler in bindIndex)
@@ -13582,6 +13711,11 @@ if (window.ResizeObserver && $('hdr')) new ResizeObserver(measureHeader).observe
 if (location.hash === '#resume=pair') {
   history.replaceState(null, '', location.pathname + location.search + '#pages');
   guideResumePending = true; guideResumeSince = Date.now(); guideLatched = true; guideWay = 'wifi';
+}
+// the same after "Pair a phone over Wi-Fi" in General: back to that section, without the guide
+if (location.hash === '#resume=pair-general') {
+  history.replaceState(null, '', location.pathname + location.search + '#general');
+  guideResumeGeneral = guideResumePending = true; guideResumeSince = Date.now();
 }
 bindIndex();
 applyLanguageUi(window.PhoneBoxI18n?.getPref() || 'auto');

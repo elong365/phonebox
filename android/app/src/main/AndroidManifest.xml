@@ -81,7 +81,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="userLandscape">
+            android:screenOrientation="landscape">
             <!-- Android 16 ignores an app's orientation on screens 600 dp and wider: a tablet held upright would show the panel in
                  portrait although General › Display › Orientation says landscape. This keeps the owner's choice; Android drops it
                  for apps that target API 37. -->

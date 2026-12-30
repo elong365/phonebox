@@ -3,7 +3,7 @@
 // frame, which a slow phone's GPU can't keep up with. What is behind the cards stands still, so it is worked out here once
 // per card, on the CPU, and drawn on one canvas per page that moves with it: a swipe costs no more than a picture does.
 // It is worked out again when the page's layout, the screen or the picture behind it changes, and only while nothing
-// moves. Without it (safe graphics, e-ink, shadows off, a wallpaper, album art colours, a page's own picture) theme-liquid-glass.css draws the cards.
+// moves. Without it (safe graphics, e-ink, shadows off, album art colours, a page's own picture) theme-liquid-glass.css draws the cards.
 // Chromium 80 like the rest of the panel.
 
 import { paintScene, ambientColour } from './liquid-glass-scene.js';
@@ -20,7 +20,7 @@ const CARDS = '.w.card:not([data-widget-surface="flat"]):not([data-widget-surfac
   + ':not(.w-discord-bar):not(.bare-html)';
 
 let pager = null, back = null, backKey = '', timer = 0, run = 0, movedAt = 0;
-let pageWatch = null, sizeWatch = null, rootWatch = null;
+let pageWatch = null, sizeWatch = null, rootWatch = null, wallWatched = null;
 let sized = new WeakSet(); // the cards sizeWatch follows
 const drawn = new Map(); // page -> what its canvas was drawn from
 
@@ -41,12 +41,49 @@ function scaleFor() {
 
 function usable() {
   const b = document.body.classList;
-  return !document.documentElement.classList.contains('safe-gfx') && !b.contains('e-ink') && !b.contains('album-tint-on') && !b.contains('has-wallpaper')
+  return !document.documentElement.classList.contains('safe-gfx') && !b.contains('e-ink') && !b.contains('album-tint-on')
     && !b.contains('card-edit') && !b.contains('no-shadows')
     && !(clearQuery && clearQuery.matches);
 }
 
 // ---------- what is behind the glass ----------
+
+/** The wallpaper as style.css draws it: its crop and zoom, its blur, and the shade over it. Exported for the test. */
+export function paintWallpaper(c, w, h, img, el) {
+  const s = getComputedStyle(el), g = c.getContext('2d');
+  const read = (name, or) => { const v = parseFloat(s.getPropertyValue(name)); return Number.isFinite(v) ? v : or; };
+  const crop = (s.getPropertyValue('--wp-crop') || '50% 50%').trim().split(/\s+/).map((v) => parseFloat(v) / 100);
+  const zoom = read('--wp-zoom', 1), blur = read('--wp-blur', 0), dim = read('--wp-dim', 0.45);
+  const W = w + 4 * blur, H = h + 4 * blur; // it reaches past the screen by twice the blur
+  const cover = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const iw = img.naturalWidth * cover, ih = img.naturalHeight * cover;
+  const x = (W - iw) * crop[0], y = (H - ih) * crop[1], ox = W * crop[0], oy = H * crop[1];
+  const k = c.width / w;
+  g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, c.width, c.height); // a picture can be clear in places
+  // blurred by making it small and large again: a step of twice the radius spreads an edge as far as blur() does
+  const soft = blur > 1 ? canvasOf(Math.max(8, Math.round(w / (2 * blur))), Math.max(8, Math.round(h / (2 * blur)))) : c;
+  const p = soft.getContext('2d');
+  p.imageSmoothingQuality = 'high';
+  p.setTransform(soft.width / w, 0, 0, soft.height / h, 0, 0);
+  p.drawImage(img, ox + (x - ox) * zoom - 2 * blur, oy + (y - oy) * zoom - 2 * blur, iw * zoom, ih * zoom);
+  if (soft !== c) { g.imageSmoothingQuality = 'high'; g.drawImage(soft, 0, 0, c.width, c.height); }
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = `rgba(0, 0, 0, ${dim})`; g.fillRect(0, 0, w, h);
+}
+
+let picture = null; // the wallpaper on screen, for drawing it: { url, img }
+/** The picture of the wallpaper, or null while it loads. It comes from the browser's cache: it is on screen already. */
+function pictureOf(el) {
+  const m = /url\("?([^")]+)"?\)/.exec(el.style.backgroundImage || '');
+  if (!m) return null;
+  if (!picture || picture.url !== m[1]) {
+    const img = new Image();
+    picture = { url: m[1], img };
+    img.onload = () => plan();
+    img.src = m[1];
+  }
+  return picture.img.complete && picture.img.naturalWidth ? picture.img : null;
+}
 
 /** A box blur, three times over, of the small copy. */
 function soften(data, w, h, r) {
@@ -74,19 +111,24 @@ const rest = () => new Promise((done) => setTimeout(done, 0));
  * no memory for it. Its steps take a slow phone tens of ms each, so the panel gets a turn between them. */
 async function backdrop(mine) {
   const w = window.innerWidth, h = window.innerHeight, k = scaleFor();
-  const colour = ambientColour(), key = [w, h, k, colour].join('|');
+  const colour = ambientColour();
+  const wall = document.body.classList.contains('has-wallpaper') ? document.getElementById('wallpaper') : null;
+  const key = [w, h, k, wall ? wall.style.cssText : colour].join('|');
   if (back && key === backKey) return back;
+  const img = wall && pictureOf(wall);
+  if (wall && !img) return null; // the picture's load draws it
+  const paint = (c) => { if (wall) paintWallpaper(c, w, h, img, wall); else paintScene(c, w, h, colour); };
   const small = canvasOf(Math.max(8, Math.round(w / BLUR_STEP)), Math.max(8, Math.round(h / BLUR_STEP)));
   // the rim's copy, at two thirds of the size: bent and stretched, a sharper one shows its pixels
   const rim = canvasOf(Math.round(w * k / 1.5), Math.round(h * k / 1.5));
   try {
     const g = penOf(small), q = penOf(rim);
-    paintScene(small, w, h, colour);
+    paint(small);
     const soft = g.getImageData(0, 0, small.width, small.height);
     soften(soft, small.width, small.height, 1);
     g.putImageData(soft, 0, 0);
     await rest();
-    paintScene(rim, w, h, colour);
+    paint(rim);
     const sharp = q.getImageData(0, 0, rim.width, rim.height);
     await rest();
     if (mine !== run || !pager) return null;
@@ -225,8 +267,9 @@ function clear(page) {
 /** The page on screen first, then the ones beside it; the rest give their canvases back. */
 function near() {
   const pages = [...pager.children].filter((p) => p.classList.contains('page'));
-  const w = pager.clientWidth || 1, x = pager.scrollLeft;
-  const far = (p) => (p.classList.contains('sub-page') ? (p.classList.contains('sub-on') ? 0 : 9) : Math.abs(p.offsetLeft - x) / w);
+  const down = document.body.classList.contains('pages-vertical');
+  const w = (down ? pager.clientHeight : pager.clientWidth) || 1, x = down ? pager.scrollTop : pager.scrollLeft;
+  const far = (p) => (p.classList.contains('sub-page') ? (p.classList.contains('sub-on') ? 0 : 9) : Math.abs((down ? p.offsetTop : p.offsetLeft) - x) / w);
   const keep = pages.filter((p) => far(p) < 1.5 && !p.classList.contains('later') && !p.querySelector(':scope > .page-bg'));
   for (const p of [...drawn.keys()]) if (!keep.includes(p)) clear(p);
   return keep.sort((a, b) => far(a) - far(b));
@@ -292,6 +335,9 @@ const onScroll = () => { movedAt = performance.now(); run++; plan(); };
 
 /** Follows the pages there are now: their turn to be drawn, a sub page opening, cards that change size or go away. */
 function watch() {
+  const wall = document.getElementById('wallpaper');
+  if (wall && wall !== wallWatched) rootWatch.observe(wall, { attributes: true, attributeFilter: ['style'] }); // its picture, dim, blur or crop
+  wallWatched = wall;
   // once each: observing a card again reports it again, and that would plan the next look
   if (sizeWatch) for (const el of pager.querySelectorAll('.w')) if (!sized.has(el)) { sized.add(el); sizeWatch.observe(el); }
   for (const page of pager.children) {
@@ -300,6 +346,9 @@ function watch() {
     pageWatch.observe(page, { attributes: true, attributeFilter: ['class'] });
   }
 }
+
+/** Whether the theme's lens is switched on, also before it has drawn anything. */
+export const lensOn = () => pager !== null;
 
 export function setLiquidGlassLens(on) {
   if (on === (pager !== null)) { if (on) plan(); return; }
@@ -314,7 +363,7 @@ export function setLiquidGlassLens(on) {
     sizeWatch = window.ResizeObserver ? new ResizeObserver(plan) : null;
     rootWatch = new MutationObserver(plan);
     rootWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
-    rootWatch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    rootWatch.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true });
     pager.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', plan);
     if (clearQuery && clearQuery.addEventListener) clearQuery.addEventListener('change', plan);
@@ -333,4 +382,5 @@ export function setLiquidGlassLens(on) {
   for (const p of pager.children) p.lgWatched = false;
   pager = back = pageWatch = sizeWatch = rootWatch = null;
   backKey = '';
+  picture = wallWatched = null;
 }

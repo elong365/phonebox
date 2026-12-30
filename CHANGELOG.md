@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.9 — 2026-12-29
+
+- **Theme: Tiles** ([#2758](https://github.com/ersinkoc/phonebox/issues/2758), [#2779](https://github.com/ersinkoc/phonebox/pull/2779), [#2786](https://github.com/ersinkoc/phonebox/pull/2786), thanks @sammyyakk): Settings › Display › Theme. Flat tiles whose colours all come from your accent colour, with text that stays readable whatever you pick. **Light or dark** below it can follow the phone or the sun. A key's icon wears the key's colour, a key that is on is filled with the accent, and one with a long press fills up while you hold it. Please tell us what you think of it.
+- **Theme: Liquid Glass** ([#2747](https://github.com/ersinkoc/phonebox/pull/2747), [#2748](https://github.com/ersinkoc/phonebox/pull/2748), [#2750](https://github.com/ersinkoc/phonebox/pull/2750), thanks @sammyyakk): folds of light behind the cards, which now bend them, or your wallpaper, along their edges. No live blur, so swiping stays smooth on slow phones.
+- **Now playing: Look** ([#2760](https://github.com/ersinkoc/phonebox/issues/2760), [#2761](https://github.com/ersinkoc/phonebox/pull/2761), [#2789](https://github.com/ersinkoc/phonebox/pull/2789), thanks @sammyyakk): *Cover behind everything*, *One row*, or a *Vinyl record*, a *Progress ring* or a *Cassette* around the cover. *Classic* stays the default.
+- **Clock: Look** ([#2756](https://github.com/ersinkoc/phonebox/issues/2756), [#2757](https://github.com/ersinkoc/phonebox/pull/2757), thanks @sammyyakk): *Hour and minute bar* or *Binary*. *Digits* stays the default.
+- **Cards glide to their new place** ([#2764](https://github.com/ersinkoc/phonebox/issues/2764), [#2765](https://github.com/ersinkoc/phonebox/pull/2765), thanks @sammyyakk) when you arrange a page on the computer with the phone in view. Not with reduced motion, on e-ink or in Liquid Glass.
+- **AI sessions: Markdown in the conversation** ([#2745](https://github.com/ersinkoc/phonebox/pull/2745), thanks @anveshthakur): headings, lists, tables and code are drawn as such.
+- **Stocks: open a symbol's page on the computer with a tap** ([#2755](https://github.com/ersinkoc/phonebox/pull/2755), thanks @jacklu333333), an option, off by default. It opens Yahoo's or Tencent's page in the computer's browser.
+- **Now playing: Amazon Music by its name** ([#2763](https://github.com/ersinkoc/phonebox/issues/2763), [#2766](https://github.com/ersinkoc/phonebox/pull/2766), thanks @dvdpmp07-ops), also in the choice of apps.
+- **Device batteries on Linux** ([#2770](https://github.com/ersinkoc/phonebox/pull/2770), thanks @tznOG): a wireless receiver's device is listed once, not twice.
+- **Rules** (thanks @tznOG): a rule for a page that is switched off no longer opens another one ([#2771](https://github.com/ersinkoc/phonebox/pull/2771)), and the sentence that describes a rule keeps the full stops of your own names ([#2767](https://github.com/ersinkoc/phonebox/pull/2767)). It also says the wait of an *Always* rule and the hold as the computer applies it ([#2788](https://github.com/ersinkoc/phonebox/pull/2788)).
+- **Pairing in Settings** (thanks @tznOG): a double click no longer starts two pairings ([#2775](https://github.com/ersinkoc/phonebox/pull/2775)), the countdown goes on when the computer answers slowly, a code taken in its last second counts, and Revoke can be tried again after it failed ([#2780](https://github.com/ersinkoc/phonebox/pull/2780), [#2782](https://github.com/ersinkoc/phonebox/pull/2782)).
+- **Settings › Pages** (thanks @tznOG): a dropped widget keeps its size where it fits ([#2776](https://github.com/ersinkoc/phonebox/pull/2776)), a search lists the best match first ([#2773](https://github.com/ersinkoc/phonebox/pull/2773)), the page tabs stay where you scrolled them ([#2781](https://github.com/ersinkoc/phonebox/pull/2781)), and the setup guide's look buttons wait for the save ([#2774](https://github.com/ersinkoc/phonebox/pull/2774)).
+- **Settings file** ([#2768](https://github.com/ersinkoc/phonebox/pull/2768), thanks @tznOG): a mistyped `gameMode` counts as off instead of stopping the whole file from loading.
+- **Page dots** ([#2752](https://github.com/ersinkoc/phonebox/pull/2752), thanks @sammyyakk): no green glow around the current page.
+- **Docs** (thanks @tznOG): the way out of the plugins' safe mode ([#2772](https://github.com/ersinkoc/phonebox/pull/2772)), and corrections to the integration guide ([#2777](https://github.com/ersinkoc/phonebox/pull/2777)).
+
 ## 0.13.8 — 2026-12-29
 
 New widget: **Rain radar** (Weather & sky).

@@ -1,0 +1,140 @@
+/* Tiles theme (Settings › Display › Theme): flat tiles in one colour family, no outlines, no glow. Every colour comes from
+   the accent and is set on <html> by theme-engine.js; this file holds only the shapes. Adapted from an MIT-licensed
+   stylesheet: THIRD-PARTY-NOTICES.txt. The selectors sit on <html> as in theme-depth.css, and target Chromium 80. */
+html[data-theme="tiles"],
+html[data-theme="tiles"] body {
+  --card-alpha: 1;
+  --tl-r: 14px;
+  /* a row inside a tile: the tile's corner less its padding, never under half of it */
+  --tl-in: max(calc(var(--tl-r) - 12px), calc(var(--tl-r) / 2));
+  --tl-ease: cubic-bezier(.16, 1, .3, 1);
+  /* one accent instead of a colour per reading; warnings and errors keep theirs */
+  --cpu: var(--accent); --gpu: var(--accent); --ram: var(--accent); --down: var(--accent); --up: var(--accent);
+  --ping: var(--accent); --gpupower: var(--accent); --gpuclock: var(--accent); --cpupower: var(--accent); --swap: var(--accent); --disk: var(--accent);
+  --ok: #8fbf8a; --warn: #e0b45c; --err: #ef8a7d;
+}
+html[data-theme="tiles"] body[data-theme="white"] { --ok: #2f7a3a; --warn: #855800; --err: #a8362b; }
+html[data-theme="tiles"] body::before { display: none; }
+
+/* ---------- tiles ---------- */
+html[data-theme="tiles"] .w.card { border: 0; border-radius: var(--tl-r); }
+html[data-theme="tiles"] .w-shortcuts.card { background: none; border-radius: 0; }
+html[data-theme="tiles"] .w-clock.bare { background: var(--tile-card); border-radius: var(--tl-r); padding: 4px 16px; }
+html[data-theme="tiles"] .q-card { border: 0; border-radius: var(--tl-r); background: var(--card); }
+
+/* ---------- type: sentence case, one size, quiet ---------- */
+html[data-theme="tiles"] .w-title,
+html[data-theme="tiles"] .s-label,
+html[data-theme="tiles"] .t-label,
+html[data-theme="tiles"] .g-label,
+html[data-theme="tiles"] .m-app,
+html[data-theme="tiles"] .dc-kind { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+html[data-theme="tiles"] .dc-kind { text-transform: capitalize; }
+html[data-theme="tiles"] .ag-day { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html[data-theme="tiles"] .clock { font-weight: 500; letter-spacing: -.03em; }
+html[data-theme="tiles"] .wx-temp { font-weight: 500; }
+html[data-theme="tiles"] .w-stat .t-val,
+html[data-theme="tiles"] .w-stat .t-sub { text-shadow: none; }
+
+/* ---------- keys: a flat tile, filled with the accent while on. The icon wears the key's colour (--k-ink, main.js).
+   Every key is its own size container, so the icon and the name follow the key. The name is a line of its own, and moves
+   beside the icon on a wide, low key. An icon size, a filled picture and the Icon style chosen in Settings still win. ---------- */
+html[data-theme="tiles"] .key:not(.k-cover):not(#_) { background: var(--card); } /* the id: the White theme's own rule has one */
+html[data-theme="tiles"] .key {
+  border: 0; border-radius: var(--tl-r);
+  transition: transform .12s var(--tl-ease), background .18s var(--tl-ease);
+}
+html[data-theme="tiles"] .key:not(.toggle):not(.k-cover)::before { display: none; } /* the frame old WebViews get (style.css) */
+html[data-theme="tiles"] .key:active { transform: scale(.95); filter: none; }
+html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover) {
+  container-type: size; flex-flow: row wrap; align-content: center; gap: 8px; padding: 6px;
+}
+html[data-theme="tiles"] .deck-grid { --k-lbl: 13px; }
+html[data-theme="tiles"] .key .k-icon { position: relative; color: var(--k-ink, var(--text)); }
+html[data-theme="tiles"] .key .k-icon .ico { margin: 0; }
+html[data-theme="tiles"] .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon { font-size: 30px; font-size: clamp(22px, min(38cqh, 40cqw), 44px); }
+html[data-theme="tiles"] .w-button .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon { font-size: 40px; font-size: clamp(22px, min(40cqh, 40cqw), 60px); }
+html[data-theme="tiles"] .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon.k-icon-img img { width: 1em; height: 1em; }
+html[data-theme="tiles"] .key .k-label { position: relative; font-size: 13px; line-height: 1.2; }
+html[data-theme="tiles"] .key:not(.k-cover) .k-label { color: var(--text); } /* a name on a picture stays white */
+html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover) .k-label {
+  flex: 0 0 100%; max-width: 100%; white-space: normal; overflow-wrap: normal; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+html[data-theme="tiles"] .key.k-nolabel .k-label { display: none !important; }
+html[data-theme="tiles"] .key.k-noicon .k-icon { display: none; }
+/* a name alone on a narrow key: smaller before it is cut */
+@container (max-width: 63px) { html[data-theme="tiles"] .key.k-noicon .k-label { font-size: 11px; } }
+/* no room for both: the icon stays, and the name is still read out */
+@container (max-width: 63px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
+}
+@container (max-height: 63px) and (max-width: 83px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
+}
+@container (max-height: 63px) and (min-width: 84px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 34px); display: block; white-space: nowrap; text-align: start; }
+}
+@container (min-aspect-ratio: 2 / 1) and (max-height: 130px) and (min-width: 110px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 60px); font-size: 15px; text-align: start; }
+}
+html[data-theme="tiles"] .key.k-tile .k-tilebg { background: var(--k); box-shadow: none; }
+
+/* on: the accent fills the key. A key filled with a picture keeps its dot, the fill would not show there. */
+html[data-theme="tiles"] .key.toggle:not(.k-cover)::before { display: none; }
+html[data-theme="tiles"] .key.toggle.on { filter: none; }
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover):not(#_) { background: var(--tl-accent); }
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover):not(._) .k-label,
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover) .k-icon { color: var(--tl-on-accent); }
+
+/* a key with a long press fills up while it is held */
+html[data-theme="tiles"] .k-hold {
+  display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none;
+  background: var(--accent); opacity: 0; transform: scaleY(0); transform-origin: 50% 100%;
+  transition: opacity .25s ease-out, transform 0s linear .25s;
+}
+html[data-theme="tiles"] .key.holding .k-hold { opacity: .34; transform: none; transition: opacity .1s linear .1s, transform .4s linear .1s; }
+@media (prefers-reduced-motion: reduce) { html[data-theme="tiles"] .key, html[data-theme="tiles"] .k-hold { transition: none; } }
+
+/* ---------- dials ---------- */
+html[data-theme="tiles"] .g-dial .bg,
+html[data-theme="tiles"] .q-dial .bg { stroke: var(--line); }
+html[data-theme="tiles"] .g-dial .fg,
+html[data-theme="tiles"] .q-dial .fg { filter: none; }
+
+/* ---------- bars that show a reading. The White theme draws them all in its text colour; here they keep their own. ---------- */
+html[data-theme="tiles"] body .track { background: var(--line); }
+html[data-theme="tiles"] body .track i { background: var(--c, var(--cpu)); }
+
+/* ---------- rows and buttons inside a tile ---------- */
+html[data-theme="tiles"] .w:not([data-widget-controls]) { --widget-control-bg: var(--card-hi); }
+html[data-theme="tiles"] .sess,
+html[data-theme="tiles"] .s-count,
+html[data-theme="tiles"] .cl-i,
+html[data-theme="tiles"] .deck-channel { border-color: transparent; border-radius: var(--tl-in); background: var(--card-hi); }
+html[data-theme="tiles"] .sess.waiting { background: var(--tl-accent); }
+html[data-theme="tiles"] .sess.waiting,
+html[data-theme="tiles"] .sess.waiting *:not(#_) { color: var(--tl-on-accent); }
+html[data-theme="tiles"] .sess .st { box-shadow: none; }
+html[data-theme="tiles"] .dc-btn,
+html[data-theme="tiles"] .pb,
+html[data-theme="tiles"] .lt-profile { border-color: transparent; background: var(--card-hi); }
+html[data-theme="tiles"] .pb.main { background: var(--tl-accent); color: var(--tl-on-accent); }
+html[data-theme="tiles"] .dc-btn,
+html[data-theme="tiles"] .lt-profile { border-radius: var(--tl-in); }
+html[data-theme="tiles"] .deck-button,
+html[data-theme="tiles"] .deck-hold { border-color: transparent; border-radius: var(--tl-in); }
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-channel .deck-button:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-channel .deck-hold:not(_):not(_) { background: var(--line); }
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-button[aria-pressed="true"]:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-button.selected:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-button:active:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-hold.held:not(_):not(_) { background: var(--tl-accent); color: var(--tl-on-accent); }
+html[data-theme="tiles"] .deck-value { font-size: 15px; font-weight: 600; }
+html[data-theme="tiles"] .dc-member { background: var(--card-hi); }
+html[data-theme="tiles"] .lt-row.on .lt-switch { background: var(--tl-level); }
+html[data-theme="tiles"] .cl-i.done .cl-box { background: var(--tl-accent); border-color: var(--tl-accent); color: var(--tl-on-accent); }
+
+/* ---------- calendar and page dots ---------- */
+html[data-theme="tiles"] .cal-d.today { border-radius: var(--tl-in); background: var(--tl-accent); color: var(--tl-on-accent); }
+html[data-theme="tiles"] #dots i.on { background: var(--accent); }

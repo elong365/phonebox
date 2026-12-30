@@ -81,6 +81,29 @@ test('the new browser is started as view only or as full control by the choice b
   await expect.poll(starts).toEqual(['POST /api/browsers/start?viewOnly=true', 'POST /api/browsers/start?viewOnly=false']);
 });
 
+test('two quick clicks on Add a browser start only one pairing (#1656 review note)', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const real = window.fetch;
+    window.__starts = 0;
+    window.fetch = async (url, init) => {
+      if (String(url).startsWith('/api/browsers/start')) {
+        window.__starts++;
+        await new Promise((resolve) => setTimeout(resolve, 400)); // slow enough for the second click to land mid-start
+      }
+      return real(url, init);
+    };
+  });
+  await page.evaluate(() => {
+    const b = document.getElementById('browserAdd');
+    b.click();
+    b.click();
+  });
+  await expect(page.locator('#browserCode')).toBeVisible();
+  expect(await page.evaluate(() => window.__starts)).toBe(1);
+  await expect(page.locator('#browserAdd')).toBeEnabled();
+});
+
 test('a change the agent could not save says so and can be saved again as it is', async ({ page }) => {
   await open(page);
   await page.evaluate(() => { window.__saved = false; });
@@ -99,4 +122,95 @@ test('the choice is translated', async ({ page }) => {
   await open(page, 'de');
   await expect(page.locator('#browserAccess option').nth(1)).toHaveText('Nur ansehen');
   await expect(page.locator('#browserList .row').first()).toContainText('Nur ansehen');
+});
+
+test('a slower earlier browser list cannot overwrite a newer one (#1656 review note)', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    let call = 0;
+    let releaseFirst;
+    window.fetch = (url) => {
+      if (String(url) !== '/api/browsers') return Promise.resolve(new Response('', { status: 404 }));
+      call++;
+      if (call === 1) return new Promise((resolve) => { releaseFirst = resolve; });
+      return Promise.resolve(new Response(JSON.stringify({ claims: 0, browsers: [{ id: 'n1', name: 'New browser', created: Date.now(), lastSeen: Date.now(), viewOnly: false }] }), { headers: { 'Content-Type': 'application/json' } }));
+    };
+    const first = loadBrowsers();
+    await loadBrowsers();
+    releaseFirst(new Response(JSON.stringify({ claims: 0, browsers: [{ id: 'o1', name: 'Old browser', created: Date.now(), lastSeen: Date.now(), viewOnly: false }] }), { headers: { 'Content-Type': 'application/json' } }));
+    await first;
+  });
+  await expect(page.locator('#browserList')).toContainText('New browser');
+  await expect(page.locator('#browserList')).not.toContainText('Old browser');
+});
+
+test('Revoke is enabled again when the request and refresh fail (#1656 review note)', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.confirm = () => true;
+    const real = window.fetch;
+    window.fetch = (url, init) => {
+      const u = String(url);
+      if (u.endsWith('/revoke') || u === '/api/browsers') return Promise.reject(new Error('offline'));
+      return real(url, init);
+    };
+  });
+  const btn = page.locator('#browserList .row', { hasText: 'Desk laptop' }).getByRole('button', { name: 'Revoke' });
+  await btn.click();
+  await expect(btn).toBeEnabled();
+});
+
+test('pairing expiry stops polling even when the list request is slow (#1656 review note)', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__listCalls = 0;
+    const real = window.fetch;
+    window.fetch = (url, init) => {
+      const u = String(url);
+      if (u.startsWith('/api/browsers/start')) {
+        return Promise.resolve(new Response(JSON.stringify({
+          enabled: true, code: 'WXYZ-5678', expiresAt: Date.now() + 2500, attempt: 9, claims: 0,
+          urls: ['https://192.0.2.1:8767/panel/'], qr: null, check: '00'
+        }), { headers: { 'Content-Type': 'application/json' } }));
+      }
+      if (u === '/api/browsers') {
+        window.__listCalls++;
+        return new Promise(() => {}); // hang longer than the pairing code lives
+      }
+      return real(url, init);
+    };
+  });
+  await page.locator('#browserAdd').click();
+  await expect(page.locator('#browserCode')).toHaveText('WXYZ-5678');
+  await page.waitForTimeout(1500); // the code is still good, and a second poll was due
+  expect(await page.evaluate(() => window.__listCalls)).toBe(1);
+  await expect(page.locator('.pair-qr.expired')).toBeVisible({ timeout: 4000 });
+  // only the single initial poll ever ran: no overlapping requests while hung, and none after expiry
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => window.__listCalls)).toBe(1);
+});
+
+test('a browser that takes the code in its last second is still seen', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const real = window.fetch, json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
+    const expiresAt = Date.now() + 1500;
+    window.fetch = (url, init) => {
+      const u = String(url);
+      if (u.startsWith('/api/browsers/start')) return json({ enabled: true, code: 'WXYZ-5678', expiresAt, attempt: 9, claims: 0, urls: ['https://192.0.2.1:8767/panel/'], qr: null, check: '00' });
+      if (u === '/api/browsers') return json({ claims: Date.now() > expiresAt - 200 ? 1 : 0, browsers: [] }); // after the last poll, before the expiry
+      return real(url, init);
+    };
+  });
+  await page.locator('#browserAdd').click();
+  await expect(page.locator('#browserCode')).toBeVisible();
+  await expect(page.locator('#modal')).toBeHidden({ timeout: 5000 });
+});
+
+test('the access button can be tried again when the list does not come back', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { window.fetch = () => Promise.reject(new Error('offline')); });
+  const btn = page.locator('#browserList .row', { hasText: 'Desk laptop' }).getByRole('button', { name: 'Make view only' });
+  await btn.click();
+  await expect(btn).toBeEnabled();
 });

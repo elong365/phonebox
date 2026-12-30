@@ -331,6 +331,13 @@ W.stack = {
       startT = Date.now();
     }, { passive: true });
 
+    // With the pages below each other, a list in a card that has nothing to scroll would hand the same swipe to the pager
+    // (a scroller allows up and down again inside pan-x): the page stays, only the card changes.
+    wrap.addEventListener('touchmove', (e) => {
+      if (!swiping || !e.cancelable || !document.body.classList.contains('pages-vertical')) return;
+      if (Math.abs(e.touches[0].clientY - startY) > Math.abs(e.touches[0].clientX - startX)) e.preventDefault();
+    }, { passive: false });
+
     wrap.addEventListener('touchend', (e) => {
       if (!swiping || !e.changedTouches || e.changedTouches.length !== 1) return;
       swiping = false;

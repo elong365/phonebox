@@ -208,6 +208,12 @@ The screenshots use the web demo's sample data.
 corners and no glow behind the pages. Each keeps its text at 4.5:1 or more on its surfaces. Paper is drawn with the
 White theme's rules.
 
+**Tiles** draws flat tiles in one colour family, all worked out from the accent colour (a green until you pick one), with
+text that stays readable whatever you pick. It has a light side too: **Light or dark** below the theme takes dark, light, as
+the phone is set, or light while the sun is up at the weather location, which the phone works out itself.
+Shortcut keys are flat tiles as well: the icon wears the key's own colour, a key that is on is filled with the accent, and a
+key with a long press fills up while you hold it.
+
 **Settings › Display › Font** sets the panel's typeface: **System** (the default), **Rounded**, **Serif** or **Mono**.
 Each is a list of fonts the phone already has, so nothing is downloaded; where a listed font is missing, the next one
 is used. The order is: a widget whose Appearance font is set uses that font; a widget set to **Custom font** uses the

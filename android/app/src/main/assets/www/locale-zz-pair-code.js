@@ -1,0 +1,28 @@
+// Wi-Fi pairing: a code that has run out, and the button for a new one.
+window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData || {}, {
+  "en": {"strings": {"s.pair.codeOver": "This code has run out.", "s.pair.newCode": "New code"}},
+  "tr": {"strings": {"s.pair.codeOver": "Bu kodun süresi doldu.", "s.pair.newCode": "Yeni kod"}},
+  "de": {"strings": {"s.pair.codeOver": "Dieser Code ist abgelaufen.", "s.pair.newCode": "Neuer Code"}},
+  "fr": {"strings": {"s.pair.codeOver": "Ce code a expiré.", "s.pair.newCode": "Nouveau code"}},
+  "es": {"strings": {"s.pair.codeOver": "Este código ha caducado.", "s.pair.newCode": "Código nuevo"}},
+  "it": {"strings": {"s.pair.codeOver": "Questo codice è scaduto.", "s.pair.newCode": "Nuovo codice"}},
+  "pt": {"strings": {"s.pair.codeOver": "Este código expirou.", "s.pair.newCode": "Novo código"}},
+  "pt-BR": {"strings": {"s.pair.codeOver": "Este código expirou.", "s.pair.newCode": "Novo código"}},
+  "ro": {"strings": {"s.pair.codeOver": "Acest cod a expirat.", "s.pair.newCode": "Cod nou"}},
+  "nl": {"strings": {"s.pair.codeOver": "Deze code is verlopen.", "s.pair.newCode": "Nieuwe code"}},
+  "pl": {"strings": {"s.pair.codeOver": "Ten kod wygasł.", "s.pair.newCode": "Nowy kod"}},
+  "ru": {"strings": {"s.pair.codeOver": "Срок действия кода истёк.", "s.pair.newCode": "Новый код"}},
+  "el": {"strings": {"s.pair.codeOver": "Ο κωδικός έληξε.", "s.pair.newCode": "Νέος κωδικός"}},
+  "vi": {"strings": {"s.pair.codeOver": "Mã này đã hết hạn.", "s.pair.newCode": "Mã mới"}},
+  "zh": {"strings": {"s.pair.codeOver": "此代码已过期。", "s.pair.newCode": "新代码"}},
+  "ja": {"strings": {"s.pair.codeOver": "このコードは期限切れです。", "s.pair.newCode": "新しいコード"}},
+  "ko": {"strings": {"s.pair.codeOver": "이 코드는 만료되었습니다.", "s.pair.newCode": "새 코드"}},
+  "id": {"strings": {"s.pair.codeOver": "Kode ini sudah kedaluwarsa.", "s.pair.newCode": "Kode baru"}},
+  "th": {"strings": {"s.pair.codeOver": "รหัสนี้หมดอายุแล้ว", "s.pair.newCode": "รหัสใหม่"}},
+  "uk": {"strings": {"s.pair.codeOver": "Термін дії коду минув.", "s.pair.newCode": "Новий код"}},
+  "hi": {"strings": {"s.pair.codeOver": "इस कोड की समय-सीमा खत्म हो गई है।", "s.pair.newCode": "नया कोड"}},
+  "cs": {"strings": {"s.pair.codeOver": "Platnost kódu vypršela.", "s.pair.newCode": "Nový kód"}},
+  "ar": {"strings": {"s.pair.codeOver": "انتهت صلاحية هذا الرمز.", "s.pair.newCode": "رمز جديد"}},
+  "fa": {"strings": {"s.pair.codeOver": "این کد منقضی شده است.", "s.pair.newCode": "کد جدید"}},
+  "zh-Hant": {"strings": {"s.pair.codeOver": "此代碼已過期。", "s.pair.newCode": "新代碼"}}
+}));

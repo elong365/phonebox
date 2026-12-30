@@ -27,7 +27,7 @@ probably several features.
 | Catalog entry | The widget's type, category, name, icon, description, size and options. The Settings editor and the option form are drawn from it. | `agent/PhoneBox.Agent/widgets.json` (`Catalog.cs` reads sizes only). |
 | Panel widget | The code that draws a widget on the phone: `W[type] = { needs: [...], create(box, ctx) }`. `needs` names the data kinds that wake it (`tick`, `fast`, `state`, `push`, ...). | `android/app/src/main/assets/www/widgets/*.js` (`registry.js` holds `W`; `main.js` mounts them and holds `WIDGET_ICONS`). |
 | Widget options | The settings of one placed widget, stored in the page, edited in the layout editor from the catalog. Types in use: `bool` 137, `text` 127, `select` 52, `number` 43, `lines` 17, `control-target` 12, `color` 8, `textarea` 6, `multi` 4, and agent-data pickers (`shortcut`, `shortcuts`, `device-list`, `drive` (one of `pc.disks`, empty = the system drive), `camera`, `ha-items`, `ha-dashboard`, `steam-games`, `plex-playlists`, `pages`, `stack-widgets`). Also `section`, `group`, `showWhen`, `labelWhen`. | Schema in `widgets.json`; editors in `settings.html` (`optionField` and its `switch` on the option type). |
-| Settings area / card | A card on the computer-side page, in one of 6 areas (`layout`, `data`, `connections`, `device`, `ai`, `system`). Every card must declare `data-area`; the slug comes from its id or heading. `data-status` puts On/Off in the index. | `agent/PhoneBox.Agent/settings.html` (`AREAS`, `generalCards`, `slugOf`); `tools/ui-tests/settings-index.spec.js` pins it. Not a card: the Pages, Shortcuts and Rules editors. |
+| Settings area / card | A card on the computer-side page, in one of the five card areas (`data`, `connections`, `device`, `ai`, `system`). Every card must declare `data-area`; the slug comes from its id or heading. `data-status` puts On/Off in the index. `layout` is not a card area: it is the index group whose rows are the Pages, Shortcuts and Rules editors, which are sections of their own and not cards. | `agent/PhoneBox.Agent/settings.html` (`AREAS`, `generalCards`, `slugOf`); `tools/ui-tests/settings-index.spec.js` pins it. Not a card: the Pages, Shortcuts and Rules editors. |
 | Rule condition / action | A trigger on state the agent already holds, and one of five actions. | `RuleConfig.Triggers` and `Actions` in `Config.cs`; `RuleEngine.Check` and `Do`; the table `TRIGGERS` in `settings.html`; strings in `locale-zz-rule-conditions.js`. Actions today: `goto`, `notify`, `push`, `shortcut`, `night`. |
 | Pushed values | Data that arrives from outside (scripts, CI, Home Assistant, MQTT) under a key. Rules, the Pushed value widget, Custom HTML and plugins can read it. | `PushStore.cs`, `/api/push/{key}`, `MqttFeed.cs`. |
 | Template | A ready page made of existing widgets. | `templates.json`; `tools/check-release.py` fails when the README count or the demo's `PAGES` list in `tools/pages/demo.js` disagree. |
@@ -86,7 +86,9 @@ a feature.
    `media` has `source`, the Control Deck widgets have `device` as `control-target`. A second Spotify/Plex/Klipper-style
    widget for the next vendor is a review comment, not an addition.
 3. **A kind of an existing list widget** when the user defines the items on the computer (shortcuts, actions, tasks,
-   sounds) and the widget only lists them: add a kind to `groups` in `controls.js`, not a catalog entry.
+   sounds) and the widget only lists them: add a kind to `groups` in `controls.js`, not a catalog entry. A kind is
+   only for those user-defined items: something with its own reader, its own state on the computer, or a fixed
+   presentation of its own is not a kind — it belongs to step 1, 2 or 4.
 4. **A new widget** only if all of these hold:
    - it is a distinct thing to look at on the panel, with its own size and minimum size (`w`, `h`, `minW`, `minH`);
    - no existing widget can express it as a layout or option (check the options of every widget in the same
@@ -94,7 +96,11 @@ a feature.
    - it is not the same data as an existing widget, not a vendor variant and not a filtered list of an existing one;
    - it will have its own options, not a copy of another widget's. If its options are a subset of another widget's
      with one value fixed, it is a preset of that widget.
-5. **A template** when the need is "these existing widgets on one page": `templates.json`, no code.
+5. **A template** when the need is "these existing widgets on one page": `templates.json`, no code. Updating one
+   means keeping its widget types and option keys valid against the catalog: `tools/check-release.py` fails when
+   the README template count or the demo's `PAGES` list in `tools/pages/demo.js` disagree (the Template row above),
+   and a new widget that calls the agent also needs its mock in `demo.js` so the web demo and UI tests render it
+   (CONTRIBUTING, "Settings, widgets and the phone app").
 6. **A plugin** when it is a personal or niche presentation of data PhoneBox already has (`pc`, `audio`, `ping`,
    `media` state, or pushed keys), needs no new reader, no secret, no network access and no action on the computer.
    A plugin cannot run, fetch or hold a key (plugin API 1). If it needs any of those, it is core code or it waits for
@@ -215,8 +221,10 @@ proposes targets; it does not consolidate anything.
 - **Rule:** a reader states which systems it supports and degrades to an empty state on the others; the phone never
   throws. Platform code lives in `*.Windows.cs`, `*.Linux.cs` and `Unix/`; checks use `OperatingSystem.IsWindows()`
   and friends. The Linux and macOS default pages are in `config.default.linux.json` and `config.default.macos.json`.
-- **Today:** Windows only: `computer-time`, `app-console`, `clipboard`, device batteries, the screen
-  camera source. Linux only: `equalizer` (PipeWire), the artwork card, computer notifications, parec level meters.
+- **Today:** Windows only: `computer-time`, `app-console`, `clipboard`, the screen
+  camera source. Device batteries read on all three systems (`BatteryMonitor*.cs`): Bluetooth and the HID readers
+  on Windows, UPower and the direct receiver reader on Linux, ioreg and system_profiler on macOS, each source
+  behind its own switch where it makes requests. Linux only: `equalizer` (PipeWire), the artwork card, computer notifications, parec level meters.
   macOS only: the phone bridge (clipboard, notifications). `spectrum` and the phone mic are Windows and Linux; `apps` is Windows, macOS and Linux.
 - **Gap:** this is in `desc` text and in `osName` branches of `loadInfo` in `settings.html` (hidden cards), not in
   data, so a Linux user can place a Windows-only widget and find an empty state. Target: the `needs` field with a

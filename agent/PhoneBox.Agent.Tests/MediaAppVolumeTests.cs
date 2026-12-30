@@ -47,13 +47,14 @@ public class MediaAppVolumeAnyAppTests
     [
         S("vlc", "vlc", 10), S("tg", "Telegram", 11), S("mp", "Microsoft.Media.Player", 12),
         S("fb", "foobar2000", 13), S("chrome", "chrome", 14), S("discord", "Discord", 15),
-        S("vivaldi", "vivaldi", 16),
+        S("vivaldi", "vivaldi", 16), S("amazon", "Amazon Music", 17),
     ];
 
     [Theory]
     [InlineData("VideoLAN.VLC", "vlc")]
     [InlineData("Vivaldi.Q7K2VLCAEXAMPLEONLY234567Z", "vivaldi")] // not VLC's volume too
     [InlineData("TelegramDesktop", "tg")]
+    [InlineData("AMAZONMOBILELLC.AMAZONMUSIC", "amazon")] // #2763
     [InlineData("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic", "mp")]
     [InlineData(@"C:\Program Files\foobar2000\foobar2000.exe", "fb")]
     public void FindsAnyPlayersSession(string sourceId, string expected) =>

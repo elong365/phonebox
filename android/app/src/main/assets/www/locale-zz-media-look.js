@@ -1,0 +1,28 @@
+// The looks of the Now playing widget; "Look" itself is in the other packs. pbNightMerge: locale-zz-night.js.
+window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData || {}, {
+  "en": { "catalog": {"Classic": "Classic", "Cover behind everything": "Cover behind everything", "One row": "One row", "Vinyl record": "Vinyl record", "Progress ring": "Progress ring", "Cassette": "Cassette"} },
+  "tr": { "catalog": {"Classic": "Klasik", "Cover behind everything": "Kapak her şeyin arkasında", "One row": "Tek satır", "Vinyl record": "Plak", "Progress ring": "İlerleme halkası", "Cassette": "Kaset"} },
+  "de": { "catalog": {"Classic": "Klassisch", "Cover behind everything": "Cover hinter allem", "One row": "Eine Zeile", "Vinyl record": "Schallplatte", "Progress ring": "Fortschrittsring", "Cassette": "Kassette"} },
+  "fr": { "catalog": {"Classic": "Classique", "Cover behind everything": "Pochette derrière tout", "One row": "Une seule ligne", "Vinyl record": "Disque vinyle", "Progress ring": "Anneau de progression", "Cassette": "Cassette"} },
+  "es": { "catalog": {"Classic": "Clásico", "Cover behind everything": "Carátula detrás de todo", "One row": "Una fila", "Vinyl record": "Disco de vinilo", "Progress ring": "Anillo de progreso", "Cassette": "Casete"} },
+  "it": { "catalog": {"Classic": "Classico", "Cover behind everything": "Copertina dietro a tutto", "One row": "Una riga", "Vinyl record": "Disco in vinile", "Progress ring": "Anello di avanzamento", "Cassette": "Cassetta"} },
+  "pt": { "catalog": {"Classic": "Clássico", "Cover behind everything": "Capa atrás de tudo", "One row": "Uma linha", "Vinyl record": "Disco de vinil", "Progress ring": "Anel de progresso", "Cassette": "Cassete"} },
+  "pt-BR": { "catalog": {"Classic": "Clássico", "Cover behind everything": "Capa atrás de tudo", "One row": "Uma linha", "Vinyl record": "Disco de vinil", "Progress ring": "Anel de progresso", "Cassette": "Fita cassete"} },
+  "ro": { "catalog": {"Classic": "Clasic", "Cover behind everything": "Coperta în spatele tuturor", "One row": "Un rând", "Vinyl record": "Disc de vinil", "Progress ring": "Inel de progres", "Cassette": "Casetă"} },
+  "nl": { "catalog": {"Classic": "Klassiek", "Cover behind everything": "Hoes achter alles", "One row": "Eén rij", "Vinyl record": "Vinylplaat", "Progress ring": "Voortgangsring", "Cassette": "Cassette"} },
+  "pl": { "catalog": {"Classic": "Klasyczny", "Cover behind everything": "Okładka za wszystkim", "One row": "Jeden wiersz", "Vinyl record": "Płyta winylowa", "Progress ring": "Pierścień postępu", "Cassette": "Kaseta"} },
+  "ru": { "catalog": {"Classic": "Классический", "Cover behind everything": "Обложка позади всего", "One row": "Одна строка", "Vinyl record": "Виниловая пластинка", "Progress ring": "Кольцо прогресса", "Cassette": "Кассета"} },
+  "el": { "catalog": {"Classic": "Κλασικό", "Cover behind everything": "Εξώφυλλο πίσω από όλα", "One row": "Μία γραμμή", "Vinyl record": "Δίσκος βινυλίου", "Progress ring": "Δακτύλιος προόδου", "Cassette": "Κασέτα"} },
+  "vi": { "catalog": {"Classic": "Cổ điển", "Cover behind everything": "Bìa phía sau tất cả", "One row": "Một hàng", "Vinyl record": "Đĩa than", "Progress ring": "Vòng tiến trình", "Cassette": "Băng cassette"} },
+  "zh": { "catalog": {"Classic": "经典", "Cover behind everything": "封面作背景", "One row": "单行", "Vinyl record": "黑胶唱片", "Progress ring": "进度环", "Cassette": "磁带"} },
+  "ja": { "catalog": {"Classic": "クラシック", "Cover behind everything": "カバーを背景に", "One row": "1行", "Vinyl record": "レコード", "Progress ring": "進行リング", "Cassette": "カセット"} },
+  "ko": { "catalog": {"Classic": "클래식", "Cover behind everything": "커버를 배경으로", "One row": "한 줄", "Vinyl record": "레코드판", "Progress ring": "진행 링", "Cassette": "카세트"} },
+  "id": { "catalog": {"Classic": "Klasik", "Cover behind everything": "Sampul di belakang semuanya", "One row": "Satu baris", "Vinyl record": "Piringan hitam", "Progress ring": "Cincin kemajuan", "Cassette": "Kaset"} },
+  "th": { "catalog": {"Classic": "คลาสสิก", "Cover behind everything": "ปกอยู่ด้านหลังทั้งหมด", "One row": "แถวเดียว", "Vinyl record": "แผ่นเสียง", "Progress ring": "วงแหวนความคืบหน้า", "Cassette": "เทปคาสเซ็ต"} },
+  "uk": { "catalog": {"Classic": "Класичний", "Cover behind everything": "Обкладинка позаду всього", "One row": "Один рядок", "Vinyl record": "Вінілова платівка", "Progress ring": "Кільце прогресу", "Cassette": "Касета"} },
+  "hi": { "catalog": {"Classic": "क्लासिक", "Cover behind everything": "सबके पीछे कवर", "One row": "एक पंक्ति", "Vinyl record": "विनाइल रिकॉर्ड", "Progress ring": "प्रगति रिंग", "Cassette": "कैसेट"} },
+  "cs": { "catalog": {"Classic": "Klasický", "Cover behind everything": "Obal za vším", "One row": "Jeden řádek", "Vinyl record": "Vinylová deska", "Progress ring": "Kruh průběhu", "Cassette": "Kazeta"} },
+  "ar": { "catalog": {"Classic": "كلاسيكي", "Cover behind everything": "الغلاف خلف كل شيء", "One row": "صف واحد", "Vinyl record": "أسطوانة فينيل", "Progress ring": "حلقة التقدم", "Cassette": "شريط كاسيت"} },
+  "zh-Hant": { "catalog": {"Classic": "經典", "Cover behind everything": "封面作為背景", "One row": "單行", "Vinyl record": "黑膠唱片", "Progress ring": "進度環", "Cassette": "錄音帶"} },
+  "fa": { "catalog": {"Classic": "کلاسیک", "Cover behind everything": "جلد پشت همه‌چیز", "One row": "یک ردیف", "Vinyl record": "صفحهٔ وینیل", "Progress ring": "حلقهٔ پیشرفت", "Cassette": "کاست"} }
+}));

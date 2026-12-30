@@ -6,15 +6,15 @@ const CARDS = [
   { id: 'gauge', type: 'gauge', x: 4, y: 0, w: 4, h: 3, options: { metric: 'gpu' } },
   { id: 'weather', type: 'weather', x: 0, y: 3, w: 8, h: 3 },
 ];
-async function show(page, display = {}, widgets = CARDS) {
+async function show(page, display = {}, widgets = CARDS, wallpaperRev) {
   await page.goto('/panel/style.css');
-  await page.evaluate(({ display, widgets }) => {
+  await page.evaluate(({ display, widgets, wallpaperRev }) => {
     localStorage.clear();
     localStorage.setItem('pb-demo-config', JSON.stringify({
       night: { enabled: false }, display: { idleReturnSec: 0, theme: 'liquid-glass', artTint: false, ...display },
-      pages: ['one', 'two', 'three', 'four'].map((id) => ({ id, title: id, widgets: widgets.map((w) => ({ ...w, id: id + w.id })) })),
+      pages: ['one', 'two', 'three', 'four'].map((id) => ({ id, title: id, widgets: widgets.map((w) => ({ ...w, id: id + w.id })) })), ...(wallpaperRev ? { wallpaperRev } : {}),
     }));
-  }, { display, widgets });
+  }, { display, widgets, wallpaperRev });
   await page.goto('/panel/');
   await expect(page.locator('.w').first()).toBeVisible();
 }
@@ -106,9 +106,9 @@ test('it is drawn again for another screen size and another colour', async ({ pa
   await expect.poll(() => page.locator('.lg-lens').first().evaluate((c) => Math.round(c.width / Math.min(devicePixelRatio, 1.5)))).toBe(700);
 });
 
-test('without it the cards have the plain glass: safe graphics, e-ink, shadows off, a wallpaper, album art colours, another theme', async ({ page }) => {
+test('without it the cards have the plain glass: safe graphics, e-ink, shadows off, album art colours, another theme', async ({ page }) => {
   await show(page);
-  for (const [on, name] of [['html', 'safe-gfx'], ['body', 'e-ink'], ['body', 'no-shadows'], ['body', 'has-wallpaper'], ['body', 'album-tint-on']]) {
+  for (const [on, name] of [['html', 'safe-gfx'], ['body', 'e-ink'], ['body', 'no-shadows'], ['body', 'album-tint-on']]) {
     await lit(page);
     await page.locator(on).evaluate((n, c) => n.classList.add(c), name);
     await expect(page.locator('.lg-lens'), name).toHaveCount(0);
@@ -126,6 +126,92 @@ test('a card with a surface of its own in Appearance is left out', async ({ page
   const box = await page.locator('.w-stat').first().boundingBox();
   const middle = await row(page, '.lg-lens', box.y + box.height / 2, Math.round(box.x + box.width / 2), Math.round(box.x + box.width / 2) + 1);
   expect(middle[0][3]).toBe(0);
+});
+
+// a wallpaper that says where it is: 64 x 48, its red grows to the right, its green downwards
+const bars = (page) => page.evaluate(() => {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 480;
+  const g = c.getContext('2d'), d = g.createImageData(640, 480);
+  for (let y = 0; y < 480; y++) for (let x = 0; x < 640; x++) d.data.set([x / 640 * 255, y / 480 * 255, 60, 255], (y * 640 + x) * 4);
+  g.putImageData(d, 0, 0);
+  return c.toDataURL('image/png').split(',')[1];
+});
+
+test('a wallpaper is bent as it is on screen: with its crop, zoom, blur and dim', async ({ page }) => {
+  await page.goto('/panel/style.css');
+  const body = Buffer.from(await bars(page), 'base64');
+  await page.route('**/agent/api/wallpaper*', (route) => route.fulfill({ body, contentType: 'image/png' }));
+  for (const wallpaper of [{ dim: 20 }, { dim: 45, blur: 10 }, { dim: 0, cropX: 20, cropY: 80, cropZoom: 200, blur: 6 }]) {
+    await show(page, { wallpaper }, CARDS, '1');
+    await lit(page);
+    await expect(page.locator('#lgScene')).toHaveCount(0);
+    const points = [[60, 40], [300, 200], [560, 120], [420, 330]];
+    const drawn = await page.evaluate(async (points) => {
+      const { paintWallpaper } = await import('/panel/liquid-glass-lens.js');
+      const el = document.getElementById('wallpaper'), img = new Image();
+      img.src = /url\("?([^")]+)/.exec(el.style.backgroundImage)[1]; await img.decode();
+      const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight;
+      paintWallpaper(c, innerWidth, innerHeight, img, el);
+      document.head.append(Object.assign(document.createElement('style'), { textContent: 'body > :not(#wallpaper) { visibility: hidden !important }' }));
+      return points.map(([x, y]) => [...c.getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3));
+    }, points);
+    for (let i = 0; i < points.length; i++) {
+      const shot = await page.screenshot({ clip: { x: points[i][0], y: points[i][1], width: 1, height: 1 } });
+      const seen = await page.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = c.height = 1; c.getContext('2d').drawImage(img, 0, 0, 1, 1);
+        return [...c.getContext('2d').getImageData(0, 0, 1, 1).data].slice(0, 3);
+      }, shot.toString('base64'));
+      for (let n = 0; n < 3; n++) expect(Math.abs(seen[n] - drawn[i][n]), `${JSON.stringify(wallpaper)} at ${points[i]}: ${seen} / ${drawn[i]}`).toBeLessThanOrEqual(5);
+    }
+  }
+});
+
+test('a wallpaper is as soft as it is on screen: a hard edge in it, with and without blur', async ({ page }) => {
+  await page.goto('/panel/style.css');
+  const body = Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 480;
+    const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 640, 480); g.fillStyle = '#fff'; g.fillRect(320, 0, 320, 480);
+    return c.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  await page.route('**/agent/api/wallpaper*', (route) => route.fulfill({ body, contentType: 'image/png' }));
+  for (const blur of [0, 10]) {
+    await show(page, { wallpaper: { dim: 0, blur } }, CARDS, '1');
+    await lit(page);
+    const { drawn, clip } = await page.evaluate(async () => {
+      const { paintWallpaper } = await import('/panel/liquid-glass-lens.js');
+      const el = document.getElementById('wallpaper'), img = new Image();
+      img.src = /url\("?([^")]+)/.exec(el.style.backgroundImage)[1]; await img.decode();
+      const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight;
+      paintWallpaper(c, innerWidth, innerHeight, img, el);
+      document.head.append(Object.assign(document.createElement('style'), { textContent: 'body > :not(#wallpaper) { visibility: hidden !important }' }));
+      const x = Math.round(innerWidth / 2) - 30;
+      return { drawn: [...c.getContext('2d').getImageData(x, 100, 60, 1).data].filter((v, i) => i % 4 === 0), clip: { x, y: 100, width: 60, height: 1 } };
+    });
+    const seen = await page.evaluate(async (b64) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const c = document.createElement('canvas'); c.width = 60; c.height = 1; c.getContext('2d').drawImage(img, 0, 0);
+      return [...c.getContext('2d').getImageData(0, 0, 60, 1).data].filter((v, i) => i % 4 === 0);
+    }, (await page.screenshot({ clip })).toString('base64'));
+    // how far the edge reaches, from an eighth to seven eighths of the way to white
+    const reach = (row) => row.filter((v) => v > 32 && v < 223).length;
+    if (blur) { expect(reach(seen)).toBeGreaterThan(15); expect(Math.abs(reach(drawn) - reach(seen))).toBeLessThanOrEqual(8); } else expect(reach(drawn)).toBeLessThanOrEqual(2);
+  }
+});
+
+test('the glass follows another dim, and is there again when the wallpaper goes', async ({ page }) => {
+  await page.goto('/panel/style.css');
+  const body = Buffer.from(await bars(page), 'base64');
+  await page.route('**/agent/api/wallpaper*', (route) => route.fulfill({ body, contentType: 'image/png' }));
+  await show(page, { wallpaper: { dim: 20 } }, CARDS, '1');
+  await lit(page);
+  const picture = () => page.locator('.lg-lens').first().evaluate((c) => c.toDataURL());
+  const bright = await picture();
+  await page.evaluate(() => document.getElementById('wallpaper').style.setProperty('--wp-dim', '.8'));
+  await expect.poll(picture).not.toBe(bright);
+  await page.evaluate(() => { document.getElementById('wallpaper').remove(); document.body.classList.remove('has-wallpaper'); });
+  await expect(page.locator('#lgScene')).toHaveCount(1);
+  await lit(page);
 });
 
 /** Draws one card over a plain backdrop and reads its middle and the space below it. */

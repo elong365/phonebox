@@ -12,7 +12,7 @@ public sealed class TemplateDef
     public List<WidgetConfig> Widgets { get; set; } = [];
 }
 
-/// <summary>The widget types and page templates shipped with the agent (widgets.json, templates.json).</summary>
+/// <summary>The widget types, page templates and themes shipped with the agent (widgets.json, templates.json, themes.js).</summary>
 public static class Catalog
 {
     public const int Cols = 12;
@@ -34,6 +34,9 @@ public static class Catalog
 
     private static readonly Dictionary<string, (int MinW, int MinH)> Sizes = LoadSizes();
 
+    /// <summary>The ids of the panel's themes, from its themes.js.</summary>
+    public static readonly IReadOnlyList<string> Themes = LoadThemes(Read("www/themes.js"));
+
     /// <summary>A built-in widget type, or a well-formed plugin widget type (<c>plugin:&lt;id&gt;:&lt;widget&gt;</c>) whether
     /// or not that plugin is installed and on: a layout keeps such a widget, and the panel shows a placeholder for it.</summary>
     public static bool IsWidget(string type) => Sizes.ContainsKey(type) || PluginIds.IsWidgetType(type);
@@ -41,6 +44,14 @@ public static class Catalog
     public static (int MinW, int MinH) MinSize(string type) => Sizes.TryGetValue(type, out var s) ? s : (1, 1);
 
     public static TemplateDef? Template(string? id) => id is null ? null : Templates.FirstOrDefault(t => t.Id == id);
+
+    /// <summary>The list in themes.js is plain JSON between its outer brackets; the script around it is for the panel.</summary>
+    internal static List<string> LoadThemes(string script)
+    {
+        var start = script.IndexOf('[', script.IndexOf("window.PhoneBoxThemes = ", StringComparison.Ordinal));
+        using var doc = JsonDocument.Parse(script[start..(script.LastIndexOf(']') + 1)]);
+        return [.. doc.RootElement.EnumerateArray().Select(t => t.GetProperty("id").GetString()!)];
+    }
 
     private static Dictionary<string, (int, int)> LoadSizes()
     {

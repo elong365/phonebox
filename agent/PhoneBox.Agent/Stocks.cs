@@ -106,6 +106,32 @@ public sealed partial class StockService(ConfigStore config, ILogger<StockServic
         };
     }
 
+    /// <summary>
+    /// The quote page a watchlist code opens on this computer: Yahoo's page where Yahoo has one, and
+    /// Tencent's web quote where only Tencent's feed covers the code (the A-share boards and a five-digit
+    /// HK counter). Null when the code is not a watchlist code, so the endpoint refuses rather than
+    /// opening an address the phone invented.
+    /// </summary>
+    internal static Uri? QuotePage(string? code)
+    {
+        var n = NormalizeCode(code);
+        if (n is null) return null;
+        var yahoo = YahooSymbol(n);
+        var address = yahoo is null
+            ? "https://gu.qq.com/" + n // Tencent's web quote: the A-share code is its own address there
+            : "https://finance.yahoo.com/quote/" + Uri.EscapeDataString(yahoo) + "/";
+        return Uri.TryCreate(address, UriKind.Absolute, out var uri) ? uri : null;
+    }
+
+    /// <summary>Whether the code is one the saved watchlist carries, normalized on both sides: the
+    /// quote opener may only open pages for symbols the computer agreed to watch, so a validly
+    /// shaped code that is not on the list is refused like a malformed one.</summary>
+    internal static bool InWatchlist(ConfigStore cfg, string? code)
+    {
+        var n = NormalizeCode(code);
+        return n is not null && cfg.Get().Stocks.Select(NormalizeCode).OfType<string>().Contains(n);
+    }
+
     /// <summary>Quotes for the watchlist saved on the agent.</summary>
     public (List<StockQuote> Quotes, long Updated, string? Error) Snapshot()
     {

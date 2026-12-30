@@ -709,12 +709,16 @@ function mediaView(box, options, mode, heading) {
     }) : null;
   const title = h('div', 'deck-track'), source = h('div', 'deck-caption'); box.append(title, source);
   const showTitle = wholeTitle(title, box);
-  const artwork = mode === 'remote' && options.showArtwork === true ? remoteArtwork(box, title, source) : null;
+  const strip = mode === 'remote' && options.layout === 'strip';
+  // the strip has no title row, so no cover row either: artwork would put the track's text back
+  const artwork = mode === 'remote' && options.showArtwork === true && !strip ? remoteArtwork(box, title, source) : null;
   let current = null;
   const call = (op, value) => current ? deckCommand('media', { id: current.id, op, value }) : Promise.reject(new Error(t('w.noMediaSelected')));
   const controls = h('div', 'deck-toolbar'); box.append(controls);
   let seek = null, shuffle = null, repeat = null, playPause = null;
-  const progress = mode === 'remote' && options.showProgress === true ? remoteProgress(box, controls, call) : null;
+  const progress = mode === 'remote' && (options.showProgress === true || options.layout === 'strip')
+    ? remoteProgress(box, controls, call) : null;
+  if (strip) box.classList.add('remote-strip-mode');
   if (mode === 'seek') {
     // Playback keeps advancing after a seek. Only an active drag should hold the thumb in place.
     seek = slider(tp('Playback position'), value => call('seek', value), 100, true);
@@ -730,6 +734,23 @@ function mediaView(box, options, mode, heading) {
     controls.append(button(icon('skip-back'), () => call('prev'), tp('Previous track')), playPause,
       button(icon('skip-forward'), () => call('next'), tp('Next track')));
   }
+  // The strip's one new part: the computer's master volume, as the media widget's row sets it.
+  const vol = strip ? slider(tp('Volume'), value => api('/volume?level=' + value, 'POST'), 100) : null;
+  // The thumb follows the computer whenever a drag is not holding it: focus alone does not freeze
+  // it. A held pointer freezes the thumb; the moment it lifts the thumb follows again, and a
+  // keyboard step gives the computer's answer 300 ms to arrive before the thumb may move back.
+  let volHeld = false, volKeyboardUntil = 0, volPointerDown = 0;
+  if (vol) {
+    box.append(vol.input);
+    const syncVol = () => { const a = D.state?.audio; vol.set(a?.volume ?? 0); };
+    vol.input.addEventListener('pointerdown', () => { volPointerDown = performance.now(); volHeld = true; });
+    const release = () => { if (!volHeld) return; volHeld = false; syncVol(); };
+    vol.input.addEventListener('pointerup', release);
+    vol.input.addEventListener('pointercancel', release);
+    // a drag that ends outside the slider still has to release
+    window.addEventListener('pointerup', () => { if (volHeld) { volHeld = false; syncVol(); } });
+    vol.input.addEventListener('input', () => { if (performance.now() - volPointerDown > 250) volKeyboardUntil = performance.now() + 300; });
+  }
   const render = data => {
     latest = data;
     current = selectedPlayer(data, options);
@@ -742,6 +763,12 @@ function mediaView(box, options, mode, heading) {
     artwork?.(current);
     showTitle(current?.title || t('w.noMediaSelected')); source.textContent = current?.name || tp('Choose a source in Media sources');
     controls.querySelectorAll('button').forEach(b => b.disabled = !current);
+    if (vol) {
+      const audio = D.state?.audio;
+      vol.input.disabled = !audio || audio.canControl === false;
+      // the thumb follows the computer except while a drag holds it or a keyboard step just landed
+      if (!volHeld && performance.now() >= volKeyboardUntil) vol.set(audio?.volume ?? 0);
+    }
     if (seek) { seek.input.max = Math.max(1, current?.duration || 1); seek.set(current?.position || 0); updateTime(seek.input, seek.number);
       // a player that gives no length: its position alone
       if (current && !(current.duration > 0)) { const at = fmtTime(current.position || 0); seek.number.textContent = at; seek.input.setAttribute('aria-valuetext', at); }
@@ -1492,7 +1519,7 @@ export function registerDeckWidget(type, title, mode = type) {
     create(box, { o, page, w, at }) {
       box.classList.add('control-deck');
       const heading = h('div', 'w-title', o.title || en(title));
-      heading.hidden = mode === 'remote' && o.hideTitle === true;
+      heading.hidden = (mode === 'remote' && o.hideTitle === true) || (mode === 'remote' && o.layout === 'strip');
       box.append(heading);
       const meterView = METER_TYPES.has(type) ? { box, page } : null;
       if (meterView) meterViews.add(meterView);

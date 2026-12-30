@@ -306,3 +306,66 @@ test('a failed boot is reported when the hidden page comes back, not before', as
   await page.clock.runFor(2_000);
   await expect(page.locator('#jsfail')).toContainText(FAIL);
 });
+
+test('time spent hidden between watchdog checks does not count against the 40 s cap', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.route('**/panel/main.js*', () => new Promise(() => {}));
+  await page.addInitScript(() => {
+    window.__hidden = false;
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get() { return window.__hidden; } });
+  });
+  await frozenClock(page);
+  void page.goto('/panel/', { waitUntil: 'commit' }).catch(() => {});
+  await started(page);
+  // Visible for 1 s, hidden for 6 s, visible again for 1 s before the first check at 8 s:
+  // only 2 s of visible time should have elapsed, not 8 s.
+  await page.clock.runFor(1_000);
+  await page.evaluate(() => {
+    window.__hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.runFor(6_000);
+  await page.evaluate(() => {
+    window.__hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.runFor(1_000);
+  await expect(page.locator('#jsfail')).toBeHidden();
+  // 36 s more visible = 38 s total visible: still under the 40 s cap.
+  await page.clock.runFor(36_000);
+  await expect(page.locator('#jsfail')).toBeHidden();
+  // 4 s more visible = 42 s total visible: now reported.
+  await page.clock.runFor(4_000);
+  await expect(page.locator('#jsfail')).toContainText(FAIL);
+});
+
+test('time spent visible before hiding between checks still counts toward the 40 s cap', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.route('**/panel/main.js*', () => new Promise(() => {}));
+  await page.addInitScript(() => {
+    window.__hidden = false;
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get() { return window.__hidden; } });
+  });
+  await frozenClock(page);
+  void page.goto('/panel/', { waitUntil: 'commit' }).catch(() => {});
+  await started(page);
+  // Visible for 20 s, then hide between checks and immediately return at 26 s:
+  // all 20 s visible must be preserved and the 6 s hidden excluded.
+  await page.clock.runFor(20_000);
+  await page.clock.runFor(1_000);
+  await page.evaluate(() => {
+    window.__hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.runFor(6_000);
+  await page.evaluate(() => {
+    window.__hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  // 18 s more visible = 39 s total visible: still under the 40 s cap.
+  await page.clock.runFor(18_000);
+  await expect(page.locator('#jsfail')).toBeHidden();
+  // 2 s more visible = 41 s total visible: now reported.
+  await page.clock.runFor(2_000);
+  await expect(page.locator('#jsfail')).toContainText(FAIL);
+});

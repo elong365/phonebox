@@ -10,6 +10,7 @@ public sealed class ConsoleConfig
     /// Game mode (off by default): keys go out as hardware scan codes instead of virtual keys, for games that read raw
     /// scan codes and ignore the other kind (#1647). Apps that read ordinary key events want the default.
     /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool GameMode { get; set; }
 }
 

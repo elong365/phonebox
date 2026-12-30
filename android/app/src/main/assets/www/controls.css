@@ -127,6 +127,43 @@ input.deck-mic-big-slider::-moz-range-track{width:8px}input.deck-mic-big-slider:
 }
 @container (max-width:180px){.deck-progress>.deck-value{display:none}}
 @container (max-height:95px){.with-progress>.deck-progress{display:none}}
+/* Slim strip layout: one row — transport, position, volume — no tile chrome, no title. */
+.remote-strip-mode{flex-direction:row;align-items:center;gap:8px;padding:4px 10px}
+/* The hardware's glass: the strip reads as the bar itself — dark glass with rounded ends, a thin
+   bezel and a faint sheen — in every theme, because the bar above the keys looks the same by
+   day and by night. */
+.remote-strip-mode{
+  background:linear-gradient(180deg,#333338 0%,#1a1a1e 46%,#26262b 100%);
+  border:1px solid #00000070;
+  border-radius:11px;
+  box-shadow:inset 0 1px 0 #ffffff1c, inset 0 -1px 0 #00000066, 0 1px 3px #00000055;
+  /* the bar above the keys keeps light controls on black glass in daylight as at night: the strip
+     pins its own ink and accent so a light theme's dark controls never land on the glass */
+  color:#e6e6ea;
+  --muted:#a7a7b0;
+  --accent:#60a5fa;
+}
+/* The themes paint the buttons and slider thumbs from --widget-control-default-rgb on the widget
+   box, which a light theme turns black — and the derived slider variables are substituted on that
+   box before any child can override them. The strip's own controls therefore carry literal light
+   ink, so the glass keeps its hardware read in every theme. */
+.remote-strip-mode .deck-button{color:#e6e6ea;--widget-control-default-rgb:235,235,240}
+.remote-strip-mode .deck-slider{
+  --widget-slider-thumb:rgba(235,235,240,1);
+  --widget-slider-fill:rgba(235,235,240,.32);
+  --widget-slider-track:rgba(235,235,240,.16);
+  --widget-slider-solid:rgb(235,235,240);
+}
+.remote-strip-mode>.deck-track,.remote-strip-mode>.deck-caption{display:none}
+.remote-strip-mode>.deck-toolbar{flex:none;gap:2px;order:0}
+.remote-strip-mode>.deck-toolbar>.deck-button{min-height:30px;padding:4px 6px;background:transparent;border-color:transparent}
+.remote-strip-mode.with-progress>.deck-progress{display:flex;flex:1;min-width:80px;order:1}
+.remote-strip-mode>.deck-slider{flex:none;width:96px;order:2}
+/* At the widths the widget allows, the strip gives up parts in order — volume, then the readout,
+   then the position slider — so transport always fits what the tile permits. */
+@container (max-width:340px){.remote-strip-mode>.deck-slider{display:none}}
+@container (max-width:280px){.remote-strip-mode>.deck-progress>.deck-value{display:none}}
+@container (max-width:230px){.remote-strip-mode .deck-progress:not([hidden]){display:none}}
 @container (max-width:150px){
   .deck-media-header>.w-title{display:none}
   .deck-inline-sources>.deck-button{min-width:30px;min-height:24px}
@@ -179,3 +216,4 @@ html[data-theme="neumorphism"] .dev-servers .dev-card,html[data-theme="neumorphi
   .listen-body>.w-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .listen-volume>.ico{display:none}
 }
+

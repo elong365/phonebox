@@ -71,6 +71,20 @@ test('a time window, a stale value, always, and a rule that is switched off', as
   await expect(sentence(cards.nth(2))).toHaveText('Always: show the night screen. The night screen goes away when the condition ends. Only between 08:30 and 09:30.');
 });
 
+test('an always rule says its wait, and a hold is at least the 4 s the agent applies', async ({ page }) => {
+  const rule = (id, more) => ({ id, name: id, enabled: true, then: 'notify', text: 'Hi', whileActive: false, ...more });
+  const cards = await openRules(page, 'en', [
+    rule('a', { when: 'always', forSec: 30 }),
+    rule('b', { when: 'phone-battery-below', value: 20, holdSec: 2 }),
+    rule('c', { when: 'time', match: '22:00-07:00', holdSec: 2 }),
+    rule('d', { when: 'idle', value: 5, holdSec: 20 }),
+  ]);
+  await expect(sentence(cards.nth(0))).toHaveText('Always: (after 30 s) show the notification “Hi”.');
+  await expect(sentence(cards.nth(1))).toContainText('It stays active for 4 s after the condition ends.');
+  await expect(sentence(cards.nth(2))).toContainText('It stays active for 2 s after the condition ends.');
+  await expect(sentence(cards.nth(3))).toContainText('It stays active for 20 s after the condition ends.');
+});
+
 test('text a user typed is shown as text', async ({ page }) => {
   const card = (await openRules(page, 'en', [
     { id: 'x', name: 'X', enabled: true, when: 'process-running', match: '<b>zoom</b>', then: 'notify', text: '<img src=x onerror=alert(1)>', whileActive: false },
@@ -84,6 +98,13 @@ test('user text that looks like a placeholder is shown as text, never substitute
     { id: 'x', name: 'X', enabled: true, when: 'process-running', match: '{then}', then: 'notify', text: '{when} later', whileActive: false },
   ])).first();
   await expect(sentence(card)).toHaveText('When an app is running (matching {then}), show the notification “{when} later”.');
+});
+
+test('user text keeps its own dots; only a generated clause boundary is tidied (#1680 follow-up)', async ({ page }) => {
+  const card = (await openRules(page, 'en', [
+    { id: 'x', name: 'X', enabled: true, when: 'idle', value: 5, then: 'notify', text: 'Wait.. for it', whileActive: false },
+  ])).first();
+  await expect(sentence(card)).toHaveText('When you have been away from the computer for 5 min, show the notification “Wait.. for it”.');
 });
 
 test('the phone battery conditions are offered, default to 20 and 80, and save', async ({ page }) => {

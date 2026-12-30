@@ -872,8 +872,12 @@ public sealed class DisplayConfig
     /// </summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool PhoneCardEdit { get; set; }
-    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth, liquid-glass, umber, slate, paper or system (white in a light system theme, default in a dark one).</summary>
+    /// <summary>A theme of the panel's themes.js (<see cref="Catalog.Themes"/>) or system (white in a light system theme, default in a dark one).</summary>
     public string Theme { get; set; } = "default";
+    /// <summary>The Tiles theme's side: "dark" (the default), "light", "system" (as the phone's own setting) or "sun" (light
+    /// while the sun is up at the weather location; the phone works it out, nothing is asked over the network).</summary>
+    [JsonConverter(typeof(LenientStringJsonConverter))]
+    public string ThemeMode { get; set; } = "dark";
     /// <summary>The panel's typeface (Settings › Display › Font): "system" (the default), "rounded", "serif" or "mono", each a
     /// stack of fonts the phone already has. An uploaded font (Custom font) still wins for a widget that chooses it.</summary>
     // a hand-edited number or object reads as "system" instead of stopping the whole file from loading
@@ -951,6 +955,10 @@ public sealed class DisplayConfig
     /// "normal".</summary>
     [JsonConverter(typeof(LenientStringJsonConverter))]
     public string PageSwipe { get; set; } = "normal";
+    /// <summary>Which way the pages lie: "sideways" (the default) or "vertical", one below the other, turned by swiping up
+    /// and down. Anything else reads as "sideways".</summary>
+    [JsonConverter(typeof(LenientStringJsonConverter))]
+    public string PageDirection { get; set; } = "sideways";
     /// <summary>Pages in a ring: past the last page the first one comes in under the finger like any other page turn, and
     /// the other way round (#1666). Off by default; with reduced motion, e-ink or fewer than three pages the ends keep
     /// today's jump. A malformed value (null, a string) reads as off.</summary>
@@ -3009,7 +3017,8 @@ public sealed partial class ConfigStore(string path)
         c.Display.ToastSize = c.Display.ToastSize is < 100 or > 200 ? 100 : ApprovalTextSizeJsonConverter.Step(c.Display.ToastSize);
         c.Display.ToastBackground = c.Display.ToastBackground is { } background && HexColor().IsMatch(background) ? background.ToLowerInvariant() : "";
         c.Display.ToastTextColor = c.Display.ToastTextColor is { } textColor && HexColor().IsMatch(textColor) ? textColor.ToLowerInvariant() : "";
-        c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "neumorphism" or "depth" or "liquid-glass" or "umber" or "slate" or "paper" or "system" ? c.Display.Theme : "default";
+        c.Display.Theme = c.Display.Theme == "system" || Catalog.Themes.Contains(c.Display.Theme) ? c.Display.Theme : "default";
+        c.Display.ThemeMode = c.Display.ThemeMode is "light" or "system" or "sun" ? c.Display.ThemeMode : "dark";
         c.Display.FontStyle = c.Display.FontStyle is "rounded" or "serif" or "mono" ? c.Display.FontStyle : "system";
         c.Display.Hour12 = Hour12JsonConverter.Normalize(c.Display.Hour12);
         c.Display.ArtTint = ArtTintJsonConverter.Normalize(c.Display.ArtTint);
@@ -3019,6 +3028,7 @@ public sealed partial class ConfigStore(string path)
         c.Display.PageBar = c.Display.PageBar is "dots" or "auto" or "bar" or "hidden" ? c.Display.PageBar : "dots";
         c.Display.PageBarSide = c.Display.PageBarSide is "bottom" or "left" or "right" ? c.Display.PageBarSide : "bottom";
         c.Display.PageAnimation = c.Display.PageAnimation is "fade" or "zoom" ? c.Display.PageAnimation : "slide";
+        c.Display.PageDirection = c.Display.PageDirection == "vertical" ? "vertical" : "sideways";
         c.Display.PageSwipe = c.Display.PageSwipe is "off" or "short" or "long" ? c.Display.PageSwipe : "normal";
         c.Display.ControlsSide = c.Display.ControlsSide is "left" or "right" ? c.Display.ControlsSide : "none";
         c.Display.IdleReturnSec = Math.Clamp(c.Display.IdleReturnSec, 0, 3600);
